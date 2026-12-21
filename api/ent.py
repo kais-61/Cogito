@@ -41,7 +41,15 @@ def ent_generic(username, password, pronote_url=None, **_):
     import requests
     from pronotepy.exceptions import ENTLoginError
     s = requests.Session()
-    r = s.get(pronote_url, headers=UA, timeout=25)
+    T = []
+    def tr(resp):
+        for h in list(resp.history) + [resp]:
+            u = urlparse(h.url)
+            T.append("%s %s%s" % (h.status_code, u.hostname, u.path[:40]))
+        return resp
+    def fail(msg):
+        raise ENTLoginError(msg + " | parcours : " + " > ".join(T[-6:]))
+    r = tr(s.get(pronote_url, headers=UA, timeout=25))
     form = None
     for _i in range(4):
         form, soup = _pick_form(r.text, r.url)
@@ -50,9 +58,9 @@ def ent_generic(username, password, pronote_url=None, **_):
         nxt = _follow_login_link(s, r)
         if nxt is None:
             break
-        r = nxt
+        r = tr(nxt)
     if form is None:
-        raise ENTLoginError("Formulaire de connexion introuvable sur " + (urlparse(r.url).hostname or "?"))
+        fail("Formulaire de connexion introuvable sur " + (urlparse(r.url).hostname or "?"))
     payload = {}
     user_field = None
     for inp in form.find_all("input"):
@@ -74,22 +82,23 @@ def ent_generic(username, password, pronote_url=None, **_):
     if user_field:
         payload[user_field] = username
     action = urljoin(r.url, form.get("action") or r.url)
-    r2 = s.post(action, data=payload, headers=UA, timeout=25)
+    T.append("champs: " + ",".join(k for k in payload.keys())[:80])
+    r2 = tr(s.post(action, data=payload, headers=UA, timeout=25))
     f2, soup2 = _pick_form(r2.text, r2.url)
     if f2 is not None and urlparse(r2.url).hostname == urlparse(action).hostname:
         # On lit le message affiché par l'ENT pour dire exactement ce qui bloque
         msg = ""
-        for sel in ["#input-error", ".kc-feedback-text", "#kc-error-message", ".alert-error", ".alert-warning", ".pf-c-alert__title", "[role=alert]", ".error", ".alert"]:
+        for sel in ["#input-error", ".kc-feedback-text", "#kc-error-message", ".alert-error", ".alert-warning", ".pf-c-alert__title", "[role=alert]", ".error-message", ".fr-error-text", ".fr-alert"]:
             el = soup2.select_one(sel)
             if el and el.get_text(" ", strip=True):
                 msg = el.get_text(" ", strip=True)[:160]
                 break
         low = msg.lower()
         if re.search(r"temporair|bloqu|verrouill|trop de tentatives|disabled|locked", low):
-            raise ENTLoginError("ENT bloqué : " + msg)
-        if not msg or re.search(r"invalid|incorrect|erron|mot de passe|password", low):
-            raise ENTLoginError("wrong login information · " + (msg or "formulaire réaffiché"))
-        raise ENTLoginError("ENT : " + msg)
+            fail("ENT bloqué : " + msg)
+        if re.search(r"invalid|incorrect|erron|non reconnu|ne correspond", low):
+            fail("wrong login information · " + msg)
+        fail("ENT : formulaire réaffiché sans message clair" + (" (" + msg + ")" if msg else "") + " · titre : " + ((soup2.title.string or "").strip()[:60] if soup2.title else "?"))
     # Page intermédiaire de l'ENT (conditions à accepter, mot de passe à changer…)
     if urlparse(r2.url).hostname == urlparse(action).hostname and re.search(r"required-action|update-password|terms|conditions", r2.url + r2.text[:3000], re.I):
         raise ENTLoginError("ENT : MonLycée.net te demande une action (accepter des conditions ou changer ton mot de passe). Connecte-toi une fois sur monlycee.net, puis réessaie.")
@@ -350,6 +359,21 @@ class handler(BaseHTTPRequestHandler):
                 return self.send(200, dict({"ok": True, "refresh": creds_of(client), "notes": notes, "devoirs": devoirs}, **extras(client)))
             except Exception as e:
                 return self.send(401, {"ok": False, "expired": True, "error": "Ta connexion Pronote a expiré : reconnecte-toi.", "detail": (type(e).__name__ + ": " + str(e))[:160]})
+
+        if body.get("mode") == "qr":
+            # Connexion par QR code (comme l'appli Pronote), entièrement avec pronotepy
+            try:
+                qr = body.get("qr") or {}
+                pin = str(body.get("pin") or "")
+                if not isinstance(qr, dict) or not qr.get("url") or not re.match(r"^\d{4}$", pin):
+                    return self.send(400, {"ok": False, "error": "QR code ou code à 4 chiffres invalide."})
+                client = pronotepy.Client.qrcode_login(qr, pin, uuid=uuid)
+                if not client.logged_in:
+                    raise Exception("non connecté")
+                notes, devoirs = collect(client)
+                return self.send(200, dict({"ok": True, "refresh": creds_of(client), "name": _name(client), "notes": notes, "devoirs": devoirs}, **extras(client)))
+            except Exception as e:
+                return self.send(401, {"ok": False, "error": "Code faux ou QR code expiré (il dure 10 min). Refais un QR code dans Pronote et réessaie.", "detail": (type(e).__name__ + ": " + str(e))[:160]})
 
         url = str(body.get("url") or "")
         user = str(body.get("username") or "").strip()

@@ -85,6 +85,9 @@ td.y{color:var(--gr);font-weight:700}td.n{color:#48484a}th.me{color:var(--g1)}
 .trust div{display:flex;gap:14px;align-items:flex-start;background:#0d0d0f;border:1px solid #1f1f22;border-radius:20px;padding:16px 18px}.trust i{font-style:normal;font-size:24px}.trust b{display:block;font-size:17px}.trust p{color:var(--mu2);font-size:15px}
 footer{padding:40px 24px calc(40px + env(safe-area-inset-bottom));color:#6e6e73;font-size:12px;line-height:1.6;border-top:1px solid #1c1c1e;max-width:980px;margin:0 auto}
 footer a{color:#2997FF}
+.scr.shot{padding:0;background:#000}.scr.shot img{width:100%;height:100%;object-fit:cover;display:block}
+.timeline{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:34px;font-weight:700}.timeline span{background:#111;border:1px solid #2a2a2e;border-radius:99px;padding:8px 14px;font-size:15px}.timeline i{width:18px;height:2px;background:linear-gradient(90deg,var(--c),var(--v))}.timeline .ok2{background:rgba(52,211,153,.15);border-color:var(--gr);color:var(--gr)}
+.tech{display:grid;gap:12px;max-width:980px;width:100%;margin-top:40px;text-align:left}@media(min-width:760px){.tech{grid-template-columns:repeat(3,1fr)}}.tech div{background:#0d0d0f;border:1px solid #1f1f22;border-radius:22px;padding:20px}.tech b{font-size:18px}.tech p{color:var(--mu2);font-size:15px;margin-top:6px}
 .install{display:none;margin-top:18px;color:var(--mu2);font-size:14px}
 </style>
 </head>
@@ -97,131 +100,148 @@ footer a{color:#2997FF}
  <svg class="nova r" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="ng" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#FFE08A"/><stop offset="1" stop-color="#FF8A3D"/></radialGradient></defs><path d="M60 16 71 43 100 45 77 63 85 92 60 76 35 92 43 63 20 45 49 43Z" fill="url(#ng)" stroke="#FF8A3D" stroke-width="8" stroke-linejoin="round" paint-order="stroke"/><rect x="49" y="54" width="5.4" height="10" rx="2.7" fill="#1E1446"/><rect x="66" y="54" width="5.4" height="10" rx="2.7" fill="#1E1446"/><path d="M55 66Q60 71 65 66" stroke="#1E1446" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="45" cy="67" rx="4" ry="2.4" fill="#FF6B9A" opacity=".45"/><ellipse cx="75" cy="67" rx="4" ry="2.4" fill="#FF6B9A" opacity=".45"/></svg>
  <h1 class="r d1">Cogito<span class="grad">.</span></h1>
  <p class="sub r d2"><b>Je révise, donc je réussis.</b><br>L’appli qui transforme le téléphone en coach de révision.</p>
- <div class="cta r d3"><a class="btn pri" href="/app.html">Commencer gratuitement</a><a class="btn sec" href="#probleme">Découvrir ›</a></div>
+ <div class="cta r d3"><a class="btn pri" href="/app.html">Commencer gratuitement</a><a class="btn sec" href="#suite">Découvrir ›</a></div>
  <p class="install r d3" id="inst">Sur iPhone : touche <b>Partager</b> ⬆︎ puis <b>Sur l’écran d’accueil</b> pour l’installer comme une appli.</p>
  <span class="scroll">Faites défiler</span>
 </section>
 
-<!-- 2. Le problème -->
-<section id="probleme">
- <p class="eyebrow r">Le constat</p>
- <div class="big r d1"><span id="cnt">4h11</span></div>
- <p class="sub r d2">par jour devant un écran, en dehors de l’école, pour les 6-17 ans.<br><b>Le téléphone n’est pas le problème. C’est ce qu’on en fait.</b></p>
- <div class="stats">
-  <div class="stat r"><b class="grad">87 %</b><p>des jeunes ressentent une pression pour réussir à l’école.</p><small>Étude Mentalo, 11-24 ans, 2026</small></div>
-  <div class="stat r d1"><b class="grad2">39 %</b><p>des 11-15 ans disent que l’école les ennuie.</p><small>Baromètre des adolescents, Ipsos, 2024</small></div>
-  <div class="stat r d2"><b class="grad3">0</b><p>appli qui réunit révisions guidées, Pronote, corrections et parents. Jusqu’à aujourd’hui.</p><small>Cogito</small></div>
- </div>
+<!-- 2. Le vrai problème -->
+<section id="suite">
+ <p class="eyebrow r">Le vrai problème</p>
+ <h2 class="r d1">Tu ouvres ton téléphone pour réviser.<br><span class="grad">Quarante minutes plus tard…</span></h2>
+ <p class="sub r d2">…tu es sur TikTok, tu ne sais plus par quel chapitre commencer, et le contrôle est demain. Ce n’est pas un manque de volonté. <b>C’est un manque d’outil.</b></p>
 </section>
 
 <!-- 3. La promesse -->
 <section>
- <p class="eyebrow r">Alors on a tout repensé.</p>
+ <p class="eyebrow r">Alors on a construit Cogito.</p>
  <h2 class="r d1">Le plaisir d’un jeu.<br><span class="grad">Le sérieux d’un prof.</span></h2>
- <p class="sub r d2">Des révisions qui donnent envie. Des notes qui montent. Dans le bus, au lit, en vacances : partout où il y a un téléphone.</p>
+ <p class="sub r d2">Une appli qui sait ce que tu as à faire, qui te corrige, qui t’explique, et qui t’empêche de décrocher. Dans le bus, au lit, en vacances.</p>
 </section>
 
-<!-- 4. Une seule chose à faire -->
+<!-- 4. Accueil -->
 <section>
  <div class="feat">
   <div class="txt"><p class="eyebrow r">Accueil</p><h2 class="r d1">Une seule chose à faire.</h2>
-   <p class="sub r d2">Fini « je ne sais pas par où commencer ». Cogito choisit ta prochaine étape. <b>Tu appuies. Tu révises.</b></p>
-   <ul class="r d3"><li><i>🎯</i><span><b>Missions du jour</b> calculées selon tes contrôles, tes notes et tes erreurs.</span></li><li><i>🔥</i><span><b>Une flamme</b> qui grandit chaque jour où tu travailles.</span></li><li><i>📝</i><span><b>Le prochain contrôle</b> toujours en vue, avec ton niveau de préparation.</span></li></ul></div>
-  <div class="phone r d1"><div class="scr"><span class="isl"></span><div class="hi">✨ Bonjour Kais</div><p style="opacity:.75;margin-bottom:6px">Voici ta prochaine étape.</p>
-   <div class="cd"><small>Ta prochaine étape</small><b>📘 Séance guidée · SES</b><span style="font-size:11px;color:#7c7590">Le commerce international · 30 min</span><span class="go">C’est parti</span><p style="text-align:center;font-size:10.5px;color:#7c7590;margin-top:8px">1/3 missions aujourd’hui</p></div>
-   <div class="cd" style="display:flex;gap:8px;align-items:center"><span style="font-size:20px">📝</span><span><small>Prochain contrôle</small><b>Philosophie · jeudi</b><span style="font-size:11px;color:#7c7590">Prêt à 72 %</span></span></div>
-   <div class="cd" style="display:flex;gap:8px;align-items:center"><span style="font-size:20px">🏆</span><span><b>2e de ta ligue</b><span style="font-size:11px;color:#7c7590">✦ 340 cette semaine</span></span></div></div></div>
+   <p class="sub r d2">Cogito regarde tes devoirs, tes contrôles, tes notes et tes erreurs, puis choisit <b>ta prochaine étape</b>. Tu appuies. Tu révises.</p>
+   <ul class="r d3"><li><i>🎯</i><span><b>Missions du jour</b> recalculées chaque matin : devoirs pour demain d’abord, puis révisions avant contrôle, puis erreurs à revoir.</span></li><li><i>🔥</i><span><b>La flamme</b> compte les jours d’affilée où tu as vraiment travaillé.</span></li><li><i>📬</i><span><b>Messagerie Pronote</b> et informations du lycée, en un coup d’œil.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr shot"><img src="/shots/accueil.webp" alt="Écran d’accueil de Cogito : prochaine étape, ligue, prochain contrôle" loading="lazy"></div></div>
  </div>
 </section>
 
-<!-- 5. Ton cours en séance guidée -->
+<!-- 5. Séance -->
 <section>
  <div class="feat rev">
-  <div class="txt"><p class="eyebrow r">Séances guidées</p><h2 class="r d1">Ton cours.<br><span class="grad">En 30 secondes.</span></h2>
-   <p class="sub r d2">Prends ton cours en photo. Cogito en tire une fiche, des questions et un programme jusqu’au jour J.</p>
-   <ul class="r d3"><li><i>1</i><span><b>Prépare-toi</b> avec une fiche condensée.</span></li><li><i>2</i><span><b>Rappel</b> sans regarder : QCM et réponses courtes.</span></li><li><i>3</i><span><b>Rédige</b> sur une feuille, envoie la photo.</span></li><li><i>4</i><span><b>Correction</b> faute par faute, puis tu réécris.</span></li></ul></div>
-  <div class="phone r d1"><div class="scr lt"><span class="isl"></span><p style="font-weight:800;font-size:16px;margin:6px 0">Étape 4/6 · Correction</p>
-   <div class="ok"><b>✓ Définition de l’avantage comparatif</b><p>Précise et bien illustrée avec Ricardo.</p></div>
-   <div class="ko"><b>✗ Le calcul du taux de variation</b><p>(VA − VD) / VD × 100 : ici +12,5 %, pas 12.</p></div>
-   <div class="ok"><b>✓ Exemple du commerce intra-branche</b><p>Bon exemple France-Allemagne.</p></div>
-   <div class="cd" style="background:#F3EEFF"><b>💡 Mon conseil</b><span style="font-size:11px">Vérifie ta formule avant de calculer.</span></div>
-   <span class="go">Je réécris</span></div></div>
+  <div class="txt"><p class="eyebrow r">Séances guidées</p><h2 class="r d1">Six étapes.<br><span class="grad">Zéro hésitation.</span></h2>
+   <p class="sub r d2">Prépare-toi, rappel, rédige, correction, réécris, bilan. Comme un cours particulier, au rythme de ton téléphone.</p>
+   <ul class="r d3"><li><i>✅</i><span><b>QCM, réponses courtes, rédactions</b> sur tous les chapitres officiels, de la 3e à la terminale.</span></li><li><i>⭐</i><span><b>Nova te guide</b> à chaque question : il encourage, il relance quand tu bloques.</span></li><li><i>🔊</i><span><b>Bruitages</b> de jeu : la bonne réponse monte d’une note à chaque série.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr shot"><img src="/shots/seance.webp" alt="Une question de séance avec Nova qui encourage" loading="lazy"></div></div>
  </div>
 </section>
 
-<!-- 6. L'IA qui explique -->
+<!-- 6. Correction IA -->
 <section>
- <p class="eyebrow r">Intelligence artificielle</p>
- <h2 class="r d1">Corrigé.<br>Expliqué.<br><span class="grad2">Retenu.</span></h2>
- <p class="sub r d2">Tu ne comprends pas ? Un bouton, et l’explication change d’angle. Tes erreurs reviennent au bon moment jusqu’à ce que tu les maîtrises.</p>
- <div class="tiles">
-  <div class="tile r"><i>📸</i><b>Devoirs corrigés en photo</b><p>Question par question, avec une note estimée.</p></div>
-  <div class="tile r d1"><i>🤔</i><b>« Je ne comprends pas »</b><p>Réexpliqué autrement, puis vérifié.</p></div>
-  <div class="tile r d2"><i>🔁</i><b>Erreurs retenues</b><p>Répétition espacée : 1, 3, 7, 14 jours.</p></div>
-  <div class="tile r d3"><i>📚</i><b>Fiches complètes</b><p>Brevet, bac de français, philo, SES…</p></div>
+ <div class="feat">
+  <div class="txt"><p class="eyebrow r">Correction par IA</p><h2 class="r d1">Prends ta copie en photo.<br><span class="grad2">Elle revient corrigée.</span></h2>
+   <p class="sub r d2">Question par question : ce qui est juste, ce qui est faux, pourquoi, et le conseil qui fait progresser. Puis tu réécris les passages ratés.</p>
+   <ul class="r d3"><li><i>📸</i><span><b>Jusqu’à 3 photos</b> par devoir ou par rédaction, lues par l’IA.</span></li><li><i>🛡️</i><span><b>Anti-triche</b> : une page blanche ou hors sujet n’est pas validée.</span></li><li><i>🤔</i><span><b>« Je ne comprends pas »</b> : l’explication change d’angle, puis une nouvelle question vérifie.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr shot"><img src="/shots/correction.webp" alt="Correction d’un devoir de SES question par question" loading="lazy"></div></div>
  </div>
 </section>
 
-<!-- 7. Pronote -->
+<!-- 7. Erreurs retenues -->
+<section>
+ <p class="eyebrow r">Mémoire</p>
+ <h2 class="r d1">Tes erreurs reviennent.<br><span class="grad3">Au bon moment.</span></h2>
+ <p class="sub r d2">Chaque faute est gardée avec ta réponse. Elle revient le lendemain, puis après 3, 7, 14 et 30 jours. Deux réussites d’affilée, et elle disparaît. <b>C’est la répétition espacée.</b></p>
+ <div class="timeline r d3"><span>J+1</span><i></i><span>J+3</span><i></i><span>J+7</span><i></i><span>J+14</span><i></i><span>J+30</span><i></i><span class="ok2">✓ maîtrisé</span></div>
+</section>
+
+<!-- 8. Fiches -->
+<section>
+ <div class="feat rev">
+  <div class="txt"><p class="eyebrow r">Fiches</p><h2 class="r d1">La fiche express.<br><span class="grad">Ou le cours entier.</span></h2>
+   <p class="sub r d2">Une fiche condensée pour la veille du contrôle, ou une fiche complète rédigée pour toi : notions, auteurs, exemples pour la copie, sujets possibles, pièges.</p>
+   <ul class="r d3"><li><i>🎓</i><span><b>Brevet</b> : méthodes et repères.</span></li><li><i>📖</i><span><b>Bac de français</b> : méthodes et les 12 œuvres au programme 2027.</span></li><li><i>💭</i><span><b>Philo, SES, HGGSP, AMC</b> : dissertation, épreuve composée, synthèse.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr shot"><img src="/shots/fiche.webp" alt="Fiche complète sur le commerce international" loading="lazy"></div></div>
+ </div>
+</section>
+
+<!-- 9. Pronote -->
 <section>
  <div class="feat">
   <div class="txt"><p class="eyebrow r">Connecté à ton lycée</p><h2 class="r d1">Pronote.<br>École Directe.<br><span class="grad3">Branchés.</span></h2>
-   <p class="sub r d2">Ton identifiant habituel, et tout arrive tout seul. <b>Ton mot de passe n’est jamais enregistré.</b></p>
-   <ul class="r d3"><li><i>📊</i><span><b>Moyennes officielles</b> par trimestre, avec les coefficients.</span></li><li><i>📚</i><span><b>Devoirs</b> rangés, à corriger en photo.</span></li><li><i>🗓️</i><span><b>Emploi du temps</b> et messagerie au même endroit.</span></li></ul></div>
-  <div class="phone r d1"><div class="scr lt"><span class="isl"></span><p style="font-weight:800;font-size:16px;margin:6px 0">Mon suivi</p>
-   <div class="cd"><small>Moyenne générale · Trimestre 1</small><b style="font-size:30px">13,4<span style="font-size:13px;color:#7c7590">/20</span></b><span style="font-size:11px;color:#059669;font-weight:700">↗ +1,2 depuis la rentrée</span></div>
-   <div class="cd"><div class="note"><span>SES</span><b>14,2</b></div><div class="note"><span>Philosophie</span><b>11,5</b></div><div class="note"><span>Anglais (AMC)</span><b>15,8</b></div><div class="note" style="border:0"><span>Histoire-géo</span><b>12,9</b></div></div>
-   <div class="cd" style="display:flex;gap:8px;align-items:center"><span style="font-size:18px">📬</span><b style="margin:0">2 nouveaux messages</b></div></div></div>
+   <p class="sub r d2">Ton identifiant habituel, même via MonLycée.net, et tout arrive tout seul : notes, moyennes officielles par trimestre avec les coefficients, devoirs, emploi du temps, messages.</p>
+   <ul class="r d3"><li><i>🔐</i><span><b>Mot de passe jamais enregistré</b> : il sert une fois, puis un jeton reste sur ton téléphone.</span></li><li><i>🔄</i><span><b>Synchronisation</b> automatique quand tu ouvres l’appli.</span></li><li><i>📈</i><span><b>Le coach</b> repère ce qui monte, ce qui baisse, et ce que tu délaisses.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr shot"><img src="/shots/suivi.webp" alt="Suivi des moyennes Pronote et conseils du coach" loading="lazy"></div></div>
  </div>
 </section>
 
-<!-- 8. Mode concentration -->
+<!-- 10. Agenda + sommeil -->
 <section>
  <div class="feat rev">
-  <div class="txt"><p class="eyebrow r">Mode concentration</p><h2 class="r d1">Le téléphone<br>devient un <span class="grad">outil</span>.</h2>
-   <p class="sub r d2">Pendant une séance, les autres applis sont bloquées. Pas de TikTok, pas de notifs. <b>Avec le code des parents, impossible d’en sortir.</b></p>
-   <ul class="r d3"><li><i>🔒</i><span><b>Blocage</b> des autres applis à chaque séance.</span></li><li><i>👀</i><span><b>Sortie détectée</b> à la seconde : la séance ne compte plus.</span></li><li><i>🧠</i><span><b>Temps actif</b> mesuré, pas le temps écran allumé.</span></li></ul></div>
-  <div class="phone r d1"><div class="scr"><span class="isl"></span><div class="lock"><div><div class="ic">🔒</div><p style="font-size:17px;color:#fff;font-weight:800;margin:8px 0 4px">Séance en cours</p><p>Les autres applis sont bloquées<br>jusqu’à la fin de ta séance.</p><p style="margin-top:14px"><span class="pill">⏱ 24 min</span><span class="pill">🔥 série de 6</span></p></div></div></div></div>
+  <div class="txt"><p class="eyebrow r">Agenda</p><h2 class="r d1">Dormir,<br>c’est aussi <span class="grad2">réviser</span>.</h2>
+   <p class="sub r d2">Cogito lit ton emploi du temps et calcule l’heure idéale du coucher, en cycles de 90 minutes, pour te réveiller une heure avant ton premier cours.</p>
+   <ul class="r d3"><li><i>😴</i><span><b>Rappel</b> 30 minutes avant l’heure idéale.</span></li><li><i>🗓️</i><span><b>Cours annulés</b> barrés, salles et profs affichés.</span></li><li><i>📚</i><span><b>Devoirs pour demain</b> : notification le soir s’ils ne sont pas faits.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr shot"><img src="/shots/agenda.webp" alt="Emploi du temps et heure de coucher idéale" loading="lazy"></div></div>
  </div>
 </section>
 
-<!-- 9. Parents -->
+<!-- 11. Concentration -->
 <section>
- <p class="eyebrow r">Espace parents</p>
- <h2 class="r d1">Les parents voient.<br><span class="grad2">Sans fliquer.</span></h2>
- <p class="sub r d2">Un code secret à eux. Le vrai temps de travail, les séances, les notes, les sorties de l’appli. Et le pouvoir d’imposer le mode concentration.</p>
- <div class="trust">
-  <div class="r"><i>🔑</i><span><b>Un code parent</b><p>Réglé en une minute dès l’installation. L’élève ne peut pas modifier le bilan.</p></span></div>
-  <div class="r d1"><i>🔒</i><span><b>Blocage obligatoire</b><p>Les parents choisissent le code qui déverrouille le téléphone pendant les révisions.</p></span></div>
-  <div class="r d2"><i>📈</i><span><b>Un suivi honnête</b><p>Temps actif réel, séances validées ou non, progression des moyennes.</p></span></div>
+ <div class="feat">
+  <div class="txt"><p class="eyebrow r">Mode concentration</p><h2 class="r d1">Le téléphone<br>devient un <span class="grad">outil</span>.</h2>
+   <p class="sub r d2">Avant chaque séance, trois clics sur le bouton latéral : le téléphone reste sur Cogito. Pas de réseaux sociaux, pas de notifications. <b>Avec le code des parents, impossible d’en sortir.</b></p>
+   <ul class="r d3"><li><i>👀</i><span><b>Sortie détectée</b> à la seconde : −10 ✦, et trois sorties annulent la séance.</span></li><li><i>⏱️</i><span><b>Temps actif</b> : compté seulement si tu as touché l’écran depuis moins de 30 secondes.</span></li><li><i>📋</i><span><b>Copier-coller bloqué</b> pendant les séances.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr shot"><img src="/shots/concentration.webp" alt="Écran du mode concentration avant une séance" loading="lazy"></div></div>
  </div>
 </section>
 
-<!-- 10. Ligue -->
+<!-- 12. Parents -->
+<section>
+ <div class="feat rev">
+  <div class="txt"><p class="eyebrow r">Espace parents</p><h2 class="r d1">Les parents voient.<br><span class="grad2">Sans fliquer.</span></h2>
+   <p class="sub r d2">Dès l’installation, l’élève tend le téléphone à un parent : une minute pour choisir un code et rendre le blocage obligatoire.</p>
+   <ul class="r d3"><li><i>🔑</i><span><b>Un code parent</b> : l’élève ne peut ni modifier le bilan ni couper le blocage.</span></li><li><i>📊</i><span><b>Un suivi honnête</b> : temps de travail réel, séances validées, sorties de l’appli, moyennes.</span></li><li><i>🧾</i><span><b>Un journal</b> de chaque changement de réglage.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr shot"><img src="/shots/parents.webp" alt="Réglage du blocage par un parent" loading="lazy"></div></div>
+ </div>
+</section>
+
+<!-- 13. Ligue -->
 <section>
  <div class="feat">
   <div class="txt"><p class="eyebrow r">Ligue entre amis</p><h2 class="r d1">La compétition.<br><span class="grad">Version révisions.</span></h2>
-   <p class="sub r d2">Chaque semaine, une ligue avec tes potes. Un gagnant le dimanche soir. <b>Et une notif en direct quand quelqu’un te double.</b></p>
-   <ul class="r d3"><li><i>🏆</i><span><b>Un trophée</b> et +100 ✦ pour le vainqueur.</span></li><li><i>✨</i><span><b>Nova se transforme</b> : Néon, Galaxie, Or massif, Prisme…</span></li><li><i>🎨</i><span><b>Thèmes</b> pour toute l’appli.</span></li></ul></div>
-  <div class="phone r d1"><div class="scr lt"><span class="isl"></span><div class="toastm"><img src="/icon-192.png" alt=""><span><b>⚡ Yanis vient de te dépasser !</b><br>Tu passes 2e, à 12 ✦. Rattrape-le 💪</span></div>
-   <p style="font-weight:800;font-size:16px;margin:64px 0 8px">🏆 Ligue de la semaine</p>
-   <div class="cd" style="padding:6px"><div class="lg"><span>🥇</span><b>Yanis 🏆×2</b><em>✦ 352</em></div><div class="lg me"><span>🥈</span><b>Kais (toi)</b><em>✦ 340</em></div><div class="lg"><span>🥉</span><b>Inès</b><em>✦ 298</em></div><div class="lg"><span>4</span><b>Sam</b><em>✦ 180</em></div></div>
-   <div class="cd" style="background:#FFF7ED"><b style="font-size:12.5px">Il te manque 13 ✦ pour passer 1er.</b><span style="font-size:10.5px;color:#7c7590">Fin de la ligue dimanche soir.</span></div></div></div>
+   <p class="sub r d2">Un code à six lettres, et tes potes sont dans ta ligue. Chaque bonne réponse rapporte des ✦. <b>Quand quelqu’un te double, tu le sais tout de suite.</b></p>
+   <ul class="r d3"><li><i>⚡</i><span><b>Notification en direct</b> : « Yanis vient de te dépasser, rattrape-le ».</span></li><li><i>🏆</i><span><b>Un gagnant chaque dimanche</b> : trophée et +100 ✦. Remise à zéro le lundi.</span></li><li><i>👤</i><span><b>Seuls ton prénom et tes ✦</b> sont visibles. Ni notes, ni lycée.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr shot"><img src="/shots/ligue.webp" alt="Classement de la ligue de la semaine" loading="lazy"></div></div>
  </div>
 </section>
 
-<!-- 11. Sommeil + agenda -->
+<!-- 14. Nova -->
 <section>
  <div class="feat rev">
-  <div class="txt"><p class="eyebrow r">Agenda et sommeil</p><h2 class="r d1">Dormir,<br>c’est aussi <span class="grad2">réviser</span>.</h2>
-   <p class="sub r d2">Cogito lit ton emploi du temps et calcule l’heure idéale pour te coucher, en cycles de sommeil, pour te réveiller une heure avant ton premier cours.</p></div>
-  <div class="phone r d1"><div class="scr lt"><span class="isl"></span><p style="font-weight:800;font-size:16px;margin:6px 0">😴 Ton sommeil ce soir</p><p style="font-size:11px;color:#7c7590">Demain, premier cours à 8h00 → réveil 1 h avant.</p>
-   <div class="sl"><div style="outline:2px solid #A78BFA"><small>Coucher idéal</small><b>21h45</b><small>9 h · 6 cycles</small></div><div><small>Au plus tard</small><b>23h15</b><small>7 h 30</small></div><div><small>Réveil</small><b>07h00</b><small>fin de cycle</small></div></div>
-   <div class="cd" style="margin-top:12px"><div class="note"><span>08h00 · SES</span><small>B204</small></div><div class="note"><span>10h15 · Philosophie</span><small>A12</small></div><div class="note" style="border:0"><span>14h00 · Anglais</span><small>C3</small></div></div></div></div>
+  <div class="txt"><p class="eyebrow r">Nova</p><h2 class="r d1">Ta lumière grandit<br><span class="grad">avec ce que tu sais.</span></h2>
+   <p class="sub r d2">Étincelle, Flamme, Étoile, Comète, Soleil, Supernova : Nova évolue avec ton savoir. Tes ✦ débloquent ses transformations et les thèmes de l’appli.</p>
+   <ul class="r d3"><li><i>✨</i><span><b>Six transformations</b> : Néon, Glace, Feu, Galaxie, Or massif, Prisme.</span></li><li><i>🎨</i><span><b>Six thèmes</b> : Néon, Aurore boréale, Sakura, Océan, Coucher de soleil…</span></li><li><i>📈</i><span><b>Ton niveau ne baisse jamais</b> : tu dépenses seulement ton solde.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr shot"><img src="/shots/boutique.webp" alt="Boutique des transformations de Nova" loading="lazy"></div></div>
  </div>
 </section>
 
-<!-- 12. Comparaison -->
+<!-- 15. Sous le capot -->
+<section>
+ <p class="eyebrow r">Sous le capot</p>
+ <h2 class="r d1">La technologie.<br><span class="grad2">Au service des révisions.</span></h2>
+ <div class="tech">
+  <div class="r"><b>IA Claude</b><p>Les corrections, explications et fiches complètes sont générées par Claude, d’Anthropic, avec un cadre strict pour les élèves.</p></div>
+  <div class="r d1"><b>Pronote et École Directe</b><p>Connexion par identifiant, ENT (MonLycée.net…) ou QR code, avec un jeton de reconnexion gardé sur le téléphone.</p></div>
+  <div class="r d2"><b>Répétition espacée</b><p>Six paliers (0, 1, 3, 7, 14, 30 jours) pour chaque erreur, jusqu’à deux réussites d’affilée.</p></div>
+  <div class="r"><b>Appli installable</b><p>Sur l’écran d’accueil, plein écran, ouverture rapide et fonctionnement hors connexion pour réviser dans le métro.</p></div>
+  <div class="r d1"><b>Notifications utiles</b><p>Série en danger, contrôle à J-3 et la veille, devoirs pour demain, heure du coucher, dépassement en ligue. Trois par jour au maximum.</p></div>
+  <div class="r d2"><b>Garde-fous</b><p>Quota d’IA par élève et par jour, aucun mot de passe stocké, aucune publicité, données scolaires gardées sur le téléphone.</p></div>
+ </div>
+</section>
+
+<!-- 16. Comparaison -->
 <section>
  <p class="eyebrow r">Ce qui fait la différence</p>
  <h2 class="r d1">Tout. Au même endroit.</h2>
@@ -234,49 +254,25 @@ footer a{color:#2997FF}
   <tr><td>Blocage des autres applis</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr>
   <tr><td>Espace parents protégé</td><td class="n">—</td><td class="n">parents</td><td class="y">✓</td></tr>
   <tr><td>Ligue entre amis</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr>
+  <tr><td>Heure de coucher selon l’emploi du temps</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr>
  </tbody></table>
 </section>
 
-<!-- 13. Pour tous -->
-<section>
- <p class="eyebrow r">De la 3e à la terminale</p>
- <h2 class="r d1">Toutes les matières.<br><span class="grad">Tous les chapitres officiels.</span></h2>
- <div class="tiles">
-  <div class="tile r"><i>🎓</i><b>Brevet</b><p>Méthodes et repères à connaître.</p></div>
-  <div class="tile r d1"><i>📖</i><b>Bac de français</b><p>Les 12 œuvres au programme 2027.</p></div>
-  <div class="tile r d2"><i>💭</i><b>Philo, SES, HGGSP…</b><p>Notions, auteurs, sujets types.</p></div>
-  <div class="tile r d3"><i>🌍</i><b>Jeu des pays</b><p>La carte du monde, pays par pays.</p></div>
- </div>
-</section>
-
-<!-- 14. Confiance -->
-<section>
- <p class="eyebrow r">Respect</p>
- <h2 class="r d1">Tes données<br>restent <span class="grad3">à toi</span>.</h2>
- <div class="trust">
-  <div class="r"><i>🔐</i><span><b>Mot de passe jamais enregistré</b><p>Il sert une seule fois pour relier Pronote ou École Directe.</p></span></div>
-  <div class="r d1"><i>📱</i><span><b>Tes notes restent sur ton téléphone</b><p>Rien n’est revendu, aucune publicité. Ce que tu envoies à l’IA sert seulement à te répondre.</p></span></div>
-  <div class="r d2"><i>🤝</i><span><b>Honnête</b><p>Cogito ne promet pas de notes : il t’aide à travailler mieux. Ton prof reste la référence.</p></span></div>
- </div>
-</section>
-
-<!-- 15. Fin -->
+<!-- 17. Fin -->
 <section>
  <svg class="nova r" viewBox="0 0 120 120" aria-hidden="true" style="width:120px"><path d="M60 16 71 43 100 45 77 63 85 92 60 76 35 92 43 63 20 45 49 43Z" fill="url(#ng)" stroke="#FF8A3D" stroke-width="8" stroke-linejoin="round" paint-order="stroke"/><rect x="49" y="54" width="5.4" height="10" rx="2.7" fill="#1E1446"/><rect x="66" y="54" width="5.4" height="10" rx="2.7" fill="#1E1446"/><path d="M54 65Q60 73 66 65Z" fill="#1E1446"/></svg>
  <h2 class="r d1">Cogito<span class="grad">.</span></h2>
- <p class="sub r d2"><b>Je révise, donc je réussis.</b><br>Gratuit pendant la bêta.</p>
+ <p class="sub r d2"><b>Je révise, donc je réussis.</b><br>De la 3e à la terminale. Gratuit pendant la bêta.</p>
  <div class="cta r d3"><a class="btn pri" href="/app.html">Commencer maintenant</a></div>
 </section>
 
 <footer>
  <p>Cogito est en version bêta. Connexions Pronote et École Directe non officielles, non affiliées à Index Éducation ni à Aplim. L’IA peut se tromper : compare toujours avec ton cours. Les moins de 15 ans doivent avoir l’accord d’un parent pour utiliser Cogito.</p>
- <p style="margin-top:10px">Sources des chiffres : <a href="https://www.sante.fr/node/10605957" target="_blank" rel="noopener">Santé publique France, étude Esteban (6-17 ans, 2015) via Sante.fr</a> · <a href="https://www.letudiant.fr/lifestyle/Sante-mutuelle-et-assurance/sante-mentale-87-des-jeunes-ressentent-une-pression-a-la-reussite-scolaire.html" target="_blank" rel="noopener">Étude Mentalo, L’Étudiant (2026)</a> · <a href="https://www.ipsos.com/fr-fr/node/1015106" target="_blank" rel="noopener">Baromètre des adolescents, Ipsos (2024)</a>.</p>
+ 
  <p style="margin-top:10px">© 2026 Cogito</p>
 </footer>
 <script>
 (function(){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.18,rootMargin:'0px 0px -6% 0px'});document.querySelectorAll('.r').forEach(function(el){io.observe(el)});
-/* compteur 0h00 → 4h11 */
-var c=document.getElementById('cnt'),done=false;new IntersectionObserver(function(es){if(es[0].isIntersecting&&!done){done=true;var t0=performance.now(),T=1600;(function f(t){var k=Math.min(1,(t-t0)/T),e=1-Math.pow(1-k,3),m=Math.round(251*e);c.textContent=Math.floor(m/60)+'h'+String(m%60).padStart(2,'0');if(k<1)requestAnimationFrame(f)})(t0)}},{threshold:.5}).observe(c);
 var ios=/iP(hone|ad|od)/.test(navigator.userAgent),st=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(ios&&!st)document.getElementById('inst').style.display='block';if(st)location.replace('/app.html')})();
 </script>
 </body>
