@@ -286,6 +286,38 @@ html body:has(.rhead.rhead) .ttl,html body:has(.rhead.rhead) .wh{color:var(--tx)
 .ft2 .xbadge{align-self:flex-start;margin-bottom:3px}
 .mkeys{display:flex;gap:6px;margin-top:10px}.mkeys button{flex:1;border:0;border-radius:12px;background:#EEE9FB;color:#4C1D95;font:800 18px var(--fd);padding:10px 0;box-shadow:0 3px 0 #D9CFF5}.mkeys button:active{transform:translateY(2px);box-shadow:0 1px 0 #D9CFF5}
 body:has(.sheet.show) .novag{opacity:0!important}
+/* ===== Mode « papier » : sobre, lisible, sans effets ===== */
+body.paper{--fd:ui-rounded,-apple-system,"SF Pro Rounded",system-ui,"Segoe UI",Roboto,sans-serif;--bg:#F4F2ED;--tx:#16151A;--mu:#6E6B66;--bd:#E4E0D7;--ink:#16151A;background:#F4F2ED;color:var(--tx);font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+body.paper #bg{display:none}
+body.paper .wh,body.paper .hello,body.paper .meet .ttl,body.paper .crumbs span{color:var(--ink)}
+body.paper .wh2,body.paper .hello p{color:var(--mu)}
+body.paper .logo{background:none;-webkit-text-fill-color:var(--ink);color:var(--ink)}
+body.paper .chipw{background:#fff;color:var(--ink);border:1px solid var(--bd)}
+body.paper .chipw .ico{width:15px;height:15px;vertical-align:-2px;margin-right:3px;color:#E8590C}
+body.paper .seg{background:#E9E5DC}
+body.paper .seg button{color:var(--mu)}
+body.paper .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+body.paper .back{background:#fff;color:var(--ink);border:1px solid var(--bd)}
+body.paper .card,body.paper .rolec{box-shadow:none;border:1px solid var(--bd);border-radius:18px}
+body.paper .rolec{background:#fff}
+body.paper .glassb{background:#fff;color:var(--ink);border:1px solid var(--bd);box-shadow:none}
+body.paper .b3d{background:var(--c1);box-shadow:0 3px 0 var(--cd);font-weight:650;letter-spacing:-.01em}
+body.paper .b3d.gold{--c1:#16151A;--c2:#16151A;--cd:#000;color:#fff}
+body.paper .b3d.white{box-shadow:0 2px 0 var(--bd);border:1px solid var(--bd)}
+body.paper .avb{color:var(--ink);background:#fff;border-color:var(--bd)}.paper .avb .linkb{color:#9A3412}
+body.paper #app .linkb[style*="color:#fff"],body.paper #app p[style*="color:#fff"],body.paper #app a[style*="color:#fff"]{color:var(--ink)!important}
+body.paper .pkpi div{border:1px solid var(--bd)}
+body.paper .meet .say{box-shadow:none;border:1px solid var(--bd)}
+body.paper .fi:empty,body.paper .ti:empty,body.paper .ri:empty{display:none}
+body.paper .card.thelp{padding-left:16px}
+body.paper .b3d.gold,body.paper .b3d.gold *{color:#fff!important}
+body.paper .b3d.gold small{opacity:.7}
+body.paper .b3d.blue,body.paper .b3d.violet{--c1:#fff;--c2:#fff;--cd:var(--bd);color:var(--ink)!important;border:1px solid var(--bd)}
+body.paper .linkb.wl{color:var(--ink)}
+body.paper .hello .hi{color:var(--ink)}body.paper .hello .hsub{color:var(--mu);opacity:1}
+body.paper .mi:empty,body.paper .nxm .mi:empty{display:none}
+body.paper .tile .ic,body.paper .mt .ic{background-image:none!important}
+body.paper #tabs button.on{background:#EDEAE2;color:var(--ink)}body.paper #tabs button.on svg{color:var(--ink)}
 </style></head><body class="t-home"><main id="app"></main>
 <script>
 /* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
@@ -3542,6 +3574,22 @@ function mnum(v){v=String(v).trim().replace(/\s/g,'').replace(/^[a-zA-Z]\w*=/,''
 try{new MutationObserver(()=>{const i=document.getElementById('ans');if(!i||i.dataset.mk||!RUN)return;const qb=document.querySelector('.qb');if(!qb||!(document.body.dataset.subj==='Maths'||/[0-9]/.test(qb.textContent)&&/=|\?/.test(qb.textContent)&&window.MATHRUN))return;i.dataset.mk=1;i.setAttribute('inputmode','decimal');
  const k=document.createElement('div');k.className='mkeys';k.innerHTML=['−','/',',','√','π','²'].map(x=>`<button type="button">${x}</button>`).join('');i.after(k);k.querySelectorAll('button').forEach(b=>b.onclick=()=>{const c=b.textContent==='−'?'-':b.textContent;const s=i.selectionStart??i.value.length;i.value=i.value.slice(0,s)+c+i.value.slice(i.selectionEnd??s);i.focus();i.setSelectionRange(s+c.length,s+c.length);i.dispatchEvent(new Event('input'))})}).observe(document.getElementById('app'),{childList:true,subtree:true})}catch(e){}
 {const _r=run;run=function(cfg){window.MATHRUN=cfg&&cfg.s==='Maths';if(cfg&&cfg.s)document.body.dataset.subj=cfg.s;return _r.apply(this,arguments)}}
+/* ===== Direction artistique sobre : fond papier, typo Apple, pas d’emojis dans l’interface ===== */
+(function(){
+ const b=document.body;
+ const paper=()=>{const th=[...b.classList].some(c=>c.startsWith('th-'));b.classList.toggle('paper',!th)};
+ try{new MutationObserver(paper).observe(b,{attributes:true,attributeFilter:['class']})}catch(e){}paper();
+ const EMO=/(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:\uFE0F|\u200D(?:\p{Extended_Pictographic})|\p{Emoji_Modifier}|\uFE0F\u20E3)*\uFE0F?/gu;
+ const FLAME='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.8 1.2 2.8 2.2 3.2C10.5 8 11 5 12 2Z" fill="currentColor"/></svg>';
+ const SKIP=new Set(['INPUT','TEXTAREA','SCRIPT','STYLE','svg']);
+ function clean(root){if(!root||!root.querySelectorAll)return;
+  root.querySelectorAll('.chipw').forEach(c=>{if(c.textContent.includes('🔥')&&!c.querySelector('.ico')){c.innerHTML=c.innerHTML.replace('🔥',FLAME)}});
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{let p=n.parentNode;while(p&&p!==root){if(SKIP.has(p.nodeName)||(p.classList&&(p.classList.contains('keepemo')||p.classList.contains('geo'))))return NodeFilter.FILTER_REJECT;p=p.parentNode}EMO.lastIndex=0;return EMO.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP}});
+  const ns=[];while(w.nextNode())ns.push(w.currentNode);
+  ns.forEach(n=>{EMO.lastIndex=0;const v=n.nodeValue.replace(EMO,'').replace(/^\s+(?=\S)/,m=>n.previousSibling?' ':'').replace(/\s{2,}/g,' ');if(v!==n.nodeValue)n.nodeValue=v})}
+ let busy=false;const run=()=>{if(busy)return;busy=true;try{clean(document.getElementById('app'));document.querySelectorAll('.toast,.ov,.banner,.novag,#tabs,.sheet').forEach(clean)}catch(e){}busy=false};
+ try{new MutationObserver(()=>{if(!busy)requestAnimationFrame(run)}).observe(document.body,{childList:true,subtree:true,characterData:true})}catch(e){}
+})();
 /* ===== Contrôles : ton cours devient un programme de révision ===== */
 let ED={txt:'',s:null,type:'Questions de cours',n:0};
 function envoyo(){const cs=(S.cours||[]).slice().reverse();cs.forEach(fixCours);ED.s=ED.s&&S.mats.includes(ED.s)?ED.s:S.mats[0];
