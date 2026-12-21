@@ -99,7 +99,7 @@ async function geocode(q) {
 async function nearby(lat, lon) {
   let pn = null; try { pn = await import("pawnote"); } catch (e) { /* on passe au service direct */ }
   if (pn && typeof pn.geolocation === "function") {
-    try { const l = await pn.geolocation({ latitude: lat, longitude: lon }); if (Array.isArray(l) && l.length) return l.map((x) => ({ name: x.name, url: x.url, cp: String(x.postalCode || ""), dist: x.distance != null ? Math.round(x.distance / (x.distance > 500 ? 1000 : 1) * 10) / 10 : null })); } catch (e) { /* service direct */ }
+    try { const l = await pn.geolocation({ latitude: lat, longitude: lon }); if (Array.isArray(l) && l.length) return l.map((x) => ({ name: x.name, url: x.url, cp: String(x.postalCode || ""), dist: x.distance != null ? Math.round(x.distance / 100) / 10 : null })); } catch (e) { /* service direct */ }
   }
   const r = await fetch("https://www.index-education.com/swie/geoloc.php", { method: "POST", headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded" }, UA), body: "data=" + encodeURIComponent(JSON.stringify({ nomFonction: "geoLoc", lat, long: lon })) });
   const l = await r.json();
@@ -155,6 +155,11 @@ async function diag(q) {
   await t("pawnoteGeolocation", async () => { const l = await pn.geolocation({ latitude: g.lat, longitude: g.lon }); return { n: l.length, first: l.slice(0, 3) }; });
   await t("directGeoloc", async () => { const r = await fetch("https://www.index-education.com/swie/geoloc.php", { method: "POST", headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded" }, UA), body: "data=" + encodeURIComponent(JSON.stringify({ nomFonction: "geoLoc", lat: g.lat, long: g.lon })) }); const txt = await r.text(); return { status: r.status, start: txt.slice(0, 300) }; });
   await t("nearby", async () => { const l = await nearby(g.lat, g.lon); return { n: l.length, first: l.slice(0, 5) }; });
+  const sample = out.nearby.ok ? out.nearby.r.first.slice(0, 3) : [];
+  for (const [i, x] of sample.entries()) {
+    await t("instanceRaw" + i, async () => { const info = await pn.instance(x.url); return { name: x.name, keys: Object.keys(info || {}), casURL: info && info.casURL, casToken: info && info.casToken, version: info && info.version }; });
+    await t("instanceInfo" + i, async () => JSON.parse((await instanceInfo({ url: x.url })).body));
+  }
   if (q.url) await t("instance", async () => { const r = await instanceInfo({ url: String(q.url) }); return JSON.parse(r.body); });
   return out;
 }
