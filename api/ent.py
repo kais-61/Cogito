@@ -151,6 +151,60 @@ def collect(client):
     return notes, devoirs
 
 
+def extras(client):
+    """Moyennes officielles de Pronote (avec ses coefficients), messagerie et informations de l'établissement."""
+    import datetime
+    out = {"moyennes": [], "generale": None, "messages": [], "infos": []}
+    num = lambda x: float(str(x).replace(",", "."))
+    try:
+        per = client.current_period
+        for a in per.averages:
+            try:
+                v, sur = num(a.student), num(a.out_of or 20)
+                cl = None
+                try:
+                    cl = round(num(a.class_average) / sur * 20, 2)
+                except Exception:
+                    pass
+                out["moyennes"].append({"s": a.subject.name, "v": round(v / sur * 20, 2), "classe": cl})
+            except Exception:
+                continue
+        try:
+            out["generale"] = round(num(per.overall_average), 2)
+        except Exception:
+            pass
+        out["periode"] = per.name
+    except Exception:
+        pass
+    try:
+        ds = client.discussions()
+        ds = sorted(ds, key=lambda d: d.date or datetime.datetime.min, reverse=True)[:10]
+        for d in ds:
+            item = {"id": str(getattr(d, "_participants_message_id", "") or d.subject)[:40], "t": (d.subject or "Message")[:120], "de": (d.creator or "")[:60], "d": d.date.isoformat() if d.date else "", "nonlu": int(d.unread or 0), "txt": ""}
+            if item["nonlu"]:
+                try:
+                    m = d.messages[-1]
+                    item["txt"] = re.sub(r"\s+", " ", str(m.content or ""))[:600]
+                except Exception:
+                    pass
+            out["messages"].append(item)
+    except Exception:
+        pass
+    try:
+        since = datetime.datetime.now() - datetime.timedelta(days=30)
+        infos = client.information_and_surveys(date_from=since)
+        infos = sorted(infos, key=lambda i: i.creation_date or datetime.datetime.min, reverse=True)[:8]
+        for i in infos:
+            try:
+                txt = re.sub(r"\s+", " ", str(i.content or ""))[:800]
+            except Exception:
+                txt = ""
+            out["infos"].append({"id": str(i.id)[:40], "t": (i.title or "Information")[:120], "de": (i.author or "")[:60], "d": i.creation_date.isoformat() if i.creation_date else "", "lu": bool(i.read), "txt": txt})
+    except Exception:
+        pass
+    return out
+
+
 def _name(client):
     try:
         return client.info.name
@@ -244,7 +298,7 @@ class handler(BaseHTTPRequestHandler):
                 if not client.logged_in:
                     raise Exception("non connecté")
                 notes, devoirs = collect(client)
-                return self.send(200, {"ok": True, "refresh": creds_of(client), "notes": notes, "devoirs": devoirs})
+                return self.send(200, dict({"ok": True, "refresh": creds_of(client), "notes": notes, "devoirs": devoirs}, **extras(client)))
             except Exception as e:
                 return self.send(401, {"ok": False, "expired": True, "error": "Ta connexion Pronote a expiré : reconnecte-toi.", "detail": (type(e).__name__ + ": " + str(e))[:160]})
 
@@ -276,7 +330,7 @@ class handler(BaseHTTPRequestHandler):
                 if not client.logged_in:
                     return self.send(401, {"ok": False, "error": "Identifiant ou mot de passe Pronote incorrect."})
                 notes, devoirs = collect(client)
-                return self.send(200, {"ok": True, "refresh": creds_of(client), "name": _name(client), "notes": notes, "devoirs": devoirs})
+                return self.send(200, dict({"ok": True, "refresh": creds_of(client), "name": _name(client), "notes": notes, "devoirs": devoirs}, **extras(client)))
             except Exception as e:
                 return self.send(401, {"ok": False, "error": "Pronote a refusé la connexion.", "detail": (type(e).__name__ + ": " + str(e))[:160]})
 
@@ -300,9 +354,9 @@ class handler(BaseHTTPRequestHandler):
                 if c2 is None or not c2.logged_in:
                     # Dernier recours : on lit les notes avec la session ENT, sans reconnexion automatique
                     notes, devoirs = collect(client)
-                    return self.send(200, {"ok": True, "refresh": {"src": "py", "token": None}, "name": _name(client), "notes": notes, "devoirs": devoirs, "warn": last})
+                    return self.send(200, dict({"ok": True, "refresh": {"src": "py", "token": None}, "name": _name(client), "notes": notes, "devoirs": devoirs, "warn": last}, **extras(client)))
                 notes, devoirs = collect(c2)
-                return self.send(200, {"ok": True, "refresh": creds_of(c2), "name": _name(c2), "ent": name, "notes": notes, "devoirs": devoirs})
+                return self.send(200, dict({"ok": True, "refresh": creds_of(c2), "name": _name(c2), "ent": name, "notes": notes, "devoirs": devoirs}, **extras(c2)))
             except Exception as e:
                 last = type(e).__name__ + ": " + str(e)[:140]
                 if "wrong login" in str(e).lower():

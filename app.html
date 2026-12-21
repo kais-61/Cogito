@@ -223,6 +223,10 @@ a.b3d{display:block;text-align:center;text-decoration:none}
 .extiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.extile{border:0;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff;padding:12px;display:flex;align-items:center;gap:8px;font:700 15px var(--fd);text-align:left}.extile span{font-size:24px}
 .ffc{line-height:1.5}.ffess{background:#F3EEFF;border-radius:14px;padding:12px 14px}.ffess p{margin:4px 0 0}.ffh{font-size:17px;margin:18px 0 6px;color:#4C1D95}.ffl{margin:0;padding-left:20px}.ffl li{margin:0 0 6px}.ffd{margin:0}.ffd dt{font-weight:800;margin-top:8px}.ffd dd{margin:2px 0 0}
 .psu h2{margin:4px 0 8px}.psu p{margin:0 0 12px}.psu .ffl{margin:0 0 14px}
+.dvi{padding:12px 0;border-bottom:1px solid var(--bd)}.dvi:last-child{border-bottom:0}.dvi.ctl b{color:#B45309}.dvt{margin:6px 0 10px;font-size:15px;white-space:pre-line;max-height:9em;overflow:hidden}.dvi .b3d{margin:0}
+.cpt{border-radius:12px;padding:10px 12px;margin:8px 0}.cpt.ok{background:#ECFDF5}.cpt.ko{background:#FEF2F2}.cpt p{margin:4px 0 0;font-size:15px}
+.msgc{border:0;font:inherit;cursor:pointer}.msgc b{background:#EF4444;color:#fff;border-radius:9px;padding:0 6px;font-size:12px}
+.msg{border-bottom:1px solid var(--bd);padding:10px 0}.msg:last-child{border-bottom:0}.msg summary{cursor:pointer;list-style:none}.msg summary b{display:block}.msg summary small{color:var(--mu)}.msg.new summary b::before{content:'● ';color:#EF4444}.msg p{margin:8px 0 0;font-size:15px;white-space:pre-line}
 </style></head><body class="t-home"><main id="app"></main>
 <script>
 /* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
@@ -327,7 +331,7 @@ const ill=(k,sz=64,c='currentColor')=>`<svg viewBox="0 0 120 120" width="${sz}" 
 BASE[3]=['Français','Histoire-géo','EMC','Anglais','Espagnol','Allemand','Physique-chimie','SVT','Technologie','Arts plastiques','Éducation musicale'];
 BASE[2]=['Français','Histoire-géo','EMC','Anglais','Espagnol','Allemand','SES','Physique-chimie','SVT','SNT'];
 BASE[1]=['Français','Histoire-géo','EMC','Enseignement scientifique','Anglais','Espagnol','Allemand'];
-BASE.T=['Philosophie','Histoire-géo','EMC','Enseignement scientifique','Anglais','Espagnol','Allemand','Grand oral'];
+BASE.T=['Philosophie','Histoire-géo','EMC','Enseignement scientifique','Anglais','Espagnol','Allemand'];
 const NODEF=['Espagnol','Allemand','Arts plastiques','Éducation musicale','Grand oral','EMC','Technologie','SNT'];
 const defMats=n=>BASE[n].filter(m=>!NODEF.includes(m)||(n==3&&['EMC','Technologie'].includes(m)));
 const allForLevel=n=>[...new Set([...BASE[n],...((n==1||n=='T')?SPE:[])])];
@@ -1313,7 +1317,7 @@ function tour(done){const SL=[
  let x0=null;o.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});o.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(dx<-50&&k<SL.length-1){k++;draw()}else if(dx>50&&k>0){k--;draw()}},{passive:true});
  draw()}
 /* repères sur l’écran d’accueil */
-function spot(){const steps=[['#start','Commence toujours ici : ce bouton lance ta prochaine étape.'],['#tabs [data-t="env"]','Un contrôle qui arrive ? Envoie ton cours ici.'],['#tabs [data-t="prof"]','Tes notes, ton coach, ta lumière et l’espace parents sont ici.']].filter(s=>document.querySelector(s[0]));
+function spot(){const steps=[['#start','Commence toujours ici : ce bouton lance ta prochaine étape.'],['#tabs [data-t="env"]','Tes devoirs et tes contrôles sont ici : je corrige tes devoirs en photo.'],['#tabs [data-t="prof"]','Tes notes, ton coach, ta lumière et l’espace parents sont ici.']].filter(s=>document.querySelector(s[0]));
  let k=0;const o=document.createElement('div');o.className='spot';document.body.appendChild(o);
  const draw=()=>{const [sel,txt]=steps[k],el=document.querySelector(sel);if(!el){return next()}el.scrollIntoView({block:'center'});setTimeout(()=>{const r=el.getBoundingClientRect(),pad=8,below=r.top<innerHeight/2;
   o.innerHTML=`<div class="hole" style="left:${r.left-pad}px;top:${r.top-pad}px;width:${r.width+pad*2}px;height:${r.height+pad*2}px"></div><div class="sbub" style="${below?`top:${Math.min(innerHeight-170,r.bottom+16)}px`:`bottom:${innerHeight-r.top+16}px`}"><p>${txt}</p><div class="row sp"><small>${k+1}/${steps.length}</small><button class="b3d gold sm" id="snx" style="width:auto;margin:0;padding:9px 18px">${k<steps.length-1?'Suivant':'Compris'}</button></div></div>`;$('snx').onclick=()=>{snd('tap');next()}},250)};
@@ -1324,7 +1328,7 @@ const SUBI={SES:'column',AMC:'book',HGGSP:'globe','Histoire-géo':'globe',HLP:'b
 const icon=(s,sz=32)=>ill(SUBI[s]||'def',sz,'#fff');
 const sic=(s,sz=48)=>`<span class="sic" style="width:${sz}px;height:${sz}px;background:${col(s)}">${icon(s,sz*.62)}</span>`;
 let TAB='home';
-const TABS=[['home','Accueil','<path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/>'],['mats','Matières','<path d="M5 4h6v16H5zM13 4h6v16h-6z"/>'],['env','Contrôles','<path d="M4 12L20 4l-5 16-3-7z"/>'],['fic','Fiches','<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'],['geo','Géo','<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" fill="none" stroke="currentColor" stroke-width="2"/>'],['prof','Suivi','<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-5 4.5-7 8-7s7 2 8 7z"/>']];
+const TABS=[['home','Accueil','<path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/>'],['mats','Matières','<path d="M5 4h6v16H5zM13 4h6v16h-6z"/>'],['env','Devoirs','<path d="M5 4h14v17H5zM9 9l2 2 4-4M9 15h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'],['fic','Fiches','<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7M9 7h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'],['geo','Géo','<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" fill="none" stroke="currentColor" stroke-width="2"/>'],['prof','Suivi','<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-5 4.5-7 8-7s7 2 8 7z"/>']];
 function theme(t){['home','mats','env','prof','fic','geo'].forEach(x=>document.body.classList.remove('t-'+x));document.body.classList.add('t-'+t)}
 function buildBg(){if($('bg'))return;const b=document.createElement('div');b.id='bg';let h='<i></i><i></i><i></i>';for(let i=0;i<46;i++)h+=`<b style="left:${Math.random()*100}%;top:${Math.random()*100}%;width:${1+Math.random()*2.4}px;height:${1+Math.random()*2.4}px;animation-delay:-${Math.random()*4}s;animation-duration:${2+Math.random()*4}s"></b>`;h+='<u></u><u style="animation-delay:-7s;top:30%"></u>';b.innerHTML=h;document.body.prepend(b)}
 function buildTabs(){let t=$('tabs');if(!t){t=document.createElement('nav');t.id='tabs';t.setAttribute('aria-label','Navigation');document.body.appendChild(t)}t.innerHTML='<div>'+TABS.map(x=>`<button data-t="${x[0]}" class="${TAB===x[0]?'on':''}" ${TAB===x[0]?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${x[2]}</svg>${x[1]}</button>`).join('')+'</div>';t.querySelectorAll('button').forEach(b=>b.onclick=()=>{snd('tap');nav(b.dataset.t)})}
@@ -1498,13 +1502,15 @@ function notifPlan(){if(!S)return[];const now=Date.now(),t=day(),n=streak(),out=
  const worked=(S.act&&S.act[t]||0)>=60||((S.done&&S.done[t])||[]).length>0;const add=(at,title,body)=>{if(at>now+5*60e3&&at<now+8*864e5)out.push({at,title,body})};
  /* la flamme du jour */
  if(!worked){const at=[atH(now,18,30),atH(now,20,30)].find(x=>x>now+10*60e3);if(at)add(at,n>0?`🔥 Ta série de ${n} jour${n>1?'s':''} va s’éteindre`:'🔥 Ta flamme t’attend',todo[0]?`10 minutes suffisent ce soir : ${todo[0].t}`:'10 minutes ce soir suffisent pour la garder.')}
- else add(atH(now+864e5,18,0),`🔥 Garde ta série : ${n} jour${n>1?'s':''} d’affilée`,'Ta prochaine étape t’attend sur Cogito.');
+ else{const n2=Math.max(n,1);add(atH(now+864e5,18,0),`🔥 Garde ta série : ${n2} jour${n2>1?'s':''} d’affilée`,'Ta prochaine étape t’attend sur Cogito.')}
  /* les contrôles qui arrivent */
  const ctl=[...(S.cours||[]).filter(c=>c.d&&!c.res).map(c=>({s:c.s,d:c.d,r:readiness(c)})),...(S.devoirs||[]).filter(d=>d.ctrl&&!d.done).map(d=>({s:d.s,d:d.d}))].filter(c=>/^\d{4}-/.test(c.d)&&c.d>t);
  ctl.forEach(c=>{const dd=new Date(c.d+'T12:00:00').getTime();add(atH(dd-864e5,17,30),`📝 Contrôle de ${c.s} demain`,c.r!=null?`Tu es prêt à ${c.r} % : fais ta révision du soir.`:'Relis ta fiche ce soir et fais un test rapide.');add(atH(dd-3*864e5,17,30),`Contrôle de ${c.s} dans 3 jours`,'Commence ta révision aujourd’hui : je t’ai préparé un programme.')});
+ /* les devoirs pour demain */
+ const dm=(S.devoirs||[]).filter(d=>!d.done&&!d.ctrl&&d.d===day(now+864e5));if(dm.length)add(atH(now,19,0),dm.length>1?`📚 ${dm.length} devoirs pour demain`:`📚 Devoir de ${dm[0].s} pour demain`,'C’est fait ? Montre-le dans Cogito pour le valider.');
  /* l'élève décroche */
  add(atH(now+2*864e5,18,0),'Ta lumière s’impatiente ✨','Ça fait 2 jours : une petite séance pour reprendre ?');add(atH(now+5*864e5,18,0),'On reprend ?','Ta prochaine étape t’attend : 10 minutes suffisent.');
- const seen=new Set();return out.sort((a,b)=>a.at-b.at).filter(x=>{const k=Math.round(x.at/36e5);if(seen.has(k))return false;seen.add(k);return true}).slice(0,6)}
+ const seen=new Set();return out.sort((a,b)=>a.at-b.at).filter(x=>{const k=Math.floor(x.at/18e5);if(seen.has(k))return false;seen.add(k);return true}).slice(0,6)}
 async function notifSync(){try{if(!window.COGITO_SERVER||!S||!S.notif||!NOTIF_OK()||Notification.permission!=='granted')return;const plan=notifPlan();
  const c=await caches.open('cogito-n');await c.put('/__plan',new Response(JSON.stringify({plan}),{headers:{'Content-Type':'application/json'}}));
  const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(!sub)return;
@@ -1551,6 +1557,56 @@ function parentSetup(done){let k=0,code='';const P={lock:S.lockForce!==false};
 
 /* ===== Réglages : écouter les bruitages ===== */
 {const _p3=profilo;profilo=function(sec){const r=_p3.apply(this,arguments);try{if((sec||'suivi')==='reg'&&$('s1')&&!$('sndt')){const c=document.createElement('div');c.className='card';c.id='sndt';c.innerHTML=`<p class="lab2">Écouter les bruitages</p><div class="row wrap">${[['ok','✅ Juste'],['ko','❌ Faux'],['xp','🪙 Point'],['combo','🔥 Combo'],['win','🏆 Victoire'],['evo','✨ Évolution']].map(x=>`<button class="chip" data-sn="${x[0]}">${x[1]}</button>`).join('')}</div><p class="small mu" style="margin:8px 0 0">Pas de son ? Monte le volume de ton téléphone.</p>`;const anchor=$('s1').closest('.card');anchor.after(c);c.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>snd(b.dataset.sn))}}catch(e){}return r}}
+/* ===== Devoirs (Pronote / École Directe), correction par l'IA, moyennes officielles, messagerie ===== */
+let DSEG='todo';
+/* --- données venues de Pronote : moyennes officielles (avec les coefficients de Pronote), messages, informations --- */
+{const _ap=applyPronote;applyPronote=function(r){const c=_ap.apply(this,arguments);try{
+ if(Array.isArray(r.moyennes)&&r.moyennes.length){S.pnAvg={};r.moyennes.forEach(m=>{const s=mapSubj(m.s);if(s&&typeof m.v==='number')S.pnAvg[s]={v:m.v,cl:m.classe}});S.pnGen=typeof r.generale==='number'?r.generale:null;S.pnPer=r.periode||''}
+ if(Array.isArray(r.messages))S.msgs=r.messages.slice(0,10);if(Array.isArray(r.infos))S.infos=r.infos.slice(0,8);save()}catch(e){}return c}}
+{const _avg=avgOf;avgOf=function(s,upTo){if(!upTo&&S.pnAvg&&S.pnAvg[s])return S.pnAvg[s].v;return _avg(s,upTo)}}
+{const _gen=genAvg;genAvg=function(upTo){if(!upTo&&S.pnGen!=null)return S.pnGen;return _gen(upTo)}}
+/* --- messages non lus --- */
+function unreadCount(){S.msgSeen=S.msgSeen||{};const m=(S.msgs||[]).filter(x=>x.nonlu&&!S.msgSeen['m'+x.id+x.d]).length,i=(S.infos||[]).filter(x=>!x.lu&&!S.msgSeen['i'+x.id]).length;return m+i}
+function messagesView(back){back=back||home;S.msgSeen=S.msgSeen||{};const ms=S.msgs||[],is=S.infos||[];const dt=d=>d?new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):'';
+ view('home',`<button class="back" id="bk">← Retour</button><h1 class="wh">Messages</h1><p class="wh2">Ta messagerie Pronote et les informations de ton établissement, au même endroit.</p>
+ ${is.length?`<div class="card"><p class="lab2">Informations de l’établissement</p>${is.map(x=>`<details class="msg ${!x.lu&&!S.msgSeen['i'+x.id]?'new':''}"><summary><b>${esc(x.t)}</b><small>${esc(x.de)} · ${dt(x.d)}</small></summary><p>${esc(x.txt||'(pas de texte)')}</p></details>`).join('')}</div>`:''}
+ ${ms.length?`<div class="card"><p class="lab2">Messagerie</p>${ms.map(x=>`<details class="msg ${x.nonlu&&!S.msgSeen['m'+x.id+x.d]?'new':''}"><summary><b>${esc(x.t)}</b><small>${esc(x.de)} · ${dt(x.d)}${x.nonlu?` · ${x.nonlu} non lu${x.nonlu>1?'s':''}`:''}</small></summary><p>${esc(x.txt||'Ouvre Pronote pour lire toute la conversation.')}</p></details>`).join('')}</div>`:''}
+ ${!is.length&&!ms.length?`<div class="card">${coach('Aucun message pour l’instant. Ils arrivent ici quand Pronote est connecté.')}</div>`:''}<p class="wh2 small" style="text-align:center">Pour répondre, utilise Pronote.</p>`);
+ $('bk').onclick=back;is.forEach(x=>S.msgSeen['i'+x.id]=1);ms.forEach(x=>S.msgSeen['m'+x.id+x.d]=1);save()}
+{const _hm=home;home=function(){const r=_hm.apply(this,arguments);try{const n=unreadCount();const ch=A.querySelector('.topbar .chips');if(ch&&(S.msgs||S.infos)&&!$('msgc')){const b=document.createElement('button');b.id='msgc';b.className='chipw msgc';b.innerHTML=`📬${n?` <b>${n}</b>`:''}`;b.setAttribute('aria-label','Messages');ch.prepend(b);b.onclick=()=>{snd('tap');messagesView(home)}}}catch(e){}return r}}
+/* --- onglet Devoirs : à faire (Pronote) + contrôles --- */
+const DSEGH=()=>`<div class="seg"><button data-dseg="todo" class="${DSEG==='todo'?'on':''}">À faire</button><button data-dseg="ctl" class="${DSEG==='ctl'?'on':''}">Contrôles</button></div>`;
+function wireDseg(){A.querySelectorAll('[data-dseg]').forEach(b=>b.onclick=()=>{DSEG=b.dataset.dseg;snd('sel');envoyo()})}
+{const _env=envoyo;envoyo=function(){if(DSEG==='todo')return devoirsTab();const r=_env.apply(this,arguments);try{const h=A.querySelector('h1');if(h&&!A.querySelector('[data-dseg]')){h.insertAdjacentHTML('afterend',DSEGH());wireDseg()}}catch(e){}return r}}
+function devoirsTab(){const t=day(),tm=day(Date.now()+864e5);const all=(S.devoirs||[]).filter(d=>d.d>=t).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);const todo=all.filter(d=>!d.done),done=(S.devoirs||[]).filter(d=>d.done&&daysSince(d.dd||d.d)<=7).slice(-8).reverse();
+ const grp=[['Pour demain',todo.filter(d=>d.d<=tm)],['Cette semaine',todo.filter(d=>d.d>tm&&-daysSince(d.d)<=7)],['Plus tard',todo.filter(d=>-daysSince(d.d)>7)]].filter(g=>g[1].length);
+ const item=d=>{const cor=S.devCor&&S.devCor[d.id];return `<div class="dvi ${d.ctrl?'ctl':''}"><div class="row sp"><b>${d.ctrl?'📝 ':''}${esc(d.s)}</b><small class="mu">${countdown(d.d)}</small></div><p class="dvt">${esc(d.t)}</p>${d.done?`<p class="small okt">✓ Fait${cor&&cor.note?` · ${esc(cor.note)}`:''}</p>${cor?`<button class="linkb" data-dcv="${d.id}">Voir la correction</button>`:''}`:d.ctrl?`<button class="b3d gold sm" data-dprep="${d.id}">Préparer ce contrôle</button>`:`<div class="row"><button class="b3d gold sm" data-dcor="${d.id}">📸 Corriger mon devoir</button></div>`}</div>`};
+ view('env',`<h1 class="wh">Devoirs</h1>${DSEGH()}
+ ${S.pronote&&S.pronote.token?`<p class="wh2 small" style="margin:6px 0">Synchronisé avec ${S.pronote.src==='ed'?'École Directe':'Pronote'}${S.pronote.last?' · '+new Date(S.pronote.last).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):''} <button class="linkb" id="dsync" style="color:#fff;text-decoration:underline">Actualiser</button></p>`:`<button class="card tap tipc" id="dcon" style="display:block;width:100%;text-align:left"><b>Relie Pronote ou École Directe</b><br><small class="mu">Tes devoirs arrivent ici tout seuls →</small></button>`}
+ ${grp.length?grp.map(([gt,ds])=>`<p class="lab2 wh2" style="margin:14px 0 6px">${gt}</p><div class="card">${ds.map(item).join('')}</div>`).join(''):`<div class="card">${coach(S.pronote&&S.pronote.token?'Aucun devoir à faire pour le moment. Profites-en pour avancer tes révisions !':'Aucun devoir pour l’instant.')}</div>`}
+ ${done.length?`<details class="card"><summary><b>Faits récemment (${done.length})</b></summary>${done.map(item).join('')}</details>`:''}`);
+ wireDseg();if($('dsync'))$('dsync').onclick=async()=>{$('dsync').textContent='…';await pnSync(false);devoirsTab()};if($('dcon'))$('dcon').onclick=()=>pronoteScreen(devoirsTab);
+ A.querySelectorAll('[data-dcor]').forEach(b=>b.onclick=()=>{snd('tap');devoirCorrect(+b.dataset.dcor)});A.querySelectorAll('[data-dcv]').forEach(b=>b.onclick=()=>devoirCorView(+b.dataset.dcv));
+ A.querySelectorAll('[data-dprep]').forEach(b=>b.onclick=()=>devoirSheet(+b.dataset.dprep,devoirsTab))}
+/* --- correction d'un devoir en photo --- */
+async function devoirCorrect(id){const d=(S.devoirs||[]).find(x=>x.id===id);if(!d)return;
+ const o=overlay(`<div class="box pop"><div style="font-size:40px">📸</div><h2 style="margin:6px 0">Corriger mon devoir</h2><p class="mu" style="margin:0 0 6px">${esc(d.s)} · « ${esc(d.t.slice(0,90))}${d.t.length>90?'…':''} »</p><p class="small" style="margin:0 0 14px">Prends en photo ta feuille ou ton cahier (jusqu’à 3 photos). Je vérifie que c’est fait et je te corrige.</p><button class="b3d blue" id="dc1">Prendre une photo</button><button class="b3d violet" id="dc2">Choisir dans la galerie</button><button class="b3d white" id="dc3">Annuler</button></div>`);
+ $('dc3').onclick=()=>o.remove();const go=async cap=>{const fs=(await pickFiles(cap,'image/*')).filter(f=>f.type.startsWith('image/')).slice(0,3);if(!fs.length)return;o.remove();
+  if(!(await imgCan())){const ok=await devoirProof(d);if(ok){d.done=true;d.dd=day();markDone('pd'+d.id);save();toast('Devoir validé ✓')}return devoirsTab()}
+  loading('Je lis ton devoir et je le corrige…');let r=null;try{r=await aiImgJson(`Tu es un professeur bienveillant et exigeant. Un élève de ${NIV[S.niv]||S.niv} t'envoie la photo de son devoir.
+Matière : ${d.s}. Consigne du professeur : « ${d.t.slice(0,600)} ».
+1) Vérifie que la photo montre bien un travail d'élève qui correspond à cette consigne. 2) Corrige-le : ce qui est juste, ce qui est faux et pourquoi, ce qui manque. Tutoie l'élève, phrases courtes, encourageant.
+Réponds UNIQUEMENT en JSON : {"fait":true|false,"raison":"si fait=false, pourquoi en une phrase","resume":"bilan en 1 ou 2 phrases","points":[{"ok":true|false,"titre":"exercice ou question","explication":"correction précise"}],"note":"estimation du type 14/20, ou null si ce n'est pas notable","conseil":"le conseil le plus utile pour progresser"}`,fs)}catch(e){r=null}
+  if(!r){toastL('Je n’ai pas réussi à lire ta photo. Réessaie avec une photo plus nette.');return devoirsTab()}
+  if(r.fait===false){snd('ko');const o2=overlay(`<div class="box pop">${perso(90,{mood:'sad'})}<h2>Pas encore validé</h2><p>${esc(r.raison||'Je ne vois pas le travail demandé sur cette photo.')}</p><button class="b3d gold" id="ok2">Compris</button></div>`);$('ok2').onclick=()=>{o2.remove();devoirsTab()};return}
+  S.devCor=S.devCor||{};S.devCor[d.id]={t:Date.now(),...r};d.done=true;d.dd=day();markDone('pd'+d.id);xpAdd(10);save();snd('win');confetti(50);devoirCorView(d.id)};
+ $('dc1').onclick=()=>go(true);$('dc2').onclick=()=>go(false)}
+function devoirCorView(id){const d=(S.devoirs||[]).find(x=>x.id===id),c=S.devCor&&S.devCor[id];if(!d||!c)return devoirsTab();
+ view('env',`<button class="back" id="bk">← Devoirs</button><p class="wh2" style="margin:0">${esc(d.s)} · correction</p><h1 class="wh">${esc(d.t.slice(0,70))}${d.t.length>70?'…':''}</h1>
+ <div class="card">${c.note?`<div class="gpc" style="text-align:center;color:#6D28D9">${esc(c.note)}</div>`:''}${c.resume?`<p>${esc(c.resume)}</p>`:''}
+ ${(c.points||[]).map(p=>`<div class="cpt ${p.ok?'ok':'ko'}"><b>${p.ok?'✓':'✗'} ${esc(p.titre||'')}</b><p>${esc(p.explication||'')}</p></div>`).join('')}
+ ${c.conseil?`<div class="ffess" style="margin-top:12px"><b>💡 Mon conseil</b><p>${esc(c.conseil)}</p></div>`:''}<p class="small mu" style="margin-top:12px">Correction faite par l’IA : ton professeur reste la référence.</p></div><button class="b3d gold" id="bk2">Retour aux devoirs</button>`);
+ $('bk').onclick=$('bk2').onclick=()=>devoirsTab()}
 /* ===== Contrôles : ton cours devient un programme de révision ===== */
 let ED={txt:'',s:null,type:'Questions de cours',n:0};
 function envoyo(){const cs=(S.cours||[]).slice().reverse();cs.forEach(fixCours);ED.s=ED.s&&S.mats.includes(ED.s)?ED.s:S.mats[0];
@@ -1697,7 +1753,7 @@ function meet(){theme('home');buildBg();const T=$('tabs');if(T)T.remove();const 
   setTimeout(()=>{confetti(70);A.innerHTML=`<div class="meet"><p class="logo big">Cogito</p>${perso(190,{mood:'cheer',cls:'pop'})}<div class="say">Salut ${esc(D.nom)}, moi c’est ${esc(D.rn)} ✨</div><p class="wh2" style="font-size:18px">Je suis une étincelle. Avec tes bonnes réponses, je deviendrai flamme, étoile, comète, soleil… et supernova.</p><button class="b3d gold" id="gogo">Découvrir Cogito</button></div>`;$('gogo').onclick=()=>{snd('tap');connectStep(()=>parentStep(()=>tour(()=>{home();setTimeout(spot,700)})))}},1700)}
  draw()}
 /* ----- démarrage ----- */
-function migrate(){if(!S)return;const d=newState();for(const x in d)if(S[x]===undefined)S[x]=d[x];if(S.rv&&S.rv.n==='Reviso')S.rv.n='Nova';S.mats.forEach(m=>{const o=S.moy[m];if(o&&o.v!=null&&o.v0==null)o.v0=o.v});(S.cours||[]).forEach(fixCours);save()}
+function migrate(){if(!S)return;const d=newState();for(const x in d)if(S[x]===undefined)S[x]=d[x];if(S.rv&&S.rv.n==='Reviso')S.rv.n='Nova';S.mats=S.mats.filter(m=>m!=='Grand oral');S.mats.forEach(m=>{const o=S.moy[m];if(o&&o.v!=null&&o.v0==null)o.v0=o.v});(S.cours||[]).forEach(fixCours);save()}
 function boot(){buildBg();if(!S)return meet();migrate();home();if(!S.tourDone)setTimeout(()=>tour(()=>{home();setTimeout(spot,700)}),400);if(S.pronote&&S.pronote.token&&Date.now()-(S.pronote.last||0)>6*3600e3)pnSync(true).then(c=>{if(c&&TAB==='home'&&!RUN&&!document.querySelector('.ov'))home()})}
 boot();
 </script></body></html>
