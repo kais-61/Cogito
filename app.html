@@ -572,19 +572,16 @@ function bell(f,t,d,g){tone(f,t,d,{type:'sine',g});tone(f*2,t,d*.6,{type:'sine',
 function brass(f,t,d,g){tone(f,t,d,{type:'sawtooth',g,lp:2400,att:.025});tone(f*1.006,t,d,{type:'sawtooth',g:g*.55,lp:1900,att:.03});tone(f/2,t,d,{type:'triangle',g:g*.5,lp:900,att:.03})}
 function noise(t0,d,o={}){const a=ac();if(!a)return;try{const n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=Math.random()*2-1;const src=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain(),T=a.currentTime+t0;src.buffer=b;fl.type='bandpass';fl.Q.value=o.q||1.2;fl.frequency.setValueAtTime(o.f0||400,T);fl.frequency.exponentialRampToValueAtTime(o.f1||3000,T+d);g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(o.g||.2,T+d*.3);g.gain.exponentialRampToValueAtTime(.0001,T+d);src.connect(fl);fl.connect(g);g.connect(OUT(a));src.start(T);src.stop(T+d+.05)}catch(e){}}
 /* Sons façon jeu : « ding-ding » quand c'est juste, « wah-wah » quand c'est faux, pièces, fanfare de victoire */
-function snd(k,n){if(!S||S.snd===false)return;const up=Math.pow(2,Math.min(n||0,8)/12);
- if(k==='ok'){tone(1319*up,0,.07,{type:'square',g:.13,lp:5200});tone(1760*up,.065,.32,{type:'square',g:.14,lp:5200});bell(3520*up,.065,.25,.06);noise(.06,.2,{f0:6000,f1:12000,g:.06})}
- else if(k==='ko'){tone(156,0,.22,{type:'sawtooth',g:.2,lp:700});tone(117,0,.22,{type:'square',g:.1,lp:450});tone(233,.24,.36,{type:'sawtooth',g:.15,to:117,lp:800});try{navigator.vibrate&&navigator.vibrate([60,40,90])}catch(e){}}
- else if(k==='tap'){tone(1500,0,.045,{type:'sine',g:.24,to:520});noise(0,.03,{f0:3500,f1:1800,g:.06})}
- else if(k==='sel'){tone(520,0,.09,{type:'sine',g:.2,to:1240});tone(1240,.06,.06,{type:'square',g:.05,lp:4000})}
- else if(k==='whoosh')noise(0,.26,{f0:350,f1:2800,g:.09,q:.9})
- else if(k==='xp'){tone(988,0,.05,{type:'square',g:.08,lp:5000});tone(1319,.05,.14,{type:'square',g:.08,lp:5000})}
- else if(k==='combo'){[1047,1319,1568,2093,2637].forEach((f,i)=>tone(f*up,i*.05,.09,{type:'square',g:.1,lp:5500}));noise(.04,.4,{f0:2500,f1:9000,g:.08});bell(4186*up,.26,.35,.06)}
- else if(k==='win'){noise(0,.25,{f0:300,f1:3000,g:.08});brass(392,.05,.11,.11);brass(392,.18,.11,.11);brass(392,.31,.11,.11);brass(523,.44,.8,.13);[659,784,1047].forEach(f=>brass(f,.44,.8,.06));noise(.44,.7,{f0:3000,f1:10000,g:.07});[1568,2093,2637,3136].forEach((f,i)=>bell(f,.6+i*.07,.4,.07))}
- else if(k==='evo'){noise(0,1.3,{f0:200,f1:7000,g:.14});tone(110,0,1.3,{type:'sawtooth',to:880,g:.06,lp:1800});[784,988,1175,1568,2093].forEach((f,i)=>bell(f,1.3+i*.08,.6,.18));brass(523,1.75,.9,.08);brass(784,1.75,.9,.05)}
- else if(k==='hint')tone(700,0,.12,{type:'sine',g:.16,to:1400})
- else if(k==='fire'){noise(0,.5,{f0:200,f1:1600,g:.12,q:.7});tone(330,.05,.4,{type:'triangle',g:.1,to:990})}
- else if(k==='crack'){noise(0,.12,{f0:1500,f1:300,g:.2,q:.8});tone(120,0,.12,{type:'square',g:.1,lp:500})}}
+/* trombone de dessin animé : note qui glisse avec un vibrato */
+function wah(f0,f1,t,d,g){const a=ac();if(!a)return;try{const T=a.currentTime+t,os=a.createOscillator(),lfo=a.createOscillator(),lg=a.createGain(),fl=a.createBiquadFilter(),gn=a.createGain();os.type='sawtooth';os.frequency.setValueAtTime(f0,T);os.frequency.linearRampToValueAtTime(f1,T+d);lfo.frequency.value=7;lg.gain.value=f0*.035;lfo.connect(lg);lg.connect(os.frequency);fl.type='lowpass';fl.frequency.setValueAtTime(1400,T);fl.frequency.linearRampToValueAtTime(500,T+d);fl.Q.value=6;gn.gain.setValueAtTime(.0001,T);gn.gain.exponentialRampToValueAtTime(g,T+.04);gn.gain.setValueAtTime(g,T+d*.75);gn.gain.exponentialRampToValueAtTime(.0001,T+d);os.connect(fl);fl.connect(gn);gn.connect(OUT(a));os.start(T);lfo.start(T);os.stop(T+d+.05);lfo.stop(T+d+.05)}catch(e){}}
+/* Seulement les sons qui comptent : bonne réponse, mauvaise réponse, et de rares moments forts */
+function snd(k,n){if(!S||S.snd===false)return;const up=Math.pow(2,Math.min(n||0,7)/12);
+ if(k==='ok'){tone(523*up,0,.12,{type:'sine',g:.22,to:1046*up});tone(1046*up,.11,.09,{type:'square',g:.1,lp:5000});tone(1568*up,.19,.3,{type:'square',g:.11,lp:5000});bell(3136*up,.19,.3,.06)}
+ else if(k==='ko'){wah(311,294,0,.28,.16);wah(294,277,.3,.28,.16);wah(277,196,.6,.7,.18);try{navigator.vibrate&&navigator.vibrate([60,40,90])}catch(e){}}
+ else if(k==='combo'){[1047,1319,1568,2093].forEach((f,i)=>tone(f*up,i*.06,.1,{type:'square',g:.09,lp:5500}));noise(.04,.4,{f0:2500,f1:9000,g:.07})}
+ else if(k==='win'){brass(392,0,.11,.11);brass(392,.13,.11,.11);brass(392,.26,.11,.11);brass(523,.39,.8,.13);[659,784,1047].forEach(f=>brass(f,.39,.8,.06));noise(.39,.7,{f0:3000,f1:10000,g:.06})}
+ else if(k==='evo'){noise(0,1.3,{f0:200,f1:7000,g:.13});[784,988,1175,1568,2093].forEach((f,i)=>bell(f,1.3+i*.08,.6,.17));brass(523,1.75,.9,.08)}
+ /* tous les autres petits bruits (boutons, onglets…) sont coupés */}
 /* ----- IA (aucune clé dans la page) ----- */
 let AIERR=false;
 const wait=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
@@ -1567,7 +1564,7 @@ function parentSetup(done){let k=0,code='';const P={lock:S.lockForce!==false};
 {const _h4=home;home=function(){const r=_h4.apply(this,arguments);try{if(!S.pin&&!S.parHide&&daysSince(S.start||day())>=2&&!$('parc')){const d=document.createElement('div');d.id='parc';d.className='instb';d.innerHTML=`<span style="font-size:26px">👪</span><div style="flex:1"><b>Montre Cogito à un parent</b><br><span class="small mu">1 minute pour suivre ton travail et bloquer les autres applis</span></div><button class="chip on" id="parb">OK</button><button class="ibx" id="parx" aria-label="Fermer">×</button>`;A.appendChild(d);$('parb').onclick=()=>parentSetup(home);$('parx').onclick=()=>{S.parHide=1;save();d.remove()}}}catch(e){}return r}}
 
 /* ===== Réglages : écouter les bruitages ===== */
-{const _p3=profilo;profilo=function(sec){const r=_p3.apply(this,arguments);try{if((sec||'suivi')==='reg'&&$('s1')&&!$('sndt')){const c=document.createElement('div');c.className='card';c.id='sndt';c.innerHTML=`<p class="lab2">Écouter les bruitages</p><div class="row wrap">${[['ok','✅ Juste'],['ko','❌ Faux'],['tap','👆 Bouton'],['xp','🪙 Point'],['combo','⚡ Combo'],['fire','🔥 Flamme'],['whoosh','💨 Onglet'],['win','🏆 Victoire'],['evo','✨ Évolution']].map(x=>`<button class="chip" data-sn="${x[0]}">${x[1]}</button>`).join('')}</div><p class="small mu" style="margin:8px 0 0">Pas de son ? Monte le volume de ton téléphone.</p>`;const anchor=$('s1').closest('.card');anchor.after(c);c.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>snd(b.dataset.sn))}}catch(e){}return r}}
+{const _p3=profilo;profilo=function(sec){const r=_p3.apply(this,arguments);try{if((sec||'suivi')==='reg'&&$('s1')&&!$('sndt')){const c=document.createElement('div');c.className='card';c.id='sndt';c.innerHTML=`<p class="lab2">Écouter les bruitages</p><div class="row wrap">${[['ok','✅ Juste'],['ko','❌ Faux'],['combo','⚡ Série'],['win','🏆 Victoire']].map(x=>`<button class="chip" data-sn="${x[0]}">${x[1]}</button>`).join('')}</div><p class="small mu" style="margin:8px 0 0">Pas de son ? Monte le volume de ton téléphone.</p>`;const anchor=$('s1').closest('.card');anchor.after(c);c.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>snd(b.dataset.sn))}}catch(e){}return r}}
 
 /* ===== Bruitages : un « whoosh » quand on change d'onglet, la flamme qui s'allume au premier travail du jour ===== */
 {const _nav=nav;nav=function(t){try{snd('whoosh')}catch(e){}return _nav.apply(this,arguments)}}
