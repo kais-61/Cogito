@@ -156,8 +156,8 @@ def extras(client):
     import datetime
     out = {"moyennes": [], "generale": None, "messages": [], "infos": []}
     num = lambda x: float(str(x).replace(",", "."))
-    try:
-        per = client.current_period
+    def per_data(per):
+        moy = []
         for a in per.averages:
             try:
                 v, sur = num(a.student), num(a.out_of or 20)
@@ -166,14 +166,36 @@ def extras(client):
                     cl = round(num(a.class_average) / sur * 20, 2)
                 except Exception:
                     pass
-                out["moyennes"].append({"s": a.subject.name, "v": round(v / sur * 20, 2), "classe": cl})
+                moy.append({"s": a.subject.name, "v": round(v / sur * 20, 2), "classe": cl})
             except Exception:
                 continue
+        gen = None
         try:
-            out["generale"] = round(num(per.overall_average), 2)
+            gen = round(num(per.overall_average), 2)
         except Exception:
             pass
-        out["periode"] = per.name
+        return moy, gen
+    try:
+        cur = None
+        try:
+            cur = client.current_period
+        except Exception:
+            pass
+        out["periodes"] = []
+        for per in (client.periods or [])[:6]:
+            try:
+                moy, gen = per_data(per)
+            except Exception:
+                continue
+            if not moy and gen is None:
+                continue
+            is_cur = bool(cur is not None and per.id == cur.id)
+            out["periodes"].append({"nom": per.name, "moyennes": moy, "generale": gen, "actuelle": is_cur})
+            if is_cur:
+                out["moyennes"], out["generale"], out["periode"] = moy, gen, per.name
+        if not out["moyennes"] and out["periodes"]:
+            last = out["periodes"][-1]
+            out["moyennes"], out["generale"], out["periode"] = last["moyennes"], last["generale"], last["nom"]
     except Exception:
         pass
     try:

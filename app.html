@@ -227,6 +227,7 @@ a.b3d{display:block;text-align:center;text-decoration:none}
 .cpt{border-radius:12px;padding:10px 12px;margin:8px 0}.cpt.ok{background:#ECFDF5}.cpt.ko{background:#FEF2F2}.cpt p{margin:4px 0 0;font-size:15px}
 .msgc{border:0;font:inherit;cursor:pointer}.msgc b{background:#EF4444;color:#fff;border-radius:9px;padding:0 6px;font-size:12px}
 .msg{border-bottom:1px solid var(--bd);padding:10px 0}.msg:last-child{border-bottom:0}.msg summary{cursor:pointer;list-style:none}.msg summary b{display:block}.msg summary small{color:var(--mu)}.msg.new summary b::before{content:'● ';color:#EF4444}.msg p{margin:8px 0 0;font-size:15px;white-space:pre-line}
+.pper{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
 </style></head><body class="t-home"><main id="app"></main>
 <script>
 /* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
@@ -555,25 +556,28 @@ setInterval(()=>{if(Date.now()-lastPtr>3500)lookAt(Math.random()*2-1,Math.random
 /* ----- sons (façon jeu) ----- */
 let AC=null;
 function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
-function tone(f,t0,d,o={}){const a=ac();if(!a)return;try{const os=a.createOscillator(),g=a.createGain(),fl=a.createBiquadFilter(),T=a.currentTime+t0;os.type=o.type||'triangle';os.frequency.setValueAtTime(f,T);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,T+d);fl.type='lowpass';fl.frequency.value=o.lp||6000;const G=o.g??.16;g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(G,T+(o.att||.012));g.gain.exponentialRampToValueAtTime(.0001,T+d);os.connect(fl);fl.connect(g);g.connect(a.destination);os.start(T);os.stop(T+d+.05)}catch(e){}}
+function tone(f,t0,d,o={}){const a=ac();if(!a)return;try{const os=a.createOscillator(),g=a.createGain(),fl=a.createBiquadFilter(),T=a.currentTime+t0;os.type=o.type||'triangle';os.frequency.setValueAtTime(f,T);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,T+d);fl.type='lowpass';fl.frequency.value=o.lp||6000;const G=o.g??.16;g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(G,T+(o.att||.012));g.gain.exponentialRampToValueAtTime(.0001,T+d);os.connect(fl);fl.connect(g);g.connect(OUT(a));os.start(T);os.stop(T+d+.05)}catch(e){}}
 /* Bruitages façon jeu : sons synthétisés, plus forts et plus nets. Sur iPhone, on les fait passer même en mode silencieux. */
 try{if(navigator.audioSession)navigator.audioSession.type='transient'}catch(e){}
 ['touchend','pointerup','keydown'].forEach(ev=>document.addEventListener(ev,()=>{const a=ac();if(a&&a.state!=='running')a.resume()},{passive:true}));
+let MASTER=null;function OUT(a){if(MASTER)return MASTER;try{const c=a.createDynamicsCompressor();c.threshold.value=-20;c.knee.value=12;c.ratio.value=5;c.attack.value=.002;c.release.value=.2;const g=a.createGain();g.gain.value=1.7;c.connect(g);g.connect(a.destination);MASTER=c}catch(e){MASTER=a.destination}return MASTER}
 function bell(f,t,d,g){tone(f,t,d,{type:'sine',g});tone(f*2,t,d*.6,{type:'sine',g:g*.25})}
 function brass(f,t,d,g){tone(f,t,d,{type:'sawtooth',g,lp:2400,att:.025});tone(f*1.006,t,d,{type:'sawtooth',g:g*.55,lp:1900,att:.03});tone(f/2,t,d,{type:'triangle',g:g*.5,lp:900,att:.03})}
-function noise(t0,d,o={}){const a=ac();if(!a)return;try{const n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=Math.random()*2-1;const src=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain(),T=a.currentTime+t0;src.buffer=b;fl.type='bandpass';fl.Q.value=o.q||1.2;fl.frequency.setValueAtTime(o.f0||400,T);fl.frequency.exponentialRampToValueAtTime(o.f1||3000,T+d);g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(o.g||.2,T+d*.3);g.gain.exponentialRampToValueAtTime(.0001,T+d);src.connect(fl);fl.connect(g);g.connect(a.destination);src.start(T);src.stop(T+d+.05)}catch(e){}}
+function noise(t0,d,o={}){const a=ac();if(!a)return;try{const n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=Math.random()*2-1;const src=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain(),T=a.currentTime+t0;src.buffer=b;fl.type='bandpass';fl.Q.value=o.q||1.2;fl.frequency.setValueAtTime(o.f0||400,T);fl.frequency.exponentialRampToValueAtTime(o.f1||3000,T+d);g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(o.g||.2,T+d*.3);g.gain.exponentialRampToValueAtTime(.0001,T+d);src.connect(fl);fl.connect(g);g.connect(OUT(a));src.start(T);src.stop(T+d+.05)}catch(e){}}
 /* Sons façon jeu : « ding-ding » quand c'est juste, « wah-wah » quand c'est faux, pièces, fanfare de victoire */
-function snd(k){if(!S||S.snd===false)return;
- if(k==='ok'){tone(1047,0,.09,{type:'square',g:.09,lp:3200});tone(1568,.085,.28,{type:'square',g:.1,lp:3600});bell(3136,.09,.3,.05)}
- else if(k==='ko'){tone(311,0,.16,{type:'sawtooth',g:.13,to:262,lp:900});tone(262,.17,.42,{type:'sawtooth',g:.14,to:131,lp:700});try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
- else if(k==='tap')tone(1100,0,.06,{type:'sine',g:.2,to:380})
- else if(k==='sel')tone(480,0,.09,{type:'sine',g:.17,to:1050})
- else if(k==='xp'){tone(988,0,.06,{type:'square',g:.06,lp:4200});tone(1319,.06,.16,{type:'square',g:.06,lp:4200})}
- else if(k==='combo'){[1047,1319,1568,2093].forEach((f,i)=>tone(f,i*.06,.1,{type:'square',g:.08,lp:4500}));noise(.05,.35,{f0:2000,f1:8000,g:.06})}
- else if(k==='win'){brass(392,0,.12,.09);brass(392,.14,.12,.09);brass(392,.28,.12,.09);brass(523,.42,.75,.11);[659,784,1047].forEach(f=>brass(f,.42,.75,.05));noise(.4,.6,{f0:3000,f1:9000,g:.05});[1568,2093,2637].forEach((f,i)=>bell(f,.55+i*.07,.4,.06))}
- else if(k==='evo'){noise(0,1.3,{f0:200,f1:6000,g:.12});[784,988,1175,1568,2093].forEach((f,i)=>bell(f,1.3+i*.08,.6,.16));brass(523,1.75,.9,.06);brass(784,1.75,.9,.04)}
- else if(k==='hint')tone(700,0,.12,{type:'sine',g:.14,to:1400})
- else if(k==='crack'){noise(0,.12,{f0:1500,f1:300,g:.18,q:.8});tone(120,0,.12,{type:'square',g:.08,lp:500})}}
+function snd(k,n){if(!S||S.snd===false)return;const up=Math.pow(2,Math.min(n||0,8)/12);
+ if(k==='ok'){tone(1319*up,0,.07,{type:'square',g:.13,lp:5200});tone(1760*up,.065,.32,{type:'square',g:.14,lp:5200});bell(3520*up,.065,.25,.06);noise(.06,.2,{f0:6000,f1:12000,g:.06})}
+ else if(k==='ko'){tone(156,0,.22,{type:'sawtooth',g:.2,lp:700});tone(117,0,.22,{type:'square',g:.1,lp:450});tone(233,.24,.36,{type:'sawtooth',g:.15,to:117,lp:800});try{navigator.vibrate&&navigator.vibrate([60,40,90])}catch(e){}}
+ else if(k==='tap'){tone(1500,0,.045,{type:'sine',g:.24,to:520});noise(0,.03,{f0:3500,f1:1800,g:.06})}
+ else if(k==='sel'){tone(520,0,.09,{type:'sine',g:.2,to:1240});tone(1240,.06,.06,{type:'square',g:.05,lp:4000})}
+ else if(k==='whoosh')noise(0,.26,{f0:350,f1:2800,g:.09,q:.9})
+ else if(k==='xp'){tone(988,0,.05,{type:'square',g:.08,lp:5000});tone(1319,.05,.14,{type:'square',g:.08,lp:5000})}
+ else if(k==='combo'){[1047,1319,1568,2093,2637].forEach((f,i)=>tone(f*up,i*.05,.09,{type:'square',g:.1,lp:5500}));noise(.04,.4,{f0:2500,f1:9000,g:.08});bell(4186*up,.26,.35,.06)}
+ else if(k==='win'){noise(0,.25,{f0:300,f1:3000,g:.08});brass(392,.05,.11,.11);brass(392,.18,.11,.11);brass(392,.31,.11,.11);brass(523,.44,.8,.13);[659,784,1047].forEach(f=>brass(f,.44,.8,.06));noise(.44,.7,{f0:3000,f1:10000,g:.07});[1568,2093,2637,3136].forEach((f,i)=>bell(f,.6+i*.07,.4,.07))}
+ else if(k==='evo'){noise(0,1.3,{f0:200,f1:7000,g:.14});tone(110,0,1.3,{type:'sawtooth',to:880,g:.06,lp:1800});[784,988,1175,1568,2093].forEach((f,i)=>bell(f,1.3+i*.08,.6,.18));brass(523,1.75,.9,.08);brass(784,1.75,.9,.05)}
+ else if(k==='hint')tone(700,0,.12,{type:'sine',g:.16,to:1400})
+ else if(k==='fire'){noise(0,.5,{f0:200,f1:1600,g:.12,q:.7});tone(330,.05,.4,{type:'triangle',g:.1,to:990})}
+ else if(k==='crack'){noise(0,.12,{f0:1500,f1:300,g:.2,q:.8});tone(120,0,.12,{type:'square',g:.1,lp:500})}}
 /* ----- IA (aucune clé dans la page) ----- */
 let AIERR=false;
 const wait=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
@@ -704,11 +708,11 @@ function run(cfg){
   else{const v=$('ans').value.trim();if(!v)return;lock=true;$('ans').disabled=true;const ok=soft(v,q.a,test?.35:.4);q.u=v;done(q,ok,ok?1:0,null,!ok&&!test)}}
  function done(q,ok,frac,expl,canOverride){const base=q.t==='redac'?30:10;const qid=q.id||hash(q.q),wasF=S.fautes.some(f=>f.id===qid);st.tot++;st.max+=base;st.pts+=base*frac;const good=frac>=.6;
   if(good){st.ok++;st.combo++;st.kos=0;st.best=Math.max(st.best,st.combo);S.good=(S.good||0)+1}else{st.combo=0;st.kos=(st.kos||0)+1}const fixed=good&&wasF&&!test;
-  let g=0;if(!test){g=Math.round(base*frac*(boost?2:1));if(good&&[3,5,8,12].includes(st.combo)){g+=5;setTimeout(()=>{snd('combo');banner('🔥 Série de '+st.combo+' · +5 XP')},250)}if(fixed){g+=5;S.sv=S.sv||{};S.sv.fix=(S.sv.fix||0)+1}g=xpAdd(g);st.xp+=g}
+  let g=0;if(!test){g=Math.round(base*frac*(boost?2:1));if(good&&[3,5,8,12].includes(st.combo)){g+=5;setTimeout(()=>{snd('combo',st.combo);banner('🔥 Série de '+st.combo+' · +5 XP')},250)}if(fixed){g+=5;S.sv=S.sv||{};S.sv.fix=(S.sv.fix||0)+1}g=xpAdd(g);st.xp+=g}
   cardUpd(q.id||hash(q.q),good);chStat(q,good);if(cfg.mode!=='surprise')fauteUpd(q,good);
   st.det.push({q:q.q,a:q.a||(q.o&&q.o[q.i])||'',ok:good,s:q.s,ch:q.ch,t:q.t});
   if(test&&q.t!=='redac'){snd('sel');$('chk').disabled=true;setTimeout(()=>{st.i++;show()},420);return}
-  snd(good?'ok':'ko');react(good);
+  snd(good?'ok':'ko',st.combo);react(good);
   const sh=$('sh');sh.className='sheet show '+(good?'ok':'ko');
   sh.innerHTML=`<div class="fin"><div class="shr"><span class="shi">${good?'✓':'✕'}</span><div><b class="sht">${fixed?'Erreur corrigée ! 💪':good?PRAISE[Math.floor(Math.random()*PRAISE.length)]:ENC[Math.floor(Math.random()*ENC.length)]}</b>${fixed?'<p>Tu avais raté celle-ci. Maintenant, tu la sais.</p>':''}${good?(g?`<p>+${g} ✦ de savoir</p>`:''):(q.a?`<p><b>La bonne réponse :</b> ${esc(q.a)}</p>`:'')}${expl&&!good?`<p class="small">${esc(expl)}</p>`:''}${!good&&st.kos>=2?'<p class="small">Deux de suite, c’est normal : appuie sur « Je ne comprends pas », je t’explique autrement.</p>':''}</div></div>${canOverride?'<button class="linkb" id="ovr">J’avais la même idée, compte-la juste</button>':''}${!good&&q.t!=='redac'?'<button class="b3d white sm" id="why">🤔 Je ne comprends pas</button>':''}<button class="b3d ${good?'green':'red'}" id="nx">Continuer</button></div>`;
   if($('why'))$('why').onclick=()=>explain(q,next);
@@ -1556,15 +1560,23 @@ function parentSetup(done){let k=0,code='';const P={lock:S.lockForce!==false};
 {const _h4=home;home=function(){const r=_h4.apply(this,arguments);try{if(!S.pin&&!S.parHide&&daysSince(S.start||day())>=2&&!$('parc')){const d=document.createElement('div');d.id='parc';d.className='instb';d.innerHTML=`<span style="font-size:26px">👪</span><div style="flex:1"><b>Montre Cogito à un parent</b><br><span class="small mu">1 minute pour suivre ton travail et bloquer les autres applis</span></div><button class="chip on" id="parb">OK</button><button class="ibx" id="parx" aria-label="Fermer">×</button>`;A.appendChild(d);$('parb').onclick=()=>parentSetup(home);$('parx').onclick=()=>{S.parHide=1;save();d.remove()}}}catch(e){}return r}}
 
 /* ===== Réglages : écouter les bruitages ===== */
-{const _p3=profilo;profilo=function(sec){const r=_p3.apply(this,arguments);try{if((sec||'suivi')==='reg'&&$('s1')&&!$('sndt')){const c=document.createElement('div');c.className='card';c.id='sndt';c.innerHTML=`<p class="lab2">Écouter les bruitages</p><div class="row wrap">${[['ok','✅ Juste'],['ko','❌ Faux'],['xp','🪙 Point'],['combo','🔥 Combo'],['win','🏆 Victoire'],['evo','✨ Évolution']].map(x=>`<button class="chip" data-sn="${x[0]}">${x[1]}</button>`).join('')}</div><p class="small mu" style="margin:8px 0 0">Pas de son ? Monte le volume de ton téléphone.</p>`;const anchor=$('s1').closest('.card');anchor.after(c);c.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>snd(b.dataset.sn))}}catch(e){}return r}}
+{const _p3=profilo;profilo=function(sec){const r=_p3.apply(this,arguments);try{if((sec||'suivi')==='reg'&&$('s1')&&!$('sndt')){const c=document.createElement('div');c.className='card';c.id='sndt';c.innerHTML=`<p class="lab2">Écouter les bruitages</p><div class="row wrap">${[['ok','✅ Juste'],['ko','❌ Faux'],['tap','👆 Bouton'],['xp','🪙 Point'],['combo','⚡ Combo'],['fire','🔥 Flamme'],['whoosh','💨 Onglet'],['win','🏆 Victoire'],['evo','✨ Évolution']].map(x=>`<button class="chip" data-sn="${x[0]}">${x[1]}</button>`).join('')}</div><p class="small mu" style="margin:8px 0 0">Pas de son ? Monte le volume de ton téléphone.</p>`;const anchor=$('s1').closest('.card');anchor.after(c);c.querySelectorAll('[data-sn]').forEach(b=>b.onclick=()=>snd(b.dataset.sn))}}catch(e){}return r}}
+
+/* ===== Bruitages : un « whoosh » quand on change d'onglet, la flamme qui s'allume au premier travail du jour ===== */
+{const _nav=nav;nav=function(t){try{snd('whoosh')}catch(e){}return _nav.apply(this,arguments)}}
+{const _rs2=resScreen;resScreen=function(r,cfg,back){const out=_rs2.apply(this,arguments);try{const t=day();if(S.fireDay!==t){S.fireDay=t;save();setTimeout(()=>snd('fire'),900)}}catch(e){}return out}}
 /* ===== Devoirs (Pronote / École Directe), correction par l'IA, moyennes officielles, messagerie ===== */
 let DSEG='todo';
 /* --- données venues de Pronote : moyennes officielles (avec les coefficients de Pronote), messages, informations --- */
 {const _ap=applyPronote;applyPronote=function(r){const c=_ap.apply(this,arguments);try{
- if(Array.isArray(r.moyennes)&&r.moyennes.length){S.pnAvg={};r.moyennes.forEach(m=>{const s=mapSubj(m.s);if(s&&typeof m.v==='number')S.pnAvg[s]={v:m.v,cl:m.classe}});S.pnGen=typeof r.generale==='number'?r.generale:null;S.pnPer=r.periode||''}
+ if(Array.isArray(r.periodes)&&r.periodes.length){S.pnPeriods=r.periodes.map(p=>{const a={};(p.moyennes||[]).forEach(m=>{const s=mapSubj(m.s);if(s&&typeof m.v==='number')a[s]={v:m.v,cl:m.classe}});return{n:p.nom,a,g:typeof p.generale==='number'?p.generale:null,cur:!!p.actuelle}});if(!S.pnPerSel||!S.pnPeriods.some(p=>p.n===S.pnPerSel)){const c=S.pnPeriods.find(p=>p.cur)||S.pnPeriods[S.pnPeriods.length-1];S.pnPerSel=c.n}}
+ else if(Array.isArray(r.moyennes)&&r.moyennes.length){const a={};r.moyennes.forEach(m=>{const s=mapSubj(m.s);if(s&&typeof m.v==='number')a[s]={v:m.v,cl:m.classe}});S.pnPeriods=[{n:r.periode||'Période en cours',a,g:typeof r.generale==='number'?r.generale:null,cur:true}];S.pnPerSel=S.pnPeriods[0].n}
  if(Array.isArray(r.messages))S.msgs=r.messages.slice(0,10);if(Array.isArray(r.infos))S.infos=r.infos.slice(0,8);save()}catch(e){}return c}}
-{const _avg=avgOf;avgOf=function(s,upTo){if(!upTo&&S.pnAvg&&S.pnAvg[s])return S.pnAvg[s].v;return _avg(s,upTo)}}
-{const _gen=genAvg;genAvg=function(upTo){if(!upTo&&S.pnGen!=null)return S.pnGen;return _gen(upTo)}}
+const pnPer=()=>(S.pnPeriods||[]).find(p=>p.n===S.pnPerSel)||null;
+{const _avg=avgOf;avgOf=function(s,upTo){const p=pnPer();if(!upTo&&p&&Object.keys(p.a).length)return p.a[s]?p.a[s].v:null;return _avg(s,upTo)}}
+{const _gen=genAvg;genAvg=function(upTo){const p=pnPer();if(!upTo&&p&&p.g!=null)return p.g;return _gen(upTo)}}
+/* choix de la période (trimestre / semestre), comme dans Pronote */
+{const _pf=profilo;profilo=function(sec){const r=_pf.apply(this,arguments);try{if((sec||'suivi')==='suivi'&&(S.pnPeriods||[]).length&&!$('pper')){const d=document.createElement('div');d.id='pper';d.innerHTML=`<p class="wh2 small" style="margin:8px 0 4px">Moyennes officielles ${S.pronote&&S.pronote.src==='ed'?'École Directe':'Pronote'} :</p><div class="row wrap">${S.pnPeriods.map(p=>`<button class="chip ${p.n===S.pnPerSel?'on':''}" data-per="${esc(p.n)}">${esc(p.n)}${p.cur?' •':''}</button>`).join('')}</div>`;const seg=A.querySelector('.seg');(seg||A.firstChild).after(d);d.querySelectorAll('[data-per]').forEach(b=>b.onclick=()=>{S.pnPerSel=b.dataset.per;save();snd('sel');profilo('suivi')})}}catch(e){}return r}}
 /* --- messages non lus --- */
 function unreadCount(){S.msgSeen=S.msgSeen||{};const m=(S.msgs||[]).filter(x=>x.nonlu&&!S.msgSeen['m'+x.id+x.d]).length,i=(S.infos||[]).filter(x=>!x.lu&&!S.msgSeen['i'+x.id]).length;return m+i}
 function messagesView(back){back=back||home;S.msgSeen=S.msgSeen||{};const ms=S.msgs||[],is=S.infos||[];const dt=d=>d?new Date(d).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}):'';
