@@ -10,10 +10,83 @@ HITS = {}
 UA = {"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"}
 
 
+def _pick_form(html, base):
+    """Trouve le formulaire de connexion (celui qui a un champ mot de passe)."""
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(html, "html.parser")
+    for f in soup.find_all("form"):
+        if f.find("input", {"type": "password"}):
+            return f, soup
+    return None, soup
+
+
+def _follow_login_link(session, r):
+    """Page intermédiaire (choix du profil, « se connecter avec mon identifiant »…) : on suit le bon lien."""
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(r.text, "html.parser")
+    best = None
+    for a in soup.find_all(["a", "button"]):
+        txt = (a.get_text(" ") or "").strip().lower()
+        href = a.get("href") or a.get("data-href") or ""
+        if not href or href.startswith("#") or "educonnect" in (txt + href).lower() or "parent" in txt:
+            continue
+        if re.search(r"identifiant|monlyc|[ée]l[èe]ve|se connecter|connexion|login", txt + " " + href.lower()):
+            best = urljoin(r.url, href)
+            break
+    return session.get(best, headers=UA, timeout=20) if best else None
+
+
+def ent_generic(username, password, pronote_url=None, **_):
+    """Connexion générique à un ENT (Keycloak, CAS, formulaires classiques) en partant de Pronote."""
+    import requests
+    from pronotepy.exceptions import ENTLoginError
+    s = requests.Session()
+    r = s.get(pronote_url, headers=UA, timeout=25)
+    form = None
+    for _i in range(4):
+        form, soup = _pick_form(r.text, r.url)
+        if form is not None:
+            break
+        nxt = _follow_login_link(s, r)
+        if nxt is None:
+            break
+        r = nxt
+    if form is None:
+        raise ENTLoginError("Formulaire de connexion introuvable sur " + (urlparse(r.url).hostname or "?"))
+    payload = {}
+    user_field = None
+    for inp in form.find_all("input"):
+        name = inp.get("name")
+        if not name:
+            continue
+        t = (inp.get("type") or "text").lower()
+        if t in ("checkbox", "radio") and not inp.has_attr("checked"):
+            continue
+        payload[name] = inp.get("value") or ""
+        if t == "password":
+            payload[name] = password
+        elif user_field is None and t in ("text", "email") and not inp.get("value"):
+            user_field = name
+    for cand in ("username", "login", "email", "j_username", "identifiant", "user"):
+        if cand in payload:
+            user_field = cand
+            break
+    if user_field:
+        payload[user_field] = username
+    action = urljoin(r.url, form.get("action") or r.url)
+    r2 = s.post(action, data=payload, headers=UA, timeout=25)
+    f2, _s2 = _pick_form(r2.text, r2.url)
+    if f2 is not None and urlparse(r2.url).hostname == urlparse(action).hostname:
+        raise ENTLoginError("wrong login information")
+    return s.cookies
+
+
 def ent_candidates(host):
     """Renvoie les fonctions de connexion ENT de pronotepy qui correspondent à l'adresse vers laquelle Pronote redirige."""
     from pronotepy import ent as E
     found = []
+    if "monlycee" in host:
+        found.append(("monlycee", ent_generic))
     for name in dir(E):
         f = getattr(E, name)
         if not isinstance(f, functools.partial):
@@ -24,9 +97,9 @@ def ent_candidates(host):
             h = urlparse(v if "://" in v else "https://" + v).hostname or ""
             if h and (h == host or host.endswith("." + h) or h.endswith("." + host)):
                 found.append((name, f))
-    if not found and ("iledefrance" in host or "monlycee" in host):
-        found.append(("ile_de_france", E.ile_de_france))
-    if not found:
+    if not any(n == "monlycee" for n, _f in found):
+        found.append(("generique", ent_generic))
+    if not any(n not in ("generique", "monlycee") for n, _f in found):
         try:
             from pronotepy.ent.generic_func import _open_ent_ng, _cas
             found.append(("open_ent_ng", functools.partial(_open_ent_ng, url="https://%s/auth/login" % host)))
@@ -47,7 +120,36 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        # Diagnostic sans donnée personnelle
+        # Diagnostic sans donnée personnelle : /api/ent?probe=<adresse Pronote>
+        from urllib.parse import parse_qs
+        q = parse_qs(urlparse(self.path).query)
+        if q.get("probe"):
+            try:
+                import requests
+                from bs4 import BeautifulSoup
+                s = requests.Session()
+                base = re.sub(r"(mobile\.)?(eleve|parent|professeur)\.html.*$", "", q["probe"][0])
+                if not base.endswith("/"):
+                    base += "/"
+                r = s.get(base + "eleve.html", headers=UA, timeout=25)
+                pages = []
+                for _i in range(3):
+                    soup = BeautifulSoup(r.text, "html.parser")
+                    pages.append({
+                        "url": r.url.split("?")[0], "status": r.status_code, "title": (soup.title.string if soup.title else "")[:80],
+                        "forms": [{"id": f.get("id"), "action": (f.get("action") or "")[:120], "inputs": [[i.get("name"), i.get("type")] for i in f.find_all("input")]} for f in soup.find_all("form")][:5],
+                        "links": [[(a.get_text(" ") or "").strip()[:40], (a.get("href") or "")[:120]] for a in soup.find_all("a")][:25],
+                        "history": [h.headers.get("Location", "")[:120] for h in r.history],
+                    })
+                    if any(f["inputs"] and any(t == "password" for _n, t in f["inputs"]) for f in pages[-1]["forms"]):
+                        break
+                    nxt = _follow_login_link(s, r)
+                    if nxt is None:
+                        break
+                    r = nxt
+                return self.send(200, {"ok": True, "pages": pages})
+            except Exception as e:
+                return self.send(500, {"ok": False, "detail": str(e)[:300]})
         try:
             import pronotepy
             ver = getattr(pronotepy, "__version__", "?")
@@ -122,6 +224,6 @@ class handler(BaseHTTPRequestHandler):
                 return self.send(200, {"ok": True, "qr": qr, "pin": pin, "ent": name, "name": nom})
             except Exception as e:
                 last = type(e).__name__ + ": " + str(e)[:140]
-                if "ENTLoginError" in type(e).__name__ or "wrong login" in str(e).lower():
+                if "wrong login" in str(e).lower():
                     return self.send(401, {"ok": False, "error": "Identifiant ou mot de passe incorrect. Ce sont ceux de ton ENT (ex. MonLycée.net).", "detail": name})
         return self.send(401, {"ok": False, "error": "Je n’arrive pas à me connecter à ton ENT (%s). Utilise la méthode QR code en attendant." % ent_host, "detail": (", ".join(tried) + " · " + last)[:200]})

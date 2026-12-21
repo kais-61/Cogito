@@ -1,4 +1,5 @@
-// Fonction serveur de Cogito : rappels (notifications) envoyés une fois par jour.
+// Fonction serveur de Cogito : notifications au bon moment (série en danger, contrôle à réviser, élève qui décroche).
+// Le téléphone envoie seulement des horaires ; le texte de chaque notification est préparé sur le téléphone.
 // Les abonnements sont gardés dans une base Upstash Redis (gratuite) reliée au projet Vercel.
 // Aucune donnée scolaire ici : seulement l'adresse d'abonnement anonyme du téléphone.
 // Le texte de la notification est préparé par l'appli sur le téléphone de l'élève (rien n'est envoyé dans la notification).
@@ -59,24 +60,35 @@ module.exports = async (req, res) => {
     // 1. Clé publique pour l'abonnement
     if (req.method === "GET" && req.query && req.query.key) { const k = await vapid(); return send(res, 200, { publicKey: k.pub }); }
 
-    // 2. Envoi quotidien (Vercel Cron), une seule fois par jour
-    if (req.method === "GET" && req.query && req.query.cron) {
-      const ua = String(req.headers["user-agent"] || "");
-      const okAuth = process.env.CRON_SECRET ? req.headers.authorization === "Bearer " + process.env.CRON_SECRET : /vercel-cron/i.test(ua);
-      if (!okAuth) return send(res, 403, { error: "Réservé au rappel automatique" });
-      const today = new Date().toISOString().slice(0, 10);
-      const first = await redis(["SET", "cogito:run:" + today, "1", "NX", "EX", "172800"]);
-      if (first === null) return send(res, 200, { ok: true, skipped: "déjà envoyé aujourd'hui" });
+    // 2. Tournée (toutes les 30 min environ) : on envoie les notifications dont l'heure est passée.
+    // Sans risque si quelqu'un l'appelle en boucle : chaque horaire n'est envoyé qu'une fois.
+    if (req.method === "GET" && req.query && (req.query.cron || req.query.tick)) {
+      const now = Date.now();
+      const lock = await redis(["SET", "cogito:ticklock", "1", "NX", "EX", "60"]);
+      if (lock === null) return send(res, 200, { ok: true, skipped: "tournée déjà en cours" });
       const keys = await vapid();
       const all = (await redis(["HGETALL", "cogito:subs"])) || [];
       let sent = 0, removed = 0;
       for (let i = 0; i < all.length; i += 2) {
-        let sub; try { sub = JSON.parse(all[i + 1]); } catch (e) { continue; }
-        try {
-          const st = await sendPush(sub, keys, subject);
-          if (st === 404 || st === 410) { await redis(["HDEL", "cogito:subs", all[i]]); removed++; } else if (st < 300) sent++;
-        } catch (e) { /* abonné suivant */ }
+        let rec; try { rec = JSON.parse(all[i + 1]); } catch (e) { continue; }
+        const due = (rec.due || []).filter((t) => t <= now && now - t < 6 * 3600e3);
+        if (!due.length) {
+          if ((rec.due || []).some((t) => now - t >= 6 * 3600e3)) { rec.due = rec.due.filter((t) => now - t < 6 * 3600e3); await redis(["HSET", "cogito:subs", all[i], JSON.stringify(rec)]); }
+          continue;
+        }
+        const day = new Date().toISOString().slice(0, 10);
+        if (rec.sentDay !== day) { rec.sentDay = day; rec.nDay = 0; }
+        rec.due = (rec.due || []).filter((t) => t > now);
+        if ((rec.nDay || 0) < 3) {
+          try {
+            const st = await sendPush(rec, keys, subject);
+            if (st === 404 || st === 410) { await redis(["HDEL", "cogito:subs", all[i]]); removed++; continue; }
+            if (st < 300) { sent++; rec.nDay = (rec.nDay || 0) + 1; }
+          } catch (e) { /* abonné suivant */ }
+        }
+        await redis(["HSET", "cogito:subs", all[i], JSON.stringify(rec)]);
       }
+      await redis(["DEL", "cogito:ticklock"]);
       return send(res, 200, { ok: true, sent, removed });
     }
 
@@ -96,12 +108,13 @@ module.exports = async (req, res) => {
     // 3. Désabonnement
     if (body.off) { await redis(["HDEL", "cogito:subs", id]); return send(res, 200, { ok: true }); }
 
-    // 4. Abonnement (+ notification d'essai)
-    const clean = { endpoint: sub.endpoint, keys: sub.keys || {} };
-    await redis(["HSET", "cogito:subs", id, JSON.stringify(clean)]);
-    let test = null;
-    if (body.test) { try { test = await sendPush(clean, await vapid(), subject); } catch (e) { test = "erreur"; } }
-    return send(res, 200, { ok: true, test });
+    // 4. Abonnement + horaires des prochaines notifications (au plus 6, dans les 8 jours)
+    const old = await redis(["HGET", "cogito:subs", id]);
+    let prev = {}; try { prev = JSON.parse(old || "{}"); } catch (e) { prev = {}; }
+    const due = Array.isArray(body.due) ? body.due.map(Number).filter((t) => isFinite(t) && t > now - 60000 && t < now + 8 * 864e5).sort((a, b) => a - b).slice(0, 6) : (prev.due || []);
+    const rec = { endpoint: sub.endpoint, keys: sub.keys || {}, due, sentDay: prev.sentDay, nDay: prev.nDay };
+    await redis(["HSET", "cogito:subs", id, JSON.stringify(rec)]);
+    return send(res, 200, { ok: true, n: due.length });
   } catch (e) {
     return send(res, 500, { error: "Rappels indisponibles pour le moment.", detail: String((e && e.message) || e).slice(0, 160) });
   }

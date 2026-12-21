@@ -1,0 +1,12 @@
+# Toutes les 30 minutes, demande au site d'envoyer les notifications dont l'heure est arrivée.
+name: Notifications Cogito
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - run: curl -fsS --max-time 60 "https://cogito-ivory-eight.vercel.app/api/push?tick=1" || true

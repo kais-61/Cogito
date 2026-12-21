@@ -222,6 +222,7 @@ a.b3d{display:block;text-align:center;text-decoration:none}
 .mk-x3{position:absolute;left:calc(50% + 58px);top:40px;font:800 18px var(--fd);color:#D97706;animation:hlp 1.2s infinite}.mk-start{position:absolute;right:12px;bottom:12px;background:#7C3AED;color:#fff;border-radius:8px;padding:3px 10px;font-weight:700;font-size:12px}
 .extiles{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.extile{border:0;border-radius:16px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);color:#fff;padding:12px;display:flex;align-items:center;gap:8px;font:700 15px var(--fd);text-align:left}.extile span{font-size:24px}
 .ffc{line-height:1.5}.ffess{background:#F3EEFF;border-radius:14px;padding:12px 14px}.ffess p{margin:4px 0 0}.ffh{font-size:17px;margin:18px 0 6px;color:#4C1D95}.ffl{margin:0;padding-left:20px}.ffl li{margin:0 0 6px}.ffd{margin:0}.ffd dt{font-weight:800;margin-top:8px}.ffd dd{margin:2px 0 0}
+.psu h2{margin:4px 0 8px}.psu p{margin:0 0 12px}.psu .ffl{margin:0 0 14px}
 </style></head><body class="t-home"><main id="app"></main>
 <script>
 /* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
@@ -551,17 +552,21 @@ setInterval(()=>{if(Date.now()-lastPtr>3500)lookAt(Math.random()*2-1,Math.random
 let AC=null;
 function ac(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
 function tone(f,t0,d,o={}){const a=ac();if(!a)return;try{const os=a.createOscillator(),g=a.createGain(),fl=a.createBiquadFilter(),T=a.currentTime+t0;os.type=o.type||'triangle';os.frequency.setValueAtTime(f,T);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,T+d);fl.type='lowpass';fl.frequency.value=o.lp||6000;const G=o.g??.16;g.gain.setValueAtTime(.0001,T);g.gain.exponentialRampToValueAtTime(G,T+(o.att||.012));g.gain.exponentialRampToValueAtTime(.0001,T+d);os.connect(fl);fl.connect(g);g.connect(a.destination);os.start(T);os.stop(T+d+.05)}catch(e){}}
+/* Bruitages façon jeu : sons synthétisés, plus forts et plus nets. Sur iPhone, on les fait passer même en mode silencieux. */
+try{if(navigator.audioSession)navigator.audioSession.type='transient'}catch(e){}
+['touchend','pointerup','keydown'].forEach(ev=>document.addEventListener(ev,()=>{const a=ac();if(a&&a.state!=='running')a.resume()},{passive:true}));
+function bell(f,t,d,g){tone(f,t,d,{type:'sine',g});tone(f*2,t,d*.6,{type:'sine',g:g*.25});tone(f*3,t,d*.35,{type:'triangle',g:g*.08,lp:5000})}
 function snd(k){if(!S||S.snd===false)return;
- if(k==='ok'){tone(784,0,.18,{g:.15});tone(1175,.08,.32,{g:.16});tone(1568,.08,.3,{type:'sine',g:.05})}
- else if(k==='ko'){tone(330,0,.16,{type:'square',g:.06,lp:1100});tone(247,.12,.3,{type:'square',g:.07,lp:900});try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
- else if(k==='tap')tone(620,0,.06,{type:'sine',g:.07})
- else if(k==='sel')tone(520,0,.07,{type:'sine',g:.06,to:700})
- else if(k==='combo'){[659,784,988,1319].forEach((f,i)=>tone(f,i*.07,.16,{g:.13}))}
- else if(k==='xp')tone(1200+Math.random()*300,0,.05,{type:'sine',g:.05})
- else if(k==='win'){[523,659,784].forEach((f,i)=>tone(f,i*.12,.2,{g:.14}));[523,659,784,1047].forEach(f=>tone(f,.38,.7,{g:.07}))}
- else if(k==='evo'){tone(180,0,1.4,{type:'sawtooth',to:1400,g:.05,lp:2200});[784,988,1175,1568].forEach((f,i)=>tone(f,1.45+i*.09,.6,{g:.1}))}
- else if(k==='hint')tone(880,0,.12,{type:'sine',g:.08,to:1320})
- else if(k==='crack'){tone(140,0,.08,{type:'square',g:.08,lp:600});tone(90,.05,.1,{type:'square',g:.06,lp:500})}}
+ if(k==='ok'){bell(1047,0,.16,.26);bell(1568,.1,.42,.3)}
+ else if(k==='ko'){tone(233,0,.18,{type:'triangle',g:.28,to:185,lp:1400});tone(175,.13,.34,{type:'triangle',g:.24,to:140,lp:1100});try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}}
+ else if(k==='tap')tone(900,0,.05,{type:'sine',g:.12,to:650})
+ else if(k==='sel'){tone(660,0,.06,{type:'sine',g:.12,to:990});tone(1320,.03,.05,{type:'sine',g:.04})}
+ else if(k==='combo'){[784,988,1175,1568].forEach((f,i)=>bell(f,i*.075,.2,.2))}
+ else if(k==='xp')bell(1500+Math.random()*400,0,.07,.08)
+ else if(k==='win'){[523,659,784,1047].forEach((f,i)=>bell(f,i*.11,.22,.22));[523,659,784,1047,1319].forEach(f=>tone(f,.48,.9,{type:'triangle',g:.08,lp:4000}));bell(2093,.5,.8,.12)}
+ else if(k==='evo'){tone(180,0,1.4,{type:'sawtooth',to:1400,g:.07,lp:2200});[784,988,1175,1568,2093].forEach((f,i)=>bell(f,1.45+i*.09,.6,.18))}
+ else if(k==='hint')bell(880,0,.15,.14)
+ else if(k==='crack'){tone(140,0,.08,{type:'square',g:.1,lp:600});tone(90,.05,.1,{type:'square',g:.08,lp:500})}}
 /* ----- IA (aucune clé dans la page) ----- */
 let AIERR=false;
 const wait=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
@@ -1425,7 +1430,8 @@ const LKMOCK={
  ga:`<div class="mk mk-list"><div class="mk-cap">TOUT EN BAS DE LA PAGE</div><div class="mk-row hl">Accès guidé <span class="mk-sw on"><i></i></span></div><div class="mk-row">Réglages des codes <span>›</span></div></div>`,
  code:`<div class="mk mk-list"><div class="mk-row">Accès guidé <span class="mk-sw on"><i></i></span></div><div class="mk-row hl">Réglages des codes › <b>Définir le code</b></div><div class="mk-pin" style="justify-content:center;margin-top:10px"><i>•</i><i>•</i><i>•</i><i>•</i><i>•</i><i>•</i></div></div>`,
  tri:`<div class="mk mk-phone"><div class="mk-scr"><b style="color:#7C3AED;font-size:13px">Cogito</b></div><span class="mk-btn mk-side hl"></span><span class="mk-x3">× 3</span><span class="mk-start">Démarrer</span></div>`};
-const LKSTEPS=[['Ouvre Réglages → Accessibilité','Sur ton iPhone, ouvre l’appli <b>Réglages</b>, puis touche <b>Accessibilité</b>.',LKMOCK.set],['Active « Accès guidé »','Descends tout en bas de la page et active <b>Accès guidé</b>.',LKMOCK.ga],['Choisis un code','Touche <b>Réglages des codes</b> → <b>Définir le code</b>. Le plus efficace : demande à un parent de le choisir 😉',LKMOCK.code],['C’est prêt !','À chaque séance : <b>appuie 3 fois vite</b> sur le bouton latéral, puis touche <b>Démarrer</b> en haut à droite. Pour sortir : 3 clics + ton code.',LKMOCK.tri]];
+const SETBTN='<a class="b3d blue" href="App-prefs:ACCESSIBILITY" style="margin-top:8px">Ouvrir Réglages</a><p class="small mu" style="text-align:center;margin:4px 0 0">Si rien ne s’ouvre, ouvre l’appli Réglages toi-même.</p>';
+const LKSTEPS=[['Ouvre Réglages → Accessibilité','Sur ton iPhone, ouvre l’appli <b>Réglages</b>, puis touche <b>Accessibilité</b>.'+SETBTN,LKMOCK.set],['Active « Accès guidé »','Descends tout en bas de la page et active <b>Accès guidé</b>.',LKMOCK.ga],['Choisis un code','Touche <b>Réglages des codes</b> → <b>Définir le code</b>. Le plus efficace : demande à un parent de le choisir 😉',LKMOCK.code],['C’est prêt !','À chaque séance : <b>appuie 3 fois vite</b> sur le bouton latéral, puis touche <b>Démarrer</b> en haut à droite. Pour sortir : 3 clics + ton code.',LKMOCK.tri]];
 function lockHow(){return IOS?LKSTEPS.map((x,i)=>`<p class="lab2" style="text-align:left;margin:12px 0 4px">${i+1}. ${x[0]}</p>${x[2]}<p class="small" style="text-align:left">${x[1]}</p>`).join(''):ANDR?`<ol class="lsteps"><li><b>Paramètres</b> → <b>Sécurité</b> → <b>Épinglage d’application</b> → active-le.</li><li>À chaque séance : ouvre les applis récentes, touche l’icône Cogito → <b>Épingler</b>.</li></ol>`:`<p class="small mu">Le blocage marche sur téléphone : Accès guidé sur iPhone, épinglage d’application sur Android.</p>`}
 function lockSetup(res){if(!IOS){const o=overlay(`<div class="box pop lockbox"><h2 style="margin:4px 0 10px">Bloquer les autres apps</h2>${lockHow()}<button class="b3d blue" id="lk">C’est fait, on y va</button></div>`);$('lk').onclick=()=>{S.lockSet=1;save();o.remove();res()};return}
  let k=0;const o=overlay('<div class="box pop lockbox" id="lkb"></div>');const draw=()=>{const x=LKSTEPS[k];$('lkb').innerHTML=`<div class="pndots">${LKSTEPS.map((_,i)=>`<i class="${i<k?'ok':i===k?'on':''}"></i>`).join('')}</div><p class="lab2" style="text-align:center">Mode concentration · une seule fois</p><h2 style="margin:4px 0 10px;text-align:center">${x[0]}</h2>${x[2]}<p style="margin:12px 0 14px">${x[1]}</p>
@@ -1481,36 +1487,63 @@ setInterval(()=>{if(RUN)wakeOn();else if(WAKE)wakeOff()},2500);
 /* ===== Accueil plus léger : 4 missions visibles, le reste replié ===== */
 {const _h2=home;home=function(){const r=_h2.apply(this,arguments);try{const bs=[...A.querySelectorAll('.mis')];const todo=bs.filter(b=>!b.classList.contains('ok'));if(bs.length>4){const keep=new Set(todo.slice(0,4));const hide=bs.filter(b=>!keep.has(b));if(hide.length){hide.forEach(b=>b.classList.add('mhide'));const t=document.createElement('button');t.className='linkb mmore';t.textContent=`Voir ${hide.length} autre${hide.length>1?'s':''} mission${hide.length>1?'s':''}`;bs[bs.length-1].after(t);t.onclick=()=>{hide.forEach(b=>b.classList.remove('mhide'));t.remove()}}}}catch(e){}return r}}
 
-/* ===== Rappels (notifications) : chaque jour vers 17 h ===== */
+/* ===== Notifications au bon moment : série en danger, contrôle à réviser, élève qui décroche ===== */
 const NOTIF_OK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
-function notifPrep(){try{if(!window.COGITO_SERVER||!('caches' in window)||!S)return;const ms=missions(),todo=ms.filter(m=>!m.done),n=streak(),t=day();
- const ctl=[...(S.cours||[]).filter(c=>c.d&&!c.res).map(c=>({s:c.s,d:c.d})),...(S.devoirs||[]).filter(d=>d.ctrl&&!d.done).map(d=>({s:d.s,d:d.d}))].filter(c=>c.d>=t&&-daysSince(c.d)<=3).sort((a,b)=>a.d<b.d?-1:1)[0];
- let title,body;
- if(ms.length&&!todo.length){title='Journée validée ✓';body=n>1?`${n} jours d’affilée 🔥 Reviens demain pour garder ta série.`:'Bravo ! Reviens demain pour lancer ta série 🔥'}
- else if(ctl){title=`Contrôle de ${ctl.s} ${countdown(ctl.d)}`;body=todo.length?`${todo.length} mission${todo.length>1?'s':''} pour être prêt : ${todo[0].t}`:'Ouvre Cogito pour ta révision du jour.'}
- else{title=n>0?`🔥 Garde ta série de ${n} jour${n>1?'s':''}`:'Tes révisions du jour';body=todo.length?`${todo[0].t} · ${todo.length} mission${todo.length>1?'s':''} t’attend${todo.length>1?'ent':''}`:'Choisis une matière : 20 minutes suffisent 💪'}
- const gen={title:n>0?`🔥 Ne perds pas ta série de ${n} jour${n>1?'s':''}`:'Tes missions du jour t’attendent',body:'Ouvre Cogito : 20 minutes suffisent 💪'};
- caches.open('cogito-n').then(c=>c.put('/__notif',new Response(JSON.stringify({d:t,title,body,gen}),{headers:{'Content-Type':'application/json'}}))).catch(()=>{})}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')notifPrep()});
+const atH=(d,h,m)=>{const x=new Date(d);x.setHours(h,m||0,0,0);return x.getTime()};
+function notifPlan(){if(!S)return[];const now=Date.now(),t=day(),n=streak(),out=[];let ms=[];try{ms=missions()}catch(e){}const todo=ms.filter(m=>!m.done);
+ const worked=(S.act&&S.act[t]||0)>=60||((S.done&&S.done[t])||[]).length>0;const add=(at,title,body)=>{if(at>now+5*60e3&&at<now+8*864e5)out.push({at,title,body})};
+ /* la flamme du jour */
+ if(!worked){const at=[atH(now,18,30),atH(now,20,30)].find(x=>x>now+10*60e3);if(at)add(at,n>0?`🔥 Ta série de ${n} jour${n>1?'s':''} va s’éteindre`:'🔥 Ta flamme t’attend',todo[0]?`10 minutes suffisent ce soir : ${todo[0].t}`:'10 minutes ce soir suffisent pour la garder.')}
+ else add(atH(now+864e5,18,0),`🔥 Garde ta série : ${n} jour${n>1?'s':''} d’affilée`,'Ta prochaine étape t’attend sur Cogito.');
+ /* les contrôles qui arrivent */
+ const ctl=[...(S.cours||[]).filter(c=>c.d&&!c.res).map(c=>({s:c.s,d:c.d,r:readiness(c)})),...(S.devoirs||[]).filter(d=>d.ctrl&&!d.done).map(d=>({s:d.s,d:d.d}))].filter(c=>/^\d{4}-/.test(c.d)&&c.d>t);
+ ctl.forEach(c=>{const dd=new Date(c.d+'T12:00:00').getTime();add(atH(dd-864e5,17,30),`📝 Contrôle de ${c.s} demain`,c.r!=null?`Tu es prêt à ${c.r} % : fais ta révision du soir.`:'Relis ta fiche ce soir et fais un test rapide.');add(atH(dd-3*864e5,17,30),`Contrôle de ${c.s} dans 3 jours`,'Commence ta révision aujourd’hui : je t’ai préparé un programme.')});
+ /* l'élève décroche */
+ add(atH(now+2*864e5,18,0),'Ta lumière s’impatiente ✨','Ça fait 2 jours : une petite séance pour reprendre ?');add(atH(now+5*864e5,18,0),'On reprend ?','Ta prochaine étape t’attend : 10 minutes suffisent.');
+ const seen=new Set();return out.sort((a,b)=>a.at-b.at).filter(x=>{const k=Math.round(x.at/36e5);if(seen.has(k))return false;seen.add(k);return true}).slice(0,6)}
+async function notifSync(){try{if(!window.COGITO_SERVER||!S||!S.notif||!NOTIF_OK()||Notification.permission!=='granted')return;const plan=notifPlan();
+ const c=await caches.open('cogito-n');await c.put('/__plan',new Response(JSON.stringify({plan}),{headers:{'Content-Type':'application/json'}}));
+ const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(!sub)return;
+ fetch('/api/push',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),due:plan.map(p=>p.at)})}).catch(()=>{})}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')notifSync()});
 const u8=b=>{const p='='.repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
-async function notifOn(){
- if(IOS&&!STANDALONE()){const o=overlay(`<div class="box pop lockbox"><div style="font-size:40px">🔔</div><h2 style="margin:6px 0">D’abord, installe l’appli</h2><p class="mu" style="margin:0 0 12px">Sur iPhone, les rappels marchent seulement depuis l’icône Cogito de ton écran d’accueil.</p><ol class="lsteps"><li>Touche <b>Partager</b> ⬆︎ en bas de Safari.</li><li><b>Sur l’écran d’accueil</b> → <b>Ajouter</b>.</li><li>Ouvre Cogito depuis l’icône, puis active les rappels.</li></ol><button class="b3d blue" id="nk">J’ai compris</button></div>`);$('nk').onclick=()=>o.remove();return false}
- if(!NOTIF_OK()){toastL('Ton téléphone ne permet pas les rappels de Cogito (mets-le à jour si possible).');return false}
- const perm=await Notification.requestPermission();if(perm!=='granted'){toastL('Notifications refusées. Pour les activer : Réglages → Notifications → Cogito.');return false}
- try{const reg=await navigator.serviceWorker.ready;const k=await fetch('/api/push?key=1').then(r=>r.json());if(!k.publicKey){toastL(k.error||'Les rappels ne sont pas encore prêts sur ce site.');return false}
+async function notifOn(quiet){
+ if(IOS&&!STANDALONE()){if(!quiet){const o=overlay(`<div class="box pop lockbox"><div style="text-align:center;font-size:40px">🔔</div><h2 style="margin:6px 0">D’abord, installe l’appli</h2><p class="mu" style="margin:0 0 12px">Sur iPhone, les notifications marchent seulement depuis l’icône Cogito de ton écran d’accueil.</p><ol class="lsteps"><li>Touche <b>Partager</b> ⬆︎ en bas de Safari.</li><li><b>Sur l’écran d’accueil</b> → <b>Ajouter</b>.</li><li>Ouvre Cogito depuis l’icône.</li></ol><button class="b3d blue" id="nk">J’ai compris</button></div>`);$('nk').onclick=()=>o.remove()}return false}
+ if(!NOTIF_OK())return false;
+ const perm=await Notification.requestPermission();S.notifAsked=1;save();if(perm!=='granted'){if(!quiet)toastL('Notifications refusées. Pour les activer : Réglages de l’iPhone → Notifications → Cogito.');return false}
+ try{const reg=await navigator.serviceWorker.ready;const k=await fetch('/api/push?key=1').then(r=>r.json());if(!k.publicKey){if(!quiet)toastL(k.error||'Les notifications ne sont pas encore prêtes sur ce site.');return false}
   let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.publicKey)});
-  notifPrep();const r=await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),test:!S.notif})}).then(r=>r.json());
-  if(!r.ok){toastL(r.error||'Impossible d’activer les rappels.');return false}S.notif=1;save();snd('win');toast('Rappels activés 🔔 chaque jour vers 17 h');return true}catch(e){toastL('Impossible d’activer les rappels : '+String(e&&e.message||e).slice(0,80));return false}}
-async function notifOff(){try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),off:true})});await sub.unsubscribe()}}catch(e){}S.notif=0;save();toast('Rappels coupés')}
-/* bouton dans l'accueil (appli installée) + interrupteur dans les réglages */
-{const _h3=home;home=function(){const r=_h3.apply(this,arguments);try{notifPrep();if(window.COGITO_SERVER&&!S.notif&&!S.notifHide&&(S.hist||[]).length>=2&&(STANDALONE()||!IOS)&&NOTIF_OK()&&!$('ntb')){const d=document.createElement('div');d.id='ntb';d.className='instb';d.innerHTML=`<span style="font-size:26px">🔔</span><div style="flex:1"><b>Active les rappels</b><br><span class="small mu">Un petit rappel par jour, vers 17 h</span></div><button class="chip on" id="ntb1">Activer</button><button class="ibx" id="ntbx" aria-label="Fermer">×</button>`;A.insertBefore(d,A.children[1]||null);$('ntb1').onclick=async()=>{if(await notifOn())d.remove()};$('ntbx').onclick=()=>{S.notifHide=1;save();d.remove()}}}catch(e){}return r}}
-{const _p2=profilo;profilo=function(sec){const r=_p2.apply(this,arguments);try{if((sec||'suivi')==='reg'&&window.COGITO_SERVER&&$('lkset')&&!$('ntsw')){const c=document.createElement('div');c.className='card';c.innerHTML=`<div class="crow"><span class="nm2">🔔 Rappel chaque jour vers 17 h<br><small class="mu">Tes missions, ta série, tes contrôles qui arrivent</small></span><button class="sw ${S.notif?'on':''}" id="ntsw" role="switch" aria-checked="${!!S.notif}" aria-label="Rappels"><i></i></button></div>`;const card=$('lkset').closest('.card');card.parentNode.insertBefore(c,card);$('ntsw').onclick=async()=>{if(S.notif){await notifOff()}else{await notifOn()}profilo('reg')}}}catch(e){}return r}}
+  S.notif=1;save();await notifSync();if(!quiet)toast('Notifications activées 🔔');return true}catch(e){if(!quiet)toastL('Impossible d’activer les notifications : '+String(e&&e.message||e).slice(0,80));return false}}
+async function notifOff(){try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){await fetch('/api/push',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sub:sub.toJSON(),off:true})});await sub.unsubscribe()}}catch(e){}S.notif=0;save();toast('Notifications coupées')}
+/* comme toute appli : la demande système arrive après la première séance réussie, sans écran en plus */
+{const _rs=resScreen;resScreen=function(r,cfg,back){const out=_rs.apply(this,arguments);try{const b=$('bk');if(b&&window.COGITO_SERVER&&!S.notifAsked&&NOTIF_OK()&&Notification.permission==='default'&&(STANDALONE()||!IOS)){const f=b.onclick;b.onclick=e=>{S.notifAsked=1;save();notifOn(true);f&&f.call(b,e)}}}catch(e){}return out}}
+{const _p2=profilo;profilo=function(sec){const r=_p2.apply(this,arguments);try{if((sec||'suivi')==='reg'&&window.COGITO_SERVER&&$('lkset')&&!$('ntsw')){const c=document.createElement('div');c.className='card';c.innerHTML=`<div class="crow"><span class="nm2">🔔 Notifications<br><small class="mu">Quand ta série va s’éteindre, quand un contrôle approche</small></span><button class="sw ${S.notif?'on':''}" id="ntsw" role="switch" aria-checked="${!!S.notif}" aria-label="Notifications"><i></i></button></div>`;const card=$('lkset').closest('.card');card.parentNode.insertBefore(c,card);$('ntsw').onclick=async()=>{if(S.notif){await notifOff()}else{await notifOn()}profilo('reg')}}}catch(e){}return r}}
 
 /* ===== Démarrage : on relie tout de suite Pronote ou École Directe ===== */
 function connectStep(done){if(!window.COGITO_SERVER||(S.pronote&&S.pronote.token))return done();window.scrollTo(0,0);
  A.innerHTML=`<div class="meet"><p class="logo big">Cogito</p>${perso(110,{mood:'wow'})}<div class="say">Tes notes et tes devoirs arrivent tout seuls si tu relies ton compte. Ton lycée utilise…</div>
  <button class="b3d gold" id="cs1">Pronote</button><button class="b3d blue" id="cs2">École Directe</button><button class="b3d glassb" id="cs3">Plus tard</button><p class="wh2 small" style="text-align:center">Tu pourras le faire à tout moment dans Suivi.</p></div>`;
  const go=svc=>{snd('tap');PNI.svc=svc;pronoteScreen(()=>done(),'Continuer →')};$('cs1').onclick=()=>go('pn');$('cs2').onclick=()=>go('ed');$('cs3').onclick=()=>{snd('tap');done()}}
+
+/* ===== Les parents règlent eux-mêmes le blocage (dès l'installation, puis rappel sur l'accueil) ===== */
+function parentStep(next){if(S.pin)return next();A.innerHTML=`<div class="meet"><p class="logo big">Cogito</p>${perso(110,{mood:'cheer'})}<div class="say">Dernière étape : montre Cogito à un parent. En 1 minute, il peut suivre ton travail et bloquer les autres applis pendant tes séances.</div>
+ <button class="b3d gold" id="ps1">Mon parent est là</button><button class="b3d glassb" id="ps2">Plus tard</button></div>`;window.scrollTo(0,0);
+ $('ps1').onclick=()=>{snd('tap');parentSetup(next)};$('ps2').onclick=()=>{snd('tap');next()}}
+function parentSetup(done){let k=0,code='';const P={lock:S.lockForce!==false};
+ const STEPS=[
+  ()=>`<h2>Bonjour 👋</h2><p>Votre enfant utilise <b>Cogito</b> pour réviser. En une minute, vous pouvez :</p><ul class="ffl"><li>suivre son travail (temps, séances, notes) avec un code secret ;</li><li><b>bloquer les autres applis</b> pendant ses révisions.</li></ul><button class="b3d gold" id="pn">Commencer</button>`,
+  ()=>S.pin?null:`<h2>Votre code parent</h2><p class="mu">4 chiffres, que votre enfant ne connaît pas.</p><input type="password" inputmode="numeric" maxlength="4" id="q1" class="pinbig" placeholder="• • • •" autocomplete="off"><input type="password" inputmode="numeric" maxlength="4" id="q2" class="pinbig" placeholder="Confirmer" autocomplete="off"><p id="qe" class="small" style="color:var(--kod)"></p><button class="b3d gold" id="pn">Valider</button>`,
+  ()=>`<h2>Bloquer les autres applis ?</h2><p>Pendant chaque séance de révision, le téléphone reste sur Cogito : pas de réseaux sociaux, pas de notifications. Seul <b>votre code</b> permet d’en sortir.</p><button class="b3d gold" id="py">Oui, à chaque séance (recommandé)</button><button class="b3d white" id="pno">Non, il choisit lui-même</button>`,
+  ()=>P.lock&&IOS?`<h2>Réglez votre code de blocage</h2><p class="mu">À faire une seule fois, sur ce téléphone. C’est <b>vous</b> qui choisissez le code.</p>${LKSTEPS.slice(0,3).map((x,i)=>`<p class="lab2" style="margin:12px 0 4px">${i+1}. ${x[0]}</p>${x[2]}`).join('')}${SETBTN}<p class="small" style="margin-top:10px">Dans <b>Réglages des codes → Définir le code</b>, tapez un code que vous gardez pour vous.</p><button class="b3d gold" id="pn">C’est fait</button>`:P.lock&&ANDR?`<h2>Épinglage de l’application</h2><ol class="lsteps"><li><b>Paramètres → Sécurité → Épinglage d’application</b> : activez-le avec « Demander le code pour retirer l’épingle ».</li></ol><button class="b3d gold" id="pn">C’est fait</button>`:null,
+  ()=>`<h2>C’est prêt ✓</h2><p>${P.lock?'Avant chaque séance, Cogito demandera de bloquer le téléphone (3 clics sur le bouton latéral). ':''}Pour voir le suivi de votre enfant : <b>Suivi → Parents 🔒</b>, avec votre code.</p><button class="b3d gold" id="pn">Rendre le téléphone</button>`];
+ const o=overlay('<div class="box pop lockbox psu" id="psb"></div>');
+ const draw=()=>{let h=STEPS[k]();while(h===null&&k<STEPS.length-1){k++;h=STEPS[k]()}$('psb').innerHTML=`<div class="pndots">${STEPS.map((_,i)=>`<i class="${i<k?'ok':i===k?'on':''}"></i>`).join('')}</div><p class="lab2" style="text-align:center">Espace parents</p>${h}${k<STEPS.length-1?'<button class="lnk" id="px">Plus tard</button>':''}`;$('psb').scrollTop=0;
+  const nx=()=>{snd('tap');if(k<STEPS.length-1){k++;draw()}else{o.remove();done&&done()}};
+  if($('px'))$('px').onclick=()=>{o.remove();done&&done()};
+  if($('pn'))$('pn').onclick=()=>{if($('q1')){const a=$('q1').value,b=$('q2').value;if(!/^\d{4}$/.test(a)){$('qe').textContent='Le code fait 4 chiffres.';return}if(a!==b){$('qe').textContent='Les deux codes sont différents.';return}S.pin=hash(a+'cogito');S.pinlog.push({t:Date.now(),k:'créé'});save()}if(k===3){S.lockSet=1;S.lockByParent=1;save()}nx()};
+  if($('py'))$('py').onclick=()=>{P.lock=true;S.lockForce=true;S.pinlog.push({t:Date.now(),k:'blocage obligatoire activé'});save();nx()};
+  if($('pno'))$('pno').onclick=()=>{P.lock=false;S.lockForce=false;save();nx()}};draw()}
+{const _h4=home;home=function(){const r=_h4.apply(this,arguments);try{if(!S.pin&&!S.parHide&&daysSince(S.start||day())>=2&&!$('parc')){const d=document.createElement('div');d.id='parc';d.className='instb';d.innerHTML=`<span style="font-size:26px">👪</span><div style="flex:1"><b>Montre Cogito à un parent</b><br><span class="small mu">1 minute pour suivre ton travail et bloquer les autres applis</span></div><button class="chip on" id="parb">OK</button><button class="ibx" id="parx" aria-label="Fermer">×</button>`;A.appendChild(d);$('parb').onclick=()=>parentSetup(home);$('parx').onclick=()=>{S.parHide=1;save();d.remove()}}}catch(e){}return r}}
 /* ===== Contrôles : ton cours devient un programme de révision ===== */
 let ED={txt:'',s:null,type:'Questions de cours',n:0};
 function envoyo(){const cs=(S.cours||[]).slice().reverse();cs.forEach(fixCours);ED.s=ED.s&&S.mats.includes(ED.s)?ED.s:S.mats[0];
@@ -1654,7 +1687,7 @@ function meet(){theme('home');buildBg();const T=$('tabs');if(T)T.remove();const 
   if($('i'))$('i').onkeydown=e=>{if(e.key==='Enter'&&$('nx'))$('nx').click()}}
  function born(){S=newState({nom:D.nom,niv:D.niv||'T',mats:D.mats,rv:{n:D.rn,c:D.c}});D.mats.forEach(m=>{S.moy[m]=D.moy[m]!=null?{v0:D.moy[m]}:{}});save();
   A.innerHTML=`<div class="meet"><div class="birth">${birthDot(160)}</div></div>`;snd('evo');
-  setTimeout(()=>{confetti(70);A.innerHTML=`<div class="meet"><p class="logo big">Cogito</p>${perso(190,{mood:'cheer',cls:'pop'})}<div class="say">Salut ${esc(D.nom)}, moi c’est ${esc(D.rn)} ✨</div><p class="wh2" style="font-size:18px">Je suis une étincelle. Avec tes bonnes réponses, je deviendrai flamme, étoile, comète, soleil… et supernova.</p><button class="b3d gold" id="gogo">Découvrir Cogito</button></div>`;$('gogo').onclick=()=>{snd('tap');connectStep(()=>tour(()=>{home();setTimeout(spot,700)}))}},1700)}
+  setTimeout(()=>{confetti(70);A.innerHTML=`<div class="meet"><p class="logo big">Cogito</p>${perso(190,{mood:'cheer',cls:'pop'})}<div class="say">Salut ${esc(D.nom)}, moi c’est ${esc(D.rn)} ✨</div><p class="wh2" style="font-size:18px">Je suis une étincelle. Avec tes bonnes réponses, je deviendrai flamme, étoile, comète, soleil… et supernova.</p><button class="b3d gold" id="gogo">Découvrir Cogito</button></div>`;$('gogo').onclick=()=>{snd('tap');connectStep(()=>parentStep(()=>tour(()=>{home();setTimeout(spot,700)})))}},1700)}
  draw()}
 /* ----- démarrage ----- */
 function migrate(){if(!S)return;const d=newState();for(const x in d)if(S[x]===undefined)S[x]=d[x];if(S.rv&&S.rv.n==='Reviso')S.rv.n='Nova';S.mats.forEach(m=>{const o=S.moy[m];if(o&&o.v!=null&&o.v0==null)o.v0=o.v});(S.cours||[]).forEach(fixCours);save()}
