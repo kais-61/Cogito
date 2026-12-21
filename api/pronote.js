@@ -107,16 +107,33 @@ async function nearby(lat, lon) {
   const km = (a, b, c, d) => { const x = Math.sin(rad(c - a) / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(rad(d - b) / 2) ** 2; return Math.round(12742 * Math.asin(Math.sqrt(x)) * 10) / 10; };
   return (Array.isArray(l) ? l : []).map((x) => ({ name: x.nomEtab, url: String(x.url || "").replace(/\/?$/, "/"), cp: String(x.cp || ""), dist: km(lat, lon, Number(x.lat), Number(x.long)) }));
 }
+const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+const GENERIC = new Set(["lycee", "college", "lp", "general", "technologique", "professionnel", "prive", "public", "polyvalent", "de", "du", "des", "la", "le", "les", "et", "d", "l", "saint", "st", "ecole"]);
 async function schools(input) {
   try {
     let lat = Number(input.lat), lon = Number(input.lon), place = "";
+    const raw = String(input.q || "").trim().slice(0, 80);
+    const words = norm(raw).split(" ").filter((w) => w.length >= 2);
     if (!isFinite(lat) || !isFinite(lon) || (!lat && !lon)) {
-      const q = String(input.q || "").trim().slice(0, 80); if (q.length < 2) return json(400, { error: "Tape ta ville ou ton code postal." });
-      const g = await geocode(q); if (!g) return json(404, { error: "Je ne trouve pas cette ville. Vérifie l’orthographe ou essaie le code postal." });
+      if (raw.length < 2) return json(400, { error: "Tape le nom de ton lycée et ta ville (ex. Michelet Vanves)." });
+      let g = null;
+      const cp = raw.match(/\b\d{5}\b/);
+      if (cp) g = await geocode(cp[0]);
+      if (!g) for (const w of words.slice().reverse()) { if (GENERIC.has(w) || w.length < 3) continue; g = await geocode(w); if (g && norm(g.place).includes(w)) break; g = null; }
+      if (!g) g = await geocode(raw);
+      if (!g) return json(404, { error: "Ajoute ta ville après le nom du lycée (ex. Michelet Vanves)." });
       lat = g.lat; lon = g.lon; place = g.place;
     }
-    const list = (await nearby(lat, lon)).filter((x) => x.url && x.name).sort((a, b) => (a.dist || 0) - (b.dist || 0)).slice(0, 80);
-    return json(200, { ok: true, list, place });
+    const pl = norm(place).split(" ");
+    const keys = words.filter((w) => !GENERIC.has(w) && !pl.includes(w) && !/^\d{5}$/.test(w));
+    let list = (await nearby(lat, lon)).filter((x) => x.url && x.name).sort((a, b) => (a.dist || 0) - (b.dist || 0));
+    if (keys.length) {
+      const all = list.filter((x) => keys.every((k) => norm(x.name).includes(k)));
+      list = all.length ? all : list.filter((x) => keys.some((k) => norm(x.name).includes(k)));
+    }
+    const want = words.includes("lycee") ? "lycee" : words.includes("college") ? "college" : null;
+    if (want) list.sort((a, b) => (norm(b.name).includes(want) ? 1 : 0) - (norm(a.name).includes(want) ? 1 : 0));
+    return json(200, { ok: true, list: list.slice(0, keys.length ? 12 : 25), place });
   } catch (e) { return json(502, { error: "La recherche d’établissements ne répond pas. Réessaie dans un instant.", detail: String((e && e.message) || e).slice(0, 160) }); }
 }
 async function instanceInfo(input) {

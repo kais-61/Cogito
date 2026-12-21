@@ -11,6 +11,12 @@
     },
     "api/push.js": {
       "maxDuration": 60
+    },
+    "api/ent.py": {
+      "maxDuration": 60
+    },
+    "api/ed.js": {
+      "maxDuration": 60
     }
   },
   "crons": [
