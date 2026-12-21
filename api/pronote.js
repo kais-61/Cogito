@@ -1,7 +1,7 @@
 // Fonction serveur de Cogito : connexion à Pronote, comme l'appli Papillon.
 // Utilise la bibliothèque non officielle « pawnote » (GPL-3.0), non affiliée à Index Éducation.
 // Rien n'est enregistré ici : ni mot de passe, ni note. Le jeton de reconnexion est renvoyé au téléphone de l'élève.
-const MAX_PER_MIN = 6;
+const MAX_PER_MIN = 15;
 const hits = new Map();
 const json = (code, body) => ({ statusCode: code, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }, body: JSON.stringify(body) });
 const strip = (h) => String(h || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/\s+\n/g, "\n").trim();
@@ -19,6 +19,8 @@ exports.handler = async (event) => {
 
   let input; try { input = JSON.parse(event.body || "{}"); } catch (e) { return json(400, { error: "Requête invalide" }); }
   const mode = String(input.mode || "");
+  if (mode === "schools") return schools(input);
+  if (mode === "instance") return instanceInfo(input);
   const deviceUUID = String(input.deviceUUID || "").slice(0, 64);
   if (!/^[a-z0-9-]{8,64}$/i.test(deviceUUID)) return json(400, { error: "Appareil invalide" });
 
@@ -40,7 +42,8 @@ exports.handler = async (event) => {
     } else return json(400, { error: "Mode inconnu" });
   } catch (e) {
     const m = String((e && e.message) || e);
-    if (/ENT|CAS/i.test(m)) return json(401, { error: "Ton lycée passe par un ENT : connecte-toi plutôt avec le QR code." });
+    if (/ENT|CAS/i.test(m)) return json(401, { error: "Ton établissement passe par l’ENT : connecte-toi avec le QR code.", ent: true });
+    if (mode === "qr") return json(401, { error: "Code faux ou QR code expiré (il dure 10 min). Refais un QR code dans Pronote et réessaie." });
     if (mode === "token") return json(401, { error: "Ta connexion Pronote a expiré : reconnecte-toi avec un nouveau QR code.", expired: true });
     return json(401, { error: "Connexion refusée par Pronote. Vérifie le code ou tes identifiants." });
   }
@@ -71,9 +74,74 @@ exports.handler = async (event) => {
     ok: true,
     refresh: { url: refresh.url, username: refresh.username, token: refresh.token, kind: refresh.kind },
     demo: !!(session.information && session.information.demo),
+    name: (session.user && session.user.name) || (session.userResource && session.userResource.name) || "",
     notes, devoirs,
   });
 };
+
+// ----- Recherche d'établissement (comme Papillon) -----
+const UA = { "User-Agent": "Mozilla/5.0 (Cogito)" };
+async function geocode(q) {
+  const urls = [
+    "https://data.geopf.fr/geocodage/search?limit=1&index=address&type=municipality&q=" + encodeURIComponent(q),
+    "https://api-adresse.data.gouv.fr/search/?limit=1&type=municipality&q=" + encodeURIComponent(q),
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { headers: UA }); if (!r.ok) continue;
+      const j = await r.json(); const f = j && j.features && j.features[0];
+      if (f) return { lat: f.geometry.coordinates[1], lon: f.geometry.coordinates[0], place: (f.properties && (f.properties.city || f.properties.label)) || q };
+    } catch (e) { /* service suivant */ }
+  }
+  return null;
+}
+async function nearby(lat, lon) {
+  let pn = null; try { pn = await import("pawnote"); } catch (e) { /* on passe au service direct */ }
+  if (pn && typeof pn.geolocation === "function") {
+    try { const l = await pn.geolocation({ latitude: lat, longitude: lon }); if (Array.isArray(l) && l.length) return l.map((x) => ({ name: x.name, url: x.url, cp: String(x.postalCode || ""), dist: x.distance != null ? Math.round(x.distance / (x.distance > 500 ? 1000 : 1) * 10) / 10 : null })); } catch (e) { /* service direct */ }
+  }
+  const r = await fetch("https://www.index-education.com/swie/geoloc.php", { method: "POST", headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded" }, UA), body: "data=" + encodeURIComponent(JSON.stringify({ nomFonction: "geoLoc", lat, long: lon })) });
+  const l = await r.json();
+  const rad = (d) => d * Math.PI / 180;
+  const km = (a, b, c, d) => { const x = Math.sin(rad(c - a) / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(rad(d - b) / 2) ** 2; return Math.round(12742 * Math.asin(Math.sqrt(x)) * 10) / 10; };
+  return (Array.isArray(l) ? l : []).map((x) => ({ name: x.nomEtab, url: String(x.url || "").replace(/\/?$/, "/"), cp: String(x.cp || ""), dist: km(lat, lon, Number(x.lat), Number(x.long)) }));
+}
+async function schools(input) {
+  try {
+    let lat = Number(input.lat), lon = Number(input.lon), place = "";
+    if (!isFinite(lat) || !isFinite(lon) || (!lat && !lon)) {
+      const q = String(input.q || "").trim().slice(0, 80); if (q.length < 2) return json(400, { error: "Tape ta ville ou ton code postal." });
+      const g = await geocode(q); if (!g) return json(404, { error: "Je ne trouve pas cette ville. Vérifie l’orthographe ou essaie le code postal." });
+      lat = g.lat; lon = g.lon; place = g.place;
+    }
+    const list = (await nearby(lat, lon)).filter((x) => x.url && x.name).sort((a, b) => (a.dist || 0) - (b.dist || 0)).slice(0, 80);
+    return json(200, { ok: true, list, place });
+  } catch (e) { return json(502, { error: "La recherche d’établissements ne répond pas. Réessaie dans un instant." }); }
+}
+async function instanceInfo(input) {
+  let url = String(input.url || "");
+  if (!/^https:\/\/[^\s]+$/i.test(url)) return json(400, { error: "Adresse Pronote invalide." });
+  url = url.replace(/(mobile\.)?(eleve|parent|professeur)\.html.*$/i, "").replace(/\/?$/, "/");
+  let ent = null, entName = "";
+  try {
+    const pn = await import("pawnote");
+    if (typeof pn.instance === "function") {
+      const info = await pn.instance(url);
+      const cas = info && (info.casURL || info.casToken || info.entURL || info.entToken);
+      ent = !!cas; if (cas && typeof cas === "string") { try { entName = new URL(cas).hostname.replace(/^www\./, ""); } catch (e) { /* */ } }
+    }
+  } catch (e) { /* on essaie autrement */ }
+  if (ent === null) {
+    try {
+      const r = await fetch(url + "eleve.html?fd=1", { redirect: "manual", headers: UA });
+      const loc = r.headers.get("location") || "";
+      if (r.status >= 300 && r.status < 400 && loc) { const h = new URL(loc, url).hostname; ent = h !== new URL(url).hostname; if (ent) entName = h.replace(/^www\./, ""); }
+      else ent = false;
+    } catch (e) { ent = true; }
+  }
+  if (/monlycee/i.test(entName)) entName = "MonLycée.net";
+  return json(200, { ok: true, ent, entName, url });
+}
 
 // ----- Adaptateur Vercel -----
 const __handler = exports.handler;
