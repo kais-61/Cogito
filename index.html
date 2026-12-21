@@ -89,6 +89,11 @@ footer a{color:#2997FF}
 .timeline{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:34px;font-weight:700}.timeline span{background:#111;border:1px solid #2a2a2e;border-radius:99px;padding:8px 14px;font-size:15px}.timeline i{width:18px;height:2px;background:linear-gradient(90deg,var(--c),var(--v))}.timeline .ok2{background:rgba(52,211,153,.15);border-color:var(--gr);color:var(--gr)}
 .tech{display:grid;gap:12px;max-width:980px;width:100%;margin-top:40px;text-align:left}@media(min-width:760px){.tech{grid-template-columns:repeat(3,1fr)}}.tech div{background:#0d0d0f;border:1px solid #1f1f22;border-radius:22px;padding:20px}.tech b{font-size:18px}.tech p{color:var(--mu2);font-size:15px;margin-top:6px}
 .install{display:none;margin-top:18px;color:var(--mu2);font-size:14px}
+.hs{max-width:400px;margin:48px auto 0;text-align:left;border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:18px 20px 8px;background:rgba(255,255,255,.04)}
+.hst{font-weight:600;font-size:17px;margin:0 0 10px;text-align:center}
+.hs ol{list-style:none;margin:0;padding:0}.hs li{display:flex;gap:12px;align-items:flex-start;font-size:15px;color:var(--mu2);padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}.hs li:first-child{border-top:0}
+.hs li p{margin:0;flex:1}.hs li span{flex:0 0 24px;height:24px;border-radius:50%;background:#fff;color:#000;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.kb{display:inline-flex;align-items:center;gap:4px;background:rgba(255,255,255,.12);color:#fff;border-radius:8px;padding:1px 8px;font-weight:600;white-space:nowrap}.kb svg{width:14px;height:14px}
 </style>
 </head>
 <body>
@@ -263,7 +268,12 @@ footer a{color:#2997FF}
  <svg class="nova r" viewBox="0 0 120 120" aria-hidden="true" style="width:120px"><path d="M60 16 71 43 100 45 77 63 85 92 60 76 35 92 43 63 20 45 49 43Z" fill="url(#ng)" stroke="#FF8A3D" stroke-width="8" stroke-linejoin="round" paint-order="stroke"/><rect x="49" y="54" width="5.4" height="10" rx="2.7" fill="#1E1446"/><rect x="66" y="54" width="5.4" height="10" rx="2.7" fill="#1E1446"/><path d="M54 65Q60 73 66 65Z" fill="#1E1446"/></svg>
  <h2 class="r d1">Cogito<span class="grad">.</span></h2>
  <p class="sub r d2"><b>Je révise, donc je réussis.</b><br>De la 3e à la terminale. Gratuit pendant la bêta.</p>
- <div class="cta r d3"><a class="btn pri" href="/app.html">Commencer maintenant</a></div>
+ <div class="cta r d3"><a class="btn pri" href="/app.html">Essayer Cogito</a></div>
+ <div class="hs r d3">
+  <p class="hst">Garde-la sur ton écran d’accueil</p>
+  <ol id="hsios"><li><span>1</span><p>Dans Safari, touche <b class="kb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg> Partager</b></p></li><li><span>2</span><p>Choisis <b class="kb">Sur l’écran d’accueil</b></p></li><li><span>3</span><p>Touche <b class="kb">Ajouter</b>. Cogito s’ouvre alors en plein écran, comme une appli.</p></li></ol>
+  <ol id="hsand" style="display:none"><li><span>1</span><p>Dans Chrome, touche <b class="kb">⋮</b></p></li><li><span>2</span><p>Choisis <b class="kb">Installer l’application</b></p></li></ol>
+ </div>
 </section>
 
 <footer>
@@ -275,5 +285,6 @@ footer a{color:#2997FF}
 (function(){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.18,rootMargin:'0px 0px -6% 0px'});document.querySelectorAll('.r').forEach(function(el){io.observe(el)});
 var ios=/iP(hone|ad|od)/.test(navigator.userAgent),st=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(ios&&!st)document.getElementById('inst').style.display='block';if(st)location.replace('/app.html')})();
 </script>
+<script>(function(){var u=navigator.userAgent;if(/Android/.test(u)){document.getElementById('hsios').style.display='none';document.getElementById('hsand').style.display=''}if(window.navigator.standalone||matchMedia('(display-mode: standalone)').matches){var h=document.querySelector('.hs');h&&h.remove()}})();</script>
 </body>
 </html>

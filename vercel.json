@@ -33,14 +33,6 @@
   ],
   "rewrites": [
     {
-      "source": "/installer",
-      "destination": "/installer.html"
-    },
-    {
-      "source": "/go",
-      "destination": "/installer.html"
-    },
-    {
       "source": "/confidentialite",
       "destination": "/confidentialite.html"
     }
