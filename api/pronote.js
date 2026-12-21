@@ -42,10 +42,11 @@ exports.handler = async (event) => {
     } else return json(400, { error: "Mode inconnu" });
   } catch (e) {
     const m = String((e && e.message) || e);
-    if (/ENT|CAS/i.test(m)) return json(401, { error: "Ton établissement passe par l’ENT : connecte-toi avec le QR code.", ent: true });
-    if (mode === "qr") return json(401, { error: "Code faux ou QR code expiré (il dure 10 min). Refais un QR code dans Pronote et réessaie." });
-    if (mode === "token") return json(401, { error: "Ta connexion Pronote a expiré : reconnecte-toi avec un nouveau QR code.", expired: true });
-    return json(401, { error: "Connexion refusée par Pronote. Vérifie le code ou tes identifiants." });
+    const detail = m.replace(/[\r\n]+/g, " ").slice(0, 160);
+    if (/ENT|CAS/i.test(m)) return json(401, { error: "Ton établissement passe par l’ENT : connecte-toi avec le QR code.", ent: true, detail });
+    if (mode === "qr") return json(401, { error: "Code faux ou QR code expiré (il dure 10 min). Refais un QR code dans Pronote et réessaie.", detail });
+    if (mode === "token") return json(401, { error: "Ta connexion Pronote a expiré : reconnecte-toi avec un nouveau QR code.", expired: true, detail });
+    return json(401, { error: "Pronote a refusé la connexion. Si ton établissement passe par l’ENT (MonLycée.net…), tes identifiants ENT ne marchent pas ici : utilise le QR code.", detail });
   }
 
   const notes = [], devoirs = [];
@@ -116,7 +117,7 @@ async function schools(input) {
     }
     const list = (await nearby(lat, lon)).filter((x) => x.url && x.name).sort((a, b) => (a.dist || 0) - (b.dist || 0)).slice(0, 80);
     return json(200, { ok: true, list, place });
-  } catch (e) { return json(502, { error: "La recherche d’établissements ne répond pas. Réessaie dans un instant." }); }
+  } catch (e) { return json(502, { error: "La recherche d’établissements ne répond pas. Réessaie dans un instant.", detail: String((e && e.message) || e).slice(0, 160) }); }
 }
 async function instanceInfo(input) {
   let url = String(input.url || "");
@@ -143,9 +144,25 @@ async function instanceInfo(input) {
   return json(200, { ok: true, ent, entName, url });
 }
 
+// ----- Diagnostic (sans donnée personnelle) : /api/pronote?diag=1 -----
+async function diag(q) {
+  const out = { node: process.version, region: process.env.VERCEL_REGION || null };
+  const t = async (name, f) => { const t0 = Date.now(); try { out[name] = { ok: true, r: await f() }; } catch (e) { out[name] = { ok: false, err: String((e && e.message) || e).slice(0, 300) }; } out[name].ms = Date.now() - t0; };
+  let pn = null;
+  await t("pawnote", async () => { pn = await import("pawnote"); return Object.keys(pn).filter((k) => /geo|instance|login|Session/i.test(k)); });
+  await t("geocode", () => geocode(q.q || "Vanves"));
+  const g = (out.geocode.ok && out.geocode.r) || { lat: 48.8217, lon: 2.2893 };
+  await t("pawnoteGeolocation", async () => { const l = await pn.geolocation({ latitude: g.lat, longitude: g.lon }); return { n: l.length, first: l.slice(0, 3) }; });
+  await t("directGeoloc", async () => { const r = await fetch("https://www.index-education.com/swie/geoloc.php", { method: "POST", headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded" }, UA), body: "data=" + encodeURIComponent(JSON.stringify({ nomFonction: "geoLoc", lat: g.lat, long: g.lon })) }); const txt = await r.text(); return { status: r.status, start: txt.slice(0, 300) }; });
+  await t("nearby", async () => { const l = await nearby(g.lat, g.lon); return { n: l.length, first: l.slice(0, 5) }; });
+  if (q.url) await t("instance", async () => { const r = await instanceInfo({ url: String(q.url) }); return JSON.parse(r.body); });
+  return out;
+}
+
 // ----- Adaptateur Vercel -----
 const __handler = exports.handler;
 module.exports = async (req, res) => {
+  if (req.method === "GET" && req.query && req.query.diag) { const d = await diag(req.query); res.setHeader("Content-Type", "application/json; charset=utf-8"); res.setHeader("Cache-Control", "no-store"); return res.status(200).send(JSON.stringify(d, null, 2)); }
   const body = typeof req.body === "string" ? req.body : JSON.stringify(req.body || {});
   const r = await __handler({ httpMethod: req.method, headers: req.headers, body });
   res.status(r.statusCode);
