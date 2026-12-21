@@ -236,11 +236,11 @@ def extras(client):
             out["moyennes"], out["generale"], out["periode"] = last["moyennes"], last["generale"], last["nom"]
     except Exception:
         pass
-    # Emploi du temps des 8 prochains jours
+    # Emploi du temps des 14 prochains jours
     try:
         today = datetime.date.today()
         out["edt"] = []
-        for l in client.lessons(today, today + datetime.timedelta(days=8))[:120]:
+        for l in client.lessons(today, today + datetime.timedelta(days=14))[:200]:
             try:
                 sub = getattr(l.subject, "name", "") if getattr(l, "subject", None) else ""
                 out["edt"].append({"s": sub or (getattr(l, "status", "") or "Cours"), "d": l.start.date().isoformat(), "h0": l.start.strftime("%H:%M"), "h1": l.end.strftime("%H:%M"), "salle": (getattr(l, "classroom", "") or "")[:30], "prof": (getattr(l, "teacher_name", "") or "")[:40], "annule": bool(getattr(l, "canceled", False)), "info": (getattr(l, "status", "") or "")[:40]})
