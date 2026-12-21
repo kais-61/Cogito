@@ -1235,7 +1235,7 @@ function pnWire(redraw){const p=S.pronote;A.querySelectorAll('[data-svc]').forEa
   else if(r.ok&&r.qr)r=await pnCall({mode:'qr',qr:r.qr,pin:r.pin});
   if(r.ok&&r.refresh&&r.refresh.src==='py'){S.pronote=null;if(!r.refresh.token)r.refresh.token='once'}
   PNI.busy=false;if($('pnpass'))$('pnpass').value='';
-  if(!r.ok){snd('ko');if($('pngo')){$('pngo').disabled=false;$('pngo').textContent='Connecter Pronote'}toastL((r.error||'Connexion impossible')+(r.detail?' · Détail : '+r.detail:''),9000);return}
+  if(!r.ok){snd('ko');if($('pngo')){$('pngo').disabled=false;$('pngo').textContent='Connecter Pronote'}const sn=PNI.school&&PNI.school.name;toastL((r.error||'Connexion impossible')+(r.detail?' · Détail : '+r.detail:'')+(sn&&/incorrect/i.test(r.error||'')?` Vérifie l’établissement choisi : « ${sn} ». Si ce n’est pas le tien, touche « Changer ».`:''),11000);return}
   const c=applyPronote(r);if(S.pronote){if(r.name)S.pronote.name=r.name;S.pronote.school=pnNice(PNI.school.name);save()}snd('win');confetti(50);toast(`Pronote connecté : ${c.nn} note${c.nn>1?'s':''}, ${c.nd} devoir${c.nd>1?'s':''}`);redraw()}}
 if(typeof S!=='undefined'&&S&&S.pnSchool&&!PNI.school){PNI.school=S.pnSchool;PNI.step='login'}
 /* ----- École Directe ----- */
