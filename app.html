@@ -3575,7 +3575,7 @@ try{new MutationObserver(()=>{const i=document.getElementById('ans');if(!i||i.da
  const k=document.createElement('div');k.className='mkeys';k.innerHTML=['−','/',',','√','π','²'].map(x=>`<button type="button">${x}</button>`).join('');i.after(k);k.querySelectorAll('button').forEach(b=>b.onclick=()=>{const c=b.textContent==='−'?'-':b.textContent;const s=i.selectionStart??i.value.length;i.value=i.value.slice(0,s)+c+i.value.slice(i.selectionEnd??s);i.focus();i.setSelectionRange(s+c.length,s+c.length);i.dispatchEvent(new Event('input'))})}).observe(document.getElementById('app'),{childList:true,subtree:true})}catch(e){}
 {const _r=run;run=function(cfg){window.MATHRUN=cfg&&cfg.s==='Maths';if(cfg&&cfg.s)document.body.dataset.subj=cfg.s;return _r.apply(this,arguments)}}
 /* ===== Direction artistique sobre : fond papier, typo Apple, pas d’emojis dans l’interface ===== */
-(function(){
+(function(){if(!window.DESIGN_PAPER)return;
  const b=document.body;
  const paper=()=>{const th=[...b.classList].some(c=>c.startsWith('th-'));b.classList.toggle('paper',!th)};
  try{new MutationObserver(paper).observe(b,{attributes:true,attributeFilter:['class']})}catch(e){}paper();
