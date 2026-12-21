@@ -75,9 +75,24 @@ def ent_generic(username, password, pronote_url=None, **_):
         payload[user_field] = username
     action = urljoin(r.url, form.get("action") or r.url)
     r2 = s.post(action, data=payload, headers=UA, timeout=25)
-    f2, _s2 = _pick_form(r2.text, r2.url)
+    f2, soup2 = _pick_form(r2.text, r2.url)
     if f2 is not None and urlparse(r2.url).hostname == urlparse(action).hostname:
-        raise ENTLoginError("wrong login information")
+        # On lit le message affiché par l'ENT pour dire exactement ce qui bloque
+        msg = ""
+        for sel in ["#input-error", ".kc-feedback-text", "#kc-error-message", ".alert-error", ".alert-warning", ".pf-c-alert__title", "[role=alert]", ".error", ".alert"]:
+            el = soup2.select_one(sel)
+            if el and el.get_text(" ", strip=True):
+                msg = el.get_text(" ", strip=True)[:160]
+                break
+        low = msg.lower()
+        if re.search(r"temporair|bloqu|verrouill|trop de tentatives|disabled|locked", low):
+            raise ENTLoginError("ENT bloqué : " + msg)
+        if not msg or re.search(r"invalid|incorrect|erron|mot de passe|password", low):
+            raise ENTLoginError("wrong login information · " + (msg or "formulaire réaffiché"))
+        raise ENTLoginError("ENT : " + msg)
+    # Page intermédiaire de l'ENT (conditions à accepter, mot de passe à changer…)
+    if urlparse(r2.url).hostname == urlparse(action).hostname and re.search(r"required-action|update-password|terms|conditions", r2.url + r2.text[:3000], re.I):
+        raise ENTLoginError("ENT : MonLycée.net te demande une action (accepter des conditions ou changer ton mot de passe). Connecte-toi une fois sur monlycee.net, puis réessaie.")
     return s.cookies
 
 
@@ -196,6 +211,18 @@ def extras(client):
         if not out["moyennes"] and out["periodes"]:
             last = out["periodes"][-1]
             out["moyennes"], out["generale"], out["periode"] = last["moyennes"], last["generale"], last["nom"]
+    except Exception:
+        pass
+    # Emploi du temps des 8 prochains jours
+    try:
+        today = datetime.date.today()
+        out["edt"] = []
+        for l in client.lessons(today, today + datetime.timedelta(days=8))[:120]:
+            try:
+                sub = getattr(l.subject, "name", "") if getattr(l, "subject", None) else ""
+                out["edt"].append({"s": sub or (getattr(l, "status", "") or "Cours"), "d": l.start.date().isoformat(), "h0": l.start.strftime("%H:%M"), "h1": l.end.strftime("%H:%M"), "salle": (getattr(l, "classroom", "") or "")[:30], "prof": (getattr(l, "teacher_name", "") or "")[:40], "annule": bool(getattr(l, "canceled", False)), "info": (getattr(l, "status", "") or "")[:40]})
+            except Exception:
+                continue
     except Exception:
         pass
     try:
@@ -381,6 +408,9 @@ class handler(BaseHTTPRequestHandler):
                 return self.send(200, dict({"ok": True, "refresh": creds_of(c2), "name": _name(c2), "ent": name, "notes": notes, "devoirs": devoirs}, **extras(c2)))
             except Exception as e:
                 last = type(e).__name__ + ": " + str(e)[:140]
-                if "wrong login" in str(e).lower():
-                    return self.send(401, {"ok": False, "error": "Identifiant ou mot de passe incorrect. Ce sont ceux de ton ENT (ex. MonLycée.net).", "detail": name})
+                el = str(e)
+                if "wrong login" in el.lower():
+                    return self.send(401, {"ok": False, "error": "MonLycée.net refuse l’identifiant ou le mot de passe. Vérifie-les en te connectant sur monlycee.net.", "detail": el.replace("wrong login information · ", "")[:160]})
+                if el.startswith("ENT bloqué") or el.startswith("ENT : "):
+                    return self.send(401, {"ok": False, "error": el.replace("ENT bloqué : ", "Ton compte MonLycée.net est temporairement bloqué (trop d’essais). Attends 15 minutes puis réessaie. ").replace("ENT : ", "")[:300]})
         return self.send(401, {"ok": False, "error": "Je n’arrive pas à me connecter à ton ENT (%s). Utilise la méthode QR code en attendant." % ent_host, "detail": (", ".join(tried) + " · " + last)[:200]})

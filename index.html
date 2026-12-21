@@ -2,127 +2,282 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Cogito – je révise, donc je réussis</title>
+<title>Cogito – Je révise, donc je réussis</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Cogito transforme le téléphone en coach de révision : séances guidées, corrections par IA, Pronote et École Directe connectés, mode concentration, espace parents, ligue entre amis. De la 3e à la terminale.">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="/icon-192.png">
-<meta name="theme-color" content="#140B3A">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Cogito">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="claude:search" content="Page de présentation de Cogito, une appli de révision et de suivi scolaire de la 3ème à la terminale. Elle présente les missions du jour, les séances guidées, les erreurs retenues, le programme de révision créé à partir du cours, les fiches éval, la connexion Pronote, le suivi des notes et l’espace parents. Fond de ciel étoilé, compagnon lumineux, maquettes de téléphone.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Cogito : l’appli qui te guide pour réviser, de la 3ème à la terminale. Missions du jour, séances guidées, fiches éval, programme de révision avant chaque contrôle, Pronote.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
+<meta property="og:title" content="Cogito – Je révise, donc je réussis">
+<meta property="og:description" content="L’appli qui transforme 10 minutes de téléphone en vraies révisions.">
+<meta property="og:image" content="/icon-512.png">
 <style>
-:root{--bg:#0E0828;--ink:#1C1534;--mu:#B9B2D6;--g1:#FFD45C;--g2:#FF9F1C;--v:#7C3AED}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;font:500 17px/1.55 Outfit,system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#fff;background:var(--bg);overflow-x:hidden}
-#sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}#sky i{position:absolute;border-radius:50%;filter:blur(80px);opacity:.5;animation:drift 20s ease-in-out infinite alternate}#sky i:nth-child(1){width:70vmax;height:70vmax;background:#6D28D9;top:-35vmax;left:-25vmax}#sky i:nth-child(2){width:55vmax;height:55vmax;background:#0891B2;bottom:-30vmax;right:-25vmax;opacity:.35;animation-duration:26s}#sky i:nth-child(3){width:35vmax;height:35vmax;background:#DB2777;top:45%;left:40%;opacity:.22}
-#sky b{position:absolute;border-radius:50%;background:#fff;animation:tw 3s ease-in-out infinite}
-@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}@keyframes tw{0%,100%{opacity:.15}50%{opacity:.9}}
-.w{max-width:1040px;margin:0 auto;padding:0 22px}
-nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0}
-.logo{font-weight:800;font-size:26px;letter-spacing:-.02em;background:linear-gradient(90deg,#fff,#FDE68A);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.cta{display:inline-block;text-decoration:none;font-weight:700;font-size:18px;color:#3A2100;background:linear-gradient(180deg,var(--g1),var(--g2));padding:15px 26px;border-radius:18px;box-shadow:0 5px 0 #D9770B,0 14px 30px -10px #FF9F1C;transition:transform .08s,box-shadow .08s}
-.cta:active{transform:translateY(5px);box-shadow:0 0 0 #D9770B}.cta.sm{font-size:15px;padding:10px 16px;box-shadow:0 4px 0 #D9770B}
-.ghost{display:inline-block;color:#fff;text-decoration:none;font-weight:600;padding:14px 18px;border-radius:16px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08)}
-.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;padding:30px 0 60px}
-h1{font-size:clamp(40px,6vw,66px);line-height:1.02;letter-spacing:-.03em;margin:10px 0 16px;font-weight:800}h1 em{font-style:normal;background:linear-gradient(90deg,var(--g1),var(--g2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.sub{font-size:20px;color:#DDD7F5;max-width:34ch;margin:0 0 26px}.tag{color:var(--mu);font-size:15px;margin-top:18px}
-.pill{display:inline-block;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600}
-.phone{width:290px;margin:0 auto;border-radius:42px;padding:12px;background:#1B1240;box-shadow:0 30px 80px -20px rgba(0,0,0,.7),inset 0 0 0 2px rgba(255,255,255,.08)}.scr{border-radius:32px;background:linear-gradient(170deg,#2A1A6E,#140B3A);padding:18px 14px;min-height:520px;color:#fff;overflow:hidden}
-.ph-top{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:15px}.chip{background:rgba(255,255,255,.14);border-radius:999px;padding:3px 9px;font-size:12px}
-.hrow{display:flex;gap:10px;align-items:center;margin:12px 0}.hrow p{margin:0}.bar{height:8px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:62%;background:linear-gradient(90deg,var(--g1),var(--g2))}
-.card{background:#fff;color:var(--ink);border-radius:18px;padding:12px;margin:8px 0}.card h4{margin:0 0 6px;font-size:15px}
-.mis{display:flex;gap:8px;align-items:center;background:#F7F5FC;border-radius:12px;padding:8px;margin:6px 0;font-size:13px;font-weight:600}.mis span{width:28px;height:28px;border-radius:9px;background:#fff;display:grid;place-items:center}.mis.ok{background:#ECFDF3;color:#15803D}.mis.ok span{background:#22C55E;color:#fff}
-.btn-m{background:linear-gradient(180deg,var(--g1),var(--g2));color:#3A2100;border-radius:12px;text-align:center;font-weight:700;font-size:13px;padding:9px;margin-top:6px}
-section{padding:60px 0}h2{font-size:clamp(30px,4vw,42px);letter-spacing:-.02em;margin:0 0 12px;line-height:1.1}.lead{color:#DDD7F5;font-size:19px;max-width:52ch;margin:0 0 28px}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.step{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:24px;padding:22px}.step b{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--v);font-size:18px;margin-bottom:12px}.step h3{margin:0 0 6px;font-size:20px}.step p{margin:0;color:#DDD7F5}
-.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.f{background:#fff;color:var(--ink);border-radius:24px;padding:22px;box-shadow:0 20px 40px -24px rgba(0,0,0,.6);transition:transform .2s}.f:hover{transform:translateY(-4px)}.f .ic{font-size:30px}.f h3{margin:8px 0 6px;font-size:19px}.f p{margin:0;color:#5B5475;font-size:15.5px}.f.big{grid-column:span 2;background:linear-gradient(135deg,#FFFBEB,#FEF3C7)}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:center}
-.list{list-style:none;padding:0;margin:0}.list li{display:flex;gap:12px;margin:12px 0;font-size:17.5px}.list li span{flex:none;width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.12);display:grid;place-items:center}
-.evo{display:flex;gap:6px;justify-content:center;align-items:flex-end;flex-wrap:wrap;margin:16px 0}.evo div{text-align:center;font-size:13px;color:var(--mu)}
-.levels{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-details{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:16px 18px;margin:10px 0}summary{font-weight:700;cursor:pointer;font-size:18px}details p{color:#DDD7F5;margin:10px 0 0}
-.end{text-align:center;padding:70px 0 90px}.end h2{font-size:clamp(34px,5vw,52px)}
-footer{color:var(--mu);text-align:center;font-size:14px;padding:24px 0 40px;border-top:1px solid rgba(255,255,255,.1)}
-.rv{animation:float 3.4s ease-in-out infinite;overflow:visible}@keyframes float{50%{transform:translateY(-8px)}}.rv .halo{transform-box:fill-box;transform-origin:center;animation:glow 2.6s ease-in-out infinite}@keyframes glow{50%{transform:scale(1.12);opacity:.7}}.rv .spin{transform-box:fill-box;transform-origin:center;animation:spin 8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}.rv .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.6s infinite}@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
-.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}.reveal.in{opacity:1;transform:none}
-@media(max-width:820px){.hero,.split{grid-template-columns:1fr}.steps,.feats{grid-template-columns:1fr}.f.big{grid-column:auto}.hero{text-align:center}.sub{margin-left:auto;margin-right:auto}.phone{margin-top:10px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+:root{--k:#000;--w:#F5F5F7;--mu:#86868B;--mu2:#A1A1A6;--g1:#FFD45C;--g2:#FF8A3D;--v:#A78BFA;--c:#22D3EE;--p:#F472B6;--gr:#34D399}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--k);color:var(--w);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;line-height:1.4}
+a{color:inherit;text-decoration:none}
+nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 22px 10px;background:rgba(0,0,0,.72);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(255,255,255,.08)}
+nav b{font-size:19px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}nav b img{width:26px;height:26px;border-radius:7px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;font-weight:600;font-size:17px;padding:13px 24px;transition:transform .15s,opacity .15s;cursor:pointer;border:0}
+.btn:active{transform:scale(.97)}.btn.pri{background:var(--w);color:#000}.btn.sec{color:#2997FF;background:none;padding:13px 10px}.btn.sm{font-size:14px;padding:8px 16px}
+section{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:110px 24px 90px;position:relative;overflow:hidden}
+.eyebrow{font-size:19px;font-weight:600;color:var(--mu2);margin-bottom:10px;letter-spacing:-.01em}
+h1,h2{font-weight:700;letter-spacing:-.035em;line-height:1.04}
+h1{font-size:clamp(64px,17vw,150px)}h2{font-size:clamp(40px,10.5vw,96px);max-width:14ch}
+.sub{font-size:clamp(20px,5.2vw,28px);font-weight:600;color:var(--mu2);max-width:28ch;margin:18px auto 0;letter-spacing:-.015em;line-height:1.25}
+.sub b{color:var(--w)}
+.grad{background:linear-gradient(90deg,var(--g1),var(--g2) 40%,var(--p) 70%,var(--v));-webkit-background-clip:text;background-clip:text;color:transparent}
+.grad2{background:linear-gradient(90deg,var(--c),var(--v));-webkit-background-clip:text;background-clip:text;color:transparent}
+.grad3{background:linear-gradient(90deg,var(--gr),var(--c));-webkit-background-clip:text;background-clip:text;color:transparent}
+.cta{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:34px}
+.r{opacity:0;transform:translateY(40px);transition:opacity 1s cubic-bezier(.2,.7,.2,1),transform 1s cubic-bezier(.2,.7,.2,1)}.r.in{opacity:1;transform:none}.r.d1{transition-delay:.12s}.r.d2{transition-delay:.24s}.r.d3{transition-delay:.36s}
+/* héros */
+#hero .glow{position:absolute;width:120vmax;height:120vmax;border-radius:50%;background:radial-gradient(circle,rgba(255,180,60,.22),rgba(167,139,250,.12) 35%,transparent 60%);top:50%;left:50%;transform:translate(-50%,-50%);animation:breath 7s ease-in-out infinite;pointer-events:none}
+@keyframes breath{50%{transform:translate(-50%,-50%) scale(1.12);opacity:.8}}
+.nova{width:min(46vw,220px);filter:drop-shadow(0 0 40px rgba(255,190,80,.55));animation:float 5s ease-in-out infinite;margin-bottom:18px}
+@keyframes float{50%{transform:translateY(-12px)}}
+.scroll{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));font-size:13px;color:var(--mu);letter-spacing:.08em;text-transform:uppercase;animation:bob 2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(6px)}}
+/* chiffres */
+.big{font-size:clamp(88px,26vw,220px);font-weight:800;letter-spacing:-.05em;line-height:.95}
+.stats{display:grid;gap:22px;margin-top:46px;max-width:900px;width:100%}
+.stat{background:#111;border:1px solid #222;border-radius:28px;padding:26px 22px;text-align:left}.stat b{display:block;font-size:44px;letter-spacing:-.03em;line-height:1}.stat p{color:var(--mu2);font-size:17px;margin-top:8px}.stat small{display:block;color:#5c5c61;font-size:12px;margin-top:10px}
+@media(min-width:760px){.stats{grid-template-columns:repeat(3,1fr)}}
+/* fonctions */
+.feat{display:grid;gap:40px;align-items:center;max-width:1080px;width:100%}
+@media(min-width:900px){.feat{grid-template-columns:1fr 1fr;text-align:left}.feat .txt{order:1}.feat.rev .txt{order:2}.feat h2{max-width:11ch}.feat .sub{margin-left:0}.feat ul{margin-left:0}}
+.feat ul{list-style:none;margin:26px auto 0;max-width:420px;display:grid;gap:12px;text-align:left}
+.feat li{display:flex;gap:12px;font-size:17px;color:var(--mu2);line-height:1.35}.feat li i{font-style:normal;flex:0 0 26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:15px;background:#1c1c1e}
+.feat li b{color:var(--w);font-weight:600}
+/* téléphone */
+.phone{width:min(78vw,300px);aspect-ratio:9/19;border-radius:48px;background:#0b0b0d;padding:11px;margin:0 auto;box-shadow:0 0 0 2px #2a2a2e,0 40px 120px -20px rgba(140,100,255,.45);position:relative}
+.scr{width:100%;height:100%;border-radius:38px;overflow:hidden;position:relative;background:linear-gradient(170deg,#2b1a6b,#140B3A 55%,#0a0620);padding:44px 14px 14px;text-align:left;font-size:12px;color:#fff}
+.scr.lt{background:#F4F2FB;color:#1C1534}
+.isl{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:92px;height:26px;background:#000;border-radius:20px}
+.cd{background:rgba(255,255,255,.95);color:#1C1534;border-radius:18px;padding:12px;margin:8px 0;box-shadow:0 8px 24px -10px rgba(0,0,0,.4)}
+.cd small{color:#7c7590;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.cd b{display:block;font-size:14.5px;margin:3px 0}
+.go{display:block;text-align:center;background:linear-gradient(180deg,#FFD45C,#FF9F1C);color:#3b2300;font-weight:800;border-radius:14px;padding:10px;margin-top:8px;box-shadow:0 4px 0 #D97706;font-size:14px}
+.hi{font-size:19px;font-weight:800;display:flex;align-items:center;gap:8px;margin:4px 0 2px}
+.pill{display:inline-block;background:rgba(255,255,255,.14);border-radius:99px;padding:4px 9px;font-weight:700;font-size:11px;margin-right:4px}
+.row2{display:flex;gap:6px}.row2>*{flex:1}
+.ok{background:#ECFDF5;border-radius:12px;padding:8px 10px;margin:6px 0;color:#065F46}.ko{background:#FEF2F2;border-radius:12px;padding:8px 10px;margin:6px 0;color:#991B1B}
+.ok b,.ko b{font-size:12.5px;display:block}.ok p,.ko p{font-size:11px;line-height:1.3;margin-top:2px}
+.note{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #eee;font-size:12.5px}.note b{font-size:15px}
+.lg{display:flex;align-items:center;gap:8px;padding:7px 6px;border-radius:12px;font-size:13px}.lg.me{background:#F3EEFF}.lg span{width:18px;text-align:center}.lg b{flex:1}.lg em{font-style:normal;font-weight:800;color:#6D28D9}
+.toastm{position:absolute;left:10px;right:10px;top:40px;background:rgba(30,30,32,.92);backdrop-filter:blur(10px);color:#fff;border-radius:16px;padding:10px 12px;font-size:11.5px;display:flex;gap:8px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:drop 3.6s ease-in-out infinite}
+.toastm img{width:26px;height:26px;border-radius:7px}@keyframes drop{0%,12%{transform:translateY(-130%);opacity:0}22%,80%{transform:none;opacity:1}92%,100%{transform:translateY(-130%);opacity:0}}
+.lock{display:grid;place-items:center;height:100%;text-align:center;gap:10px}.lock .ic{font-size:54px}.lock p{color:#c9c3e6;font-size:12px}
+.sl{display:flex;gap:6px;margin-top:8px}.sl div{flex:1;background:#F4F2FB;border-radius:12px;padding:8px 4px;text-align:center}.sl b{display:block;font-size:17px}.sl small{font-size:9px;color:#7c7590}
+/* comparaison */
+table{width:100%;max-width:820px;border-collapse:collapse;margin-top:40px;font-size:15px}
+th,td{padding:14px 8px;border-bottom:1px solid #222;text-align:center}th{font-size:13px;color:var(--mu2);font-weight:600}td:first-child,th:first-child{text-align:left;color:var(--w)}
+td.y{color:var(--gr);font-weight:700}td.n{color:#48484a}th.me{color:var(--g1)}
+/* grilles */
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;max-width:900px;width:100%;margin-top:40px}
+@media(min-width:760px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{background:#111;border:1px solid #222;border-radius:24px;padding:20px 16px;text-align:left}.tile i{font-style:normal;font-size:28px}.tile b{display:block;margin-top:10px;font-size:17px}.tile p{color:var(--mu2);font-size:14px;margin-top:4px}
+.trust{display:grid;gap:12px;max-width:760px;width:100%;margin-top:36px;text-align:left}
+.trust div{display:flex;gap:14px;align-items:flex-start;background:#0d0d0f;border:1px solid #1f1f22;border-radius:20px;padding:16px 18px}.trust i{font-style:normal;font-size:24px}.trust b{display:block;font-size:17px}.trust p{color:var(--mu2);font-size:15px}
+footer{padding:40px 24px calc(40px + env(safe-area-inset-bottom));color:#6e6e73;font-size:12px;line-height:1.6;border-top:1px solid #1c1c1e;max-width:980px;margin:0 auto}
+footer a{color:#2997FF}
+.install{display:none;margin-top:18px;color:var(--mu2);font-size:14px}
 </style>
 </head>
 <body>
-<div id="sky"><i></i><i></i><i></i></div>
-<div class="w">
-<nav><span class="logo">Cogito</span><a class="cta sm" href="/app.html">Ouvrir l’appli</a></nav>
-<header class="hero">
- <div><span class="pill">✨ Bêta gratuite · de la 3ème à la terminale</span>
- <h1>Je révise, donc <em>je réussis.</em></h1>
- <p class="sub">L’appli qui te dit quoi réviser chaque jour, te guide pas à pas et transforme tes erreurs en points gagnés.</p>
- <a class="cta" href="/app.html">Commencer gratuitement</a> <a class="ghost" href="#comment">Comment ça marche</a>
- <p class="tag">Créée par un élève de terminale, pour les élèves.</p></div>
- <div class="phone" aria-hidden="true"><div class="scr">
-  <div class="ph-top"><span class="logo" style="font-size:18px">Cogito</span><span><span class="chip">🔥 6</span> <span class="chip">✦ 340</span></span></div>
-  <div class="hrow"><div id="mini"></div><div style="flex:1"><p style="font-weight:800">Bonsoir Léa</p><p style="font-size:12px;color:#CFC8EE">Nova · Étoile</p><div class="bar"><i></i></div></div></div>
-  <div class="card"><h4>Tes missions du jour</h4><div class="mis ok"><span>✓</span>Devoir de SES pour demain</div><div class="mis"><span>📖</span>Contrôle de philo jeudi : relis « La liberté »</div><div class="mis"><span>🔁</span>Corriger mes 4 erreurs</div><div class="btn-m">Commencer</div></div>
-  <div class="card" style="display:flex;gap:10px;align-items:center"><svg width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="18" fill="none" stroke="#E7E3F1" stroke-width="6"/><circle cx="23" cy="23" r="18" fill="none" stroke="#FF9F1C" stroke-width="6" stroke-linecap="round" stroke-dasharray="113" stroke-dashoffset="32" transform="rotate(-90 23 23)"/></svg><div style="font-size:13px"><b>Contrôle d’histoire</b><br>Prête à 72 % · dans 3 j</div></div>
- </div></div>
-</header>
-</div>
-<section id="comment"><div class="w reveal">
- <h2>Simple comme 1, 2, 3</h2><p class="lead">Pas besoin de savoir comment réviser : Cogito s’en occupe.</p>
- <div class="steps"><div class="step"><b>1</b><h3>Connecte-toi</h3><p>Ta classe, tes matières, et si tu veux ton compte Pronote. Tes notes et tes devoirs arrivent tout seuls.</p></div><div class="step"><b>2</b><h3>Suis tes missions</h3><p>Chaque jour, 2 ou 3 missions choisies pour toi : un devoir, une révision, tes erreurs à corriger.</p></div><div class="step"><b>3</b><h3>Arrive prêt</h3><p>Avant chaque contrôle, tu sais où tu en es grâce à ta note probable.</p></div></div>
-</div></section>
-<section><div class="w reveal">
- <h2>Tout ce qu’il faut pour progresser</h2><p class="lead">Un vrai accompagnement, du premier jour jusqu’au bac.</p>
- <div class="feats">
-  <div class="f big"><div class="ic">📸</div><h3>Ton cours devient un programme de révision</h3><p>Photographie ton cours et donne la date du contrôle : Cogito le découpe en notions et te crée un programme jour par jour. Fiches express, séance guidée, test blanc, erreurs, et un flash de 5 minutes le jour J. Une jauge te dit si tu es prêt.</p></div>
-  <div class="f"><div class="ic">🎯</div><h3>Des séances guidées</h3><p>Relire la fiche, te tester, rédiger, corriger faute par faute, réécrire. Étape par étape, comme un prof particulier.</p></div>
-  <div class="f"><div class="ic">🔁</div><h3>Tes erreurs ne sont jamais perdues</h3><p>Chaque erreur revient jusqu’à ce que tu la saches. Tu bloques ? « Je ne comprends pas » : l’IA t’explique autrement et te fait réessayer.</p></div>
-  <div class="f"><div class="ic">📄</div><h3>Des fiches éval</h3><p>L’essentiel de chaque chapitre du programme officiel : à retenir, définitions, repères, piège à éviter, sujets types.</p></div>
-  <div class="f"><div class="ic">📲</div><h3>Pronote et planning</h3><p>Tes notes et tes devoirs importés. Les devoirs sont rangés la veille, et chaque contrôle a ses 3 jours de révision.</p></div>
-  <div class="f"><div class="ic">📈</div><h3>Un coach qui suit tes notes</h3><p>Ta moyenne, ta courbe par matière, et des conseils concrets : quel chapitre revoir, quoi entraîner.</p></div>
-  <div class="f"><div class="ic">✍️</div><h3>Ta copie corrigée par l’IA</h3><p>Écris ou prends ta feuille en photo : chaque faute est expliquée, puis tu réécris et l’IA vérifie tes progrès.</p></div>
+<nav><b><img src="/icon-192.png" alt="">Cogito</b><a class="btn pri sm" href="/app.html">Ouvrir</a></nav>
+
+<!-- 1. Héros -->
+<section id="hero">
+ <div class="glow"></div>
+ <svg class="nova r" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="ng" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#FFE08A"/><stop offset="1" stop-color="#FF8A3D"/></radialGradient></defs><path d="M60 16 71 43 100 45 77 63 85 92 60 76 35 92 43 63 20 45 49 43Z" fill="url(#ng)" stroke="#FF8A3D" stroke-width="8" stroke-linejoin="round" paint-order="stroke"/><rect x="49" y="54" width="5.4" height="10" rx="2.7" fill="#1E1446"/><rect x="66" y="54" width="5.4" height="10" rx="2.7" fill="#1E1446"/><path d="M55 66Q60 71 65 66" stroke="#1E1446" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="45" cy="67" rx="4" ry="2.4" fill="#FF6B9A" opacity=".45"/><ellipse cx="75" cy="67" rx="4" ry="2.4" fill="#FF6B9A" opacity=".45"/></svg>
+ <h1 class="r d1">Cogito<span class="grad">.</span></h1>
+ <p class="sub r d2"><b>Je révise, donc je réussis.</b><br>L’appli qui transforme le téléphone en coach de révision.</p>
+ <div class="cta r d3"><a class="btn pri" href="/app.html">Commencer gratuitement</a><a class="btn sec" href="#probleme">Découvrir ›</a></div>
+ <p class="install r d3" id="inst">Sur iPhone : touche <b>Partager</b> ⬆︎ puis <b>Sur l’écran d’accueil</b> pour l’installer comme une appli.</p>
+ <span class="scroll">Faites défiler</span>
+</section>
+
+<!-- 2. Le problème -->
+<section id="probleme">
+ <p class="eyebrow r">Le constat</p>
+ <div class="big r d1"><span id="cnt">4h11</span></div>
+ <p class="sub r d2">par jour devant un écran, en dehors de l’école, pour les 6-17 ans.<br><b>Le téléphone n’est pas le problème. C’est ce qu’on en fait.</b></p>
+ <div class="stats">
+  <div class="stat r"><b class="grad">87 %</b><p>des jeunes ressentent une pression pour réussir à l’école.</p><small>Étude Mentalo, 11-24 ans, 2026</small></div>
+  <div class="stat r d1"><b class="grad2">39 %</b><p>des 11-15 ans disent que l’école les ennuie.</p><small>Baromètre des adolescents, Ipsos, 2024</small></div>
+  <div class="stat r d2"><b class="grad3">0</b><p>appli qui réunit révisions guidées, Pronote, corrections et parents. Jusqu’à aujourd’hui.</p><small>Cogito</small></div>
  </div>
-</div></section>
-<section><div class="w split reveal">
- <div><h2>Une lumière qui grandit avec ton savoir</h2><p class="lead">Ton compagnon naît étincelle et devient flamme, étoile, comète, soleil, puis supernova. Il ne grandit que quand tu prouves ce que tu sais : bonnes réponses, erreurs corrigées, rédactions améliorées.</p>
- <ul class="list"><li><span>🔥</span>Une flamme compte tes jours de révision d’affilée.</li><li><span>⏱</span>Seul le temps de révision active est compté.</li><li><span>🚪</span>Quitter l’appli en pleine séance fait perdre un peu de lumière.</li></ul></div>
- <div class="evo" id="evo"></div>
-</div></section>
-<section><div class="w split reveal">
- <div><h2>Les parents suivent, sans fliquer</h2><p class="lead">Un espace protégé par un code que seuls les parents connaissent, en lecture seule.</p>
- <ul class="list"><li><span>⏱</span>Temps de révision réellement actif, jour par jour.</li><li><span>✓</span>Séances validées ou non (sorties de l’appli, réponses trop rapides).</li><li><span>📷</span>Notes avec copie jointe ou venues de Pronote.</li><li><span>📅</span>Contrôles à venir et niveau de préparation.</li></ul></div>
- <div><h2>Pour tous les niveaux</h2><div class="levels"><span class="pill">3ème · brevet</span><span class="pill">Seconde</span><span class="pill">Première · bac de français</span><span class="pill">Terminale · bac</span></div><p class="lead" style="margin-top:16px">SES, philo, histoire-géo, langues (anglais, espagnol, allemand), AMC, HGGSP, HLP, NSI, physique-chimie, SVT, DGEMC, français, et plus encore.</p></div>
-</div></section>
-<section><div class="w reveal">
- <h2>Questions</h2>
- <details><summary>C’est gratuit ?</summary><p>Oui, la bêta est gratuite.</p></details>
- <details><summary>Faut-il créer un compte ?</summary><p>Non. Tu donnes ton prénom et ta classe, et tes données restent sur ton téléphone.</p></details>
- <details><summary>Comment marche la connexion Pronote ?</summary><p>Avec le QR code de Pronote et un code à 4 chiffres, comme dans l’appli Papillon. Ton mot de passe n’est jamais enregistré. Cogito n’est pas affilié à Index Éducation : la connexion utilise une bibliothèque non officielle. Tu peux aussi importer tes notes par capture d’écran.</p></details>
- <details><summary>C’est quoi l’IA dans Cogito ?</summary><p>Elle corrige tes rédactions faute par faute, crée des fiches et des questions à partir de ton cours, et t’explique autrement quand tu bloques. C’est une IA, pas un professeur : vérifie avec ton cours en cas de doute.</p></details>
- <details><summary>Ça promet une note ?</summary><p>Non. La note probable est une estimation d’après tes réponses. Cogito t’aide à travailler régulièrement, avec les méthodes qui marchent.</p></details>
- <details><summary>Ça suit les programmes ?</summary><p>Les chapitres suivent les programmes officiels de l’Éducation nationale. Les contenus ne sont pas encore relus par des professeurs : signale-nous toute erreur.</p></details>
-</div></section>
-<div class="end w reveal"><div id="big"></div><h2>Prêt à réviser autrement ?</h2><p class="lead" style="margin:0 auto 24px">20 minutes par jour suffisent pour voir la différence.</p><a class="cta" href="/app.html">Ouvrir Cogito</a></div>
-<footer>Cogito · bêta · créé par un élève de terminale · Pronote est une marque d’Index Éducation, Cogito n’y est pas affilié.</footer>
+</section>
+
+<!-- 3. La promesse -->
+<section>
+ <p class="eyebrow r">Alors on a tout repensé.</p>
+ <h2 class="r d1">Le plaisir d’un jeu.<br><span class="grad">Le sérieux d’un prof.</span></h2>
+ <p class="sub r d2">Des révisions qui donnent envie. Des notes qui montent. Dans le bus, au lit, en vacances : partout où il y a un téléphone.</p>
+</section>
+
+<!-- 4. Une seule chose à faire -->
+<section>
+ <div class="feat">
+  <div class="txt"><p class="eyebrow r">Accueil</p><h2 class="r d1">Une seule chose à faire.</h2>
+   <p class="sub r d2">Fini « je ne sais pas par où commencer ». Cogito choisit ta prochaine étape. <b>Tu appuies. Tu révises.</b></p>
+   <ul class="r d3"><li><i>🎯</i><span><b>Missions du jour</b> calculées selon tes contrôles, tes notes et tes erreurs.</span></li><li><i>🔥</i><span><b>Une flamme</b> qui grandit chaque jour où tu travailles.</span></li><li><i>📝</i><span><b>Le prochain contrôle</b> toujours en vue, avec ton niveau de préparation.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr"><span class="isl"></span><div class="hi">✨ Bonjour Kais</div><p style="opacity:.75;margin-bottom:6px">Voici ta prochaine étape.</p>
+   <div class="cd"><small>Ta prochaine étape</small><b>📘 Séance guidée · SES</b><span style="font-size:11px;color:#7c7590">Le commerce international · 30 min</span><span class="go">C’est parti</span><p style="text-align:center;font-size:10.5px;color:#7c7590;margin-top:8px">1/3 missions aujourd’hui</p></div>
+   <div class="cd" style="display:flex;gap:8px;align-items:center"><span style="font-size:20px">📝</span><span><small>Prochain contrôle</small><b>Philosophie · jeudi</b><span style="font-size:11px;color:#7c7590">Prêt à 72 %</span></span></div>
+   <div class="cd" style="display:flex;gap:8px;align-items:center"><span style="font-size:20px">🏆</span><span><b>2e de ta ligue</b><span style="font-size:11px;color:#7c7590">✦ 340 cette semaine</span></span></div></div></div>
+ </div>
+</section>
+
+<!-- 5. Ton cours en séance guidée -->
+<section>
+ <div class="feat rev">
+  <div class="txt"><p class="eyebrow r">Séances guidées</p><h2 class="r d1">Ton cours.<br><span class="grad">En 30 secondes.</span></h2>
+   <p class="sub r d2">Prends ton cours en photo. Cogito en tire une fiche, des questions et un programme jusqu’au jour J.</p>
+   <ul class="r d3"><li><i>1</i><span><b>Prépare-toi</b> avec une fiche condensée.</span></li><li><i>2</i><span><b>Rappel</b> sans regarder : QCM et réponses courtes.</span></li><li><i>3</i><span><b>Rédige</b> sur une feuille, envoie la photo.</span></li><li><i>4</i><span><b>Correction</b> faute par faute, puis tu réécris.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr lt"><span class="isl"></span><p style="font-weight:800;font-size:16px;margin:6px 0">Étape 4/6 · Correction</p>
+   <div class="ok"><b>✓ Définition de l’avantage comparatif</b><p>Précise et bien illustrée avec Ricardo.</p></div>
+   <div class="ko"><b>✗ Le calcul du taux de variation</b><p>(VA − VD) / VD × 100 : ici +12,5 %, pas 12.</p></div>
+   <div class="ok"><b>✓ Exemple du commerce intra-branche</b><p>Bon exemple France-Allemagne.</p></div>
+   <div class="cd" style="background:#F3EEFF"><b>💡 Mon conseil</b><span style="font-size:11px">Vérifie ta formule avant de calculer.</span></div>
+   <span class="go">Je réécris</span></div></div>
+ </div>
+</section>
+
+<!-- 6. L'IA qui explique -->
+<section>
+ <p class="eyebrow r">Intelligence artificielle</p>
+ <h2 class="r d1">Corrigé.<br>Expliqué.<br><span class="grad2">Retenu.</span></h2>
+ <p class="sub r d2">Tu ne comprends pas ? Un bouton, et l’explication change d’angle. Tes erreurs reviennent au bon moment jusqu’à ce que tu les maîtrises.</p>
+ <div class="tiles">
+  <div class="tile r"><i>📸</i><b>Devoirs corrigés en photo</b><p>Question par question, avec une note estimée.</p></div>
+  <div class="tile r d1"><i>🤔</i><b>« Je ne comprends pas »</b><p>Réexpliqué autrement, puis vérifié.</p></div>
+  <div class="tile r d2"><i>🔁</i><b>Erreurs retenues</b><p>Répétition espacée : 1, 3, 7, 14 jours.</p></div>
+  <div class="tile r d3"><i>📚</i><b>Fiches complètes</b><p>Brevet, bac de français, philo, SES…</p></div>
+ </div>
+</section>
+
+<!-- 7. Pronote -->
+<section>
+ <div class="feat">
+  <div class="txt"><p class="eyebrow r">Connecté à ton lycée</p><h2 class="r d1">Pronote.<br>École Directe.<br><span class="grad3">Branchés.</span></h2>
+   <p class="sub r d2">Ton identifiant habituel, et tout arrive tout seul. <b>Ton mot de passe n’est jamais enregistré.</b></p>
+   <ul class="r d3"><li><i>📊</i><span><b>Moyennes officielles</b> par trimestre, avec les coefficients.</span></li><li><i>📚</i><span><b>Devoirs</b> rangés, à corriger en photo.</span></li><li><i>🗓️</i><span><b>Emploi du temps</b> et messagerie au même endroit.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr lt"><span class="isl"></span><p style="font-weight:800;font-size:16px;margin:6px 0">Mon suivi</p>
+   <div class="cd"><small>Moyenne générale · Trimestre 1</small><b style="font-size:30px">13,4<span style="font-size:13px;color:#7c7590">/20</span></b><span style="font-size:11px;color:#059669;font-weight:700">↗ +1,2 depuis la rentrée</span></div>
+   <div class="cd"><div class="note"><span>SES</span><b>14,2</b></div><div class="note"><span>Philosophie</span><b>11,5</b></div><div class="note"><span>Anglais (AMC)</span><b>15,8</b></div><div class="note" style="border:0"><span>Histoire-géo</span><b>12,9</b></div></div>
+   <div class="cd" style="display:flex;gap:8px;align-items:center"><span style="font-size:18px">📬</span><b style="margin:0">2 nouveaux messages</b></div></div></div>
+ </div>
+</section>
+
+<!-- 8. Mode concentration -->
+<section>
+ <div class="feat rev">
+  <div class="txt"><p class="eyebrow r">Mode concentration</p><h2 class="r d1">Le téléphone<br>devient un <span class="grad">outil</span>.</h2>
+   <p class="sub r d2">Pendant une séance, les autres applis sont bloquées. Pas de TikTok, pas de notifs. <b>Avec le code des parents, impossible d’en sortir.</b></p>
+   <ul class="r d3"><li><i>🔒</i><span><b>Blocage</b> des autres applis à chaque séance.</span></li><li><i>👀</i><span><b>Sortie détectée</b> à la seconde : la séance ne compte plus.</span></li><li><i>🧠</i><span><b>Temps actif</b> mesuré, pas le temps écran allumé.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr"><span class="isl"></span><div class="lock"><div><div class="ic">🔒</div><p style="font-size:17px;color:#fff;font-weight:800;margin:8px 0 4px">Séance en cours</p><p>Les autres applis sont bloquées<br>jusqu’à la fin de ta séance.</p><p style="margin-top:14px"><span class="pill">⏱ 24 min</span><span class="pill">🔥 série de 6</span></p></div></div></div></div>
+ </div>
+</section>
+
+<!-- 9. Parents -->
+<section>
+ <p class="eyebrow r">Espace parents</p>
+ <h2 class="r d1">Les parents voient.<br><span class="grad2">Sans fliquer.</span></h2>
+ <p class="sub r d2">Un code secret à eux. Le vrai temps de travail, les séances, les notes, les sorties de l’appli. Et le pouvoir d’imposer le mode concentration.</p>
+ <div class="trust">
+  <div class="r"><i>🔑</i><span><b>Un code parent</b><p>Réglé en une minute dès l’installation. L’élève ne peut pas modifier le bilan.</p></span></div>
+  <div class="r d1"><i>🔒</i><span><b>Blocage obligatoire</b><p>Les parents choisissent le code qui déverrouille le téléphone pendant les révisions.</p></span></div>
+  <div class="r d2"><i>📈</i><span><b>Un suivi honnête</b><p>Temps actif réel, séances validées ou non, progression des moyennes.</p></span></div>
+ </div>
+</section>
+
+<!-- 10. Ligue -->
+<section>
+ <div class="feat">
+  <div class="txt"><p class="eyebrow r">Ligue entre amis</p><h2 class="r d1">La compétition.<br><span class="grad">Version révisions.</span></h2>
+   <p class="sub r d2">Chaque semaine, une ligue avec tes potes. Un gagnant le dimanche soir. <b>Et une notif en direct quand quelqu’un te double.</b></p>
+   <ul class="r d3"><li><i>🏆</i><span><b>Un trophée</b> et +100 ✦ pour le vainqueur.</span></li><li><i>✨</i><span><b>Nova se transforme</b> : Néon, Galaxie, Or massif, Prisme…</span></li><li><i>🎨</i><span><b>Thèmes</b> pour toute l’appli.</span></li></ul></div>
+  <div class="phone r d1"><div class="scr lt"><span class="isl"></span><div class="toastm"><img src="/icon-192.png" alt=""><span><b>⚡ Yanis vient de te dépasser !</b><br>Tu passes 2e, à 12 ✦. Rattrape-le 💪</span></div>
+   <p style="font-weight:800;font-size:16px;margin:64px 0 8px">🏆 Ligue de la semaine</p>
+   <div class="cd" style="padding:6px"><div class="lg"><span>🥇</span><b>Yanis 🏆×2</b><em>✦ 352</em></div><div class="lg me"><span>🥈</span><b>Kais (toi)</b><em>✦ 340</em></div><div class="lg"><span>🥉</span><b>Inès</b><em>✦ 298</em></div><div class="lg"><span>4</span><b>Sam</b><em>✦ 180</em></div></div>
+   <div class="cd" style="background:#FFF7ED"><b style="font-size:12.5px">Il te manque 13 ✦ pour passer 1er.</b><span style="font-size:10.5px;color:#7c7590">Fin de la ligue dimanche soir.</span></div></div></div>
+ </div>
+</section>
+
+<!-- 11. Sommeil + agenda -->
+<section>
+ <div class="feat rev">
+  <div class="txt"><p class="eyebrow r">Agenda et sommeil</p><h2 class="r d1">Dormir,<br>c’est aussi <span class="grad2">réviser</span>.</h2>
+   <p class="sub r d2">Cogito lit ton emploi du temps et calcule l’heure idéale pour te coucher, en cycles de sommeil, pour te réveiller une heure avant ton premier cours.</p></div>
+  <div class="phone r d1"><div class="scr lt"><span class="isl"></span><p style="font-weight:800;font-size:16px;margin:6px 0">😴 Ton sommeil ce soir</p><p style="font-size:11px;color:#7c7590">Demain, premier cours à 8h00 → réveil 1 h avant.</p>
+   <div class="sl"><div style="outline:2px solid #A78BFA"><small>Coucher idéal</small><b>21h45</b><small>9 h · 6 cycles</small></div><div><small>Au plus tard</small><b>23h15</b><small>7 h 30</small></div><div><small>Réveil</small><b>07h00</b><small>fin de cycle</small></div></div>
+   <div class="cd" style="margin-top:12px"><div class="note"><span>08h00 · SES</span><small>B204</small></div><div class="note"><span>10h15 · Philosophie</span><small>A12</small></div><div class="note" style="border:0"><span>14h00 · Anglais</span><small>C3</small></div></div></div></div>
+ </div>
+</section>
+
+<!-- 12. Comparaison -->
+<section>
+ <p class="eyebrow r">Ce qui fait la différence</p>
+ <h2 class="r d1">Tout. Au même endroit.</h2>
+ <table class="r d2"><thead><tr><th></th><th>Applis de fiches</th><th>Pronote seul</th><th class="me">Cogito</th></tr></thead><tbody>
+  <tr><td>Séances guidées pas à pas</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr>
+  <tr><td>Correction des copies et devoirs en photo</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr>
+  <tr><td>Notes, moyennes et devoirs automatiques</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr>
+  <tr><td>Programme jusqu’au jour du contrôle</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr>
+  <tr><td>Erreurs reprises jusqu’à maîtrise</td><td class="n">parfois</td><td class="n">—</td><td class="y">✓</td></tr>
+  <tr><td>Blocage des autres applis</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr>
+  <tr><td>Espace parents protégé</td><td class="n">—</td><td class="n">parents</td><td class="y">✓</td></tr>
+  <tr><td>Ligue entre amis</td><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr>
+ </tbody></table>
+</section>
+
+<!-- 13. Pour tous -->
+<section>
+ <p class="eyebrow r">De la 3e à la terminale</p>
+ <h2 class="r d1">Toutes les matières.<br><span class="grad">Tous les chapitres officiels.</span></h2>
+ <div class="tiles">
+  <div class="tile r"><i>🎓</i><b>Brevet</b><p>Méthodes et repères à connaître.</p></div>
+  <div class="tile r d1"><i>📖</i><b>Bac de français</b><p>Les 12 œuvres au programme 2027.</p></div>
+  <div class="tile r d2"><i>💭</i><b>Philo, SES, HGGSP…</b><p>Notions, auteurs, sujets types.</p></div>
+  <div class="tile r d3"><i>🌍</i><b>Jeu des pays</b><p>La carte du monde, pays par pays.</p></div>
+ </div>
+</section>
+
+<!-- 14. Confiance -->
+<section>
+ <p class="eyebrow r">Respect</p>
+ <h2 class="r d1">Tes données<br>restent <span class="grad3">à toi</span>.</h2>
+ <div class="trust">
+  <div class="r"><i>🔐</i><span><b>Mot de passe jamais enregistré</b><p>Il sert une seule fois pour relier Pronote ou École Directe.</p></span></div>
+  <div class="r d1"><i>📱</i><span><b>Tes notes restent sur ton téléphone</b><p>Rien n’est revendu, aucune publicité. Ce que tu envoies à l’IA sert seulement à te répondre.</p></span></div>
+  <div class="r d2"><i>🤝</i><span><b>Honnête</b><p>Cogito ne promet pas de notes : il t’aide à travailler mieux. Ton prof reste la référence.</p></span></div>
+ </div>
+</section>
+
+<!-- 15. Fin -->
+<section>
+ <svg class="nova r" viewBox="0 0 120 120" aria-hidden="true" style="width:120px"><path d="M60 16 71 43 100 45 77 63 85 92 60 76 35 92 43 63 20 45 49 43Z" fill="url(#ng)" stroke="#FF8A3D" stroke-width="8" stroke-linejoin="round" paint-order="stroke"/><rect x="49" y="54" width="5.4" height="10" rx="2.7" fill="#1E1446"/><rect x="66" y="54" width="5.4" height="10" rx="2.7" fill="#1E1446"/><path d="M54 65Q60 73 66 65Z" fill="#1E1446"/></svg>
+ <h2 class="r d1">Cogito<span class="grad">.</span></h2>
+ <p class="sub r d2"><b>Je révise, donc je réussis.</b><br>Gratuit pendant la bêta.</p>
+ <div class="cta r d3"><a class="btn pri" href="/app.html">Commencer maintenant</a></div>
+</section>
+
+<footer>
+ <p>Cogito est en version bêta. Connexions Pronote et École Directe non officielles, non affiliées à Index Éducation ni à Aplim. L’IA peut se tromper : compare toujours avec ton cours. Les moins de 15 ans doivent avoir l’accord d’un parent pour utiliser Cogito.</p>
+ <p style="margin-top:10px">Sources des chiffres : <a href="https://www.sante.fr/node/10605957" target="_blank" rel="noopener">Santé publique France, étude Esteban (6-17 ans, 2015) via Sante.fr</a> · <a href="https://www.letudiant.fr/lifestyle/Sante-mutuelle-et-assurance/sante-mentale-87-des-jeunes-ressentent-une-pression-a-la-reussite-scolaire.html" target="_blank" rel="noopener">Étude Mentalo, L’Étudiant (2026)</a> · <a href="https://www.ipsos.com/fr-fr/node/1015106" target="_blank" rel="noopener">Baromètre des adolescents, Ipsos (2024)</a>.</p>
+ <p style="margin-top:10px">© 2026 Cogito</p>
+</footer>
 <script>
-(function(){const s=document.getElementById('sky');let h='';for(let i=0;i<60;i++)h+=`<b style="left:${Math.random()*100}%;top:${Math.random()*100}%;width:${1+Math.random()*2.2}px;height:${1+Math.random()*2.2}px;animation-delay:-${Math.random()*4}s;animation-duration:${2+Math.random()*4}s"></b>`;s.insertAdjacentHTML('beforeend',h);
-let U=0;function orb(size,st,c1,c2){const id='l'+(++U),k=[.8,1,1,1,1.05,1.1][st];let cx=60,cy=62,body='';const F=`fill="url(#${id}b)"`;
- if(st===0){cy=64;body=`<path class="spin" d="M60 22L66 58 100 64 66 70 60 104 54 70 20 64 54 58Z" fill="${c1}" opacity=".85"/><circle cx="60" cy="64" r="20" ${F}/>`}
- else if(st===1){cy=72;body=`<path d="M60 12C72 32 90 46 90 70a30 30 0 0 1-60 0C30 52 44 44 48 28c4 10 8 14 12 16C61 34 60 22 60 12Z" ${F}/>`}
- else if(st===2){cy=64;const p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?19:42;p.push((60+r*Math.cos(a)).toFixed(1)+' '+(64+r*Math.sin(a)).toFixed(1))}body=`<path d="M${p.join('L')}Z" ${F} stroke="${c2}" stroke-width="9" stroke-linejoin="round" paint-order="stroke"/>`}
- else if(st===3){cx=68;cy=54;body=`<path d="M50 66Q24 92 4 116Q22 96 30 82Q14 96 2 100Q30 78 48 44Z" fill="${c1}" opacity=".5"/><circle cx="68" cy="54" r="28" ${F}/>`}
- else if(st===4){cy=60;let r='';for(let i=0;i<12;i++)r+=`<rect x="57" y="8" width="6" height="16" rx="3" fill="${c2}" transform="rotate(${i*30} 60 60)"/>`;body=`<g>${r}</g><circle cx="60" cy="60" r="32" ${F}/>`}
- else{cy=60;body=`<ellipse cx="60" cy="60" rx="56" ry="15" fill="none" stroke="${c1}" stroke-width="3" opacity=".7" transform="rotate(-18 60 60)"/><circle cx="60" cy="60" r="33" ${F}/>`}
- const ex=8.5*k,ey=cy-3*k,ew=5.4*k,eh=10*k;
- return `<svg class="rv" viewBox="0 0 120 120" width="${size}" height="${size}" aria-hidden="true"><defs><radialGradient id="${id}b" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient><radialGradient id="${id}h"><stop offset="0" stop-color="${c2}" stop-opacity=".55"/><stop offset="1" stop-color="${c1}" stop-opacity="0"/></radialGradient></defs><circle class="halo" cx="${cx}" cy="${cy}" r="56" fill="url(#${id}h)"/>${body}<g class="eyes"><rect x="${cx-ex-ew/2}" y="${ey-eh/2}" width="${ew}" height="${eh}" rx="${ew/2}" fill="#1E1446"/><rect x="${cx+ex-ew/2}" y="${ey-eh/2}" width="${ew}" height="${eh}" rx="${ew/2}" fill="#1E1446"/></g><path d="M${cx-5*k} ${cy+6*k}Q${cx} ${cy+11*k} ${cx+5*k} ${cy+6*k}" stroke="#1E1446" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>`}
-const C=['#FFE08A','#FF8A3D'];document.getElementById('mini').innerHTML=orb(64,2,...C);document.getElementById('big').innerHTML=orb(150,4,...C);
-document.getElementById('evo').innerHTML=['Étincelle','Flamme','Étoile','Comète','Soleil','Supernova'].map((n,i)=>`<div>${orb(i===5?96:62,i,...C)}<br>${n}</div>`).join('');
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});document.querySelectorAll('.reveal').forEach(x=>io.observe(x));})();
+(function(){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.18,rootMargin:'0px 0px -6% 0px'});document.querySelectorAll('.r').forEach(function(el){io.observe(el)});
+/* compteur 0h00 → 4h11 */
+var c=document.getElementById('cnt'),done=false;new IntersectionObserver(function(es){if(es[0].isIntersecting&&!done){done=true;var t0=performance.now(),T=1600;(function f(t){var k=Math.min(1,(t-t0)/T),e=1-Math.pow(1-k,3),m=Math.round(251*e);c.textContent=Math.floor(m/60)+'h'+String(m%60).padStart(2,'0');if(k<1)requestAnimationFrame(f)})(t0)}},{threshold:.5}).observe(c);
+var ios=/iP(hone|ad|od)/.test(navigator.userAgent),st=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(ios&&!st)document.getElementById('inst').style.display='block';if(st)location.replace('/app.html')})();
 </script>
 </body>
 </html>

@@ -82,7 +82,30 @@ exports.handler = async (event) => {
 
 // ----- Adaptateur Vercel -----
 const __handler = exports.handler;
+// ----- Garde-fous de dépense : quota par élève et par jour, plafond global par jour -----
+const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const PER_DAY = Number(process.env.AI_PER_DAY || 40);      // demandes IA par élève et par jour
+const ALL_DAY = Number(process.env.AI_ALL_DAY || 1500);    // demandes IA par jour pour tout le site
+const memQ = new Map();
+async function incr(key) {
+  if (!RURL || !RTOK) { const v = (memQ.get(key) || 0) + 1; memQ.set(key, v); return v; }
+  const r = await fetch(RURL + "/pipeline", { method: "POST", headers: { Authorization: "Bearer " + RTOK, "Content-Type": "application/json" }, body: JSON.stringify([["INCR", key], ["EXPIRE", key, "172800"]]) });
+  const j = await r.json(); return Number(j[0] && j[0].result) || 0;
+}
 module.exports = async (req, res) => {
+  if (req.method === "POST") {
+    try {
+      const day = new Date().toISOString().slice(0, 10);
+      const dev = String(req.headers["x-cogito-device"] || "").replace(/[^a-z0-9-]/gi, "").slice(0, 64);
+      const ip = String(req.headers["x-forwarded-for"] || "?").split(",")[0].trim();
+      const who = dev || "ip:" + ip;
+      const n = await incr(`cogito:q:${who}:${day}`);
+      if (n > PER_DAY * (dev ? 1 : 3)) { res.setHeader("Content-Type", "application/json"); return res.status(429).send(JSON.stringify({ error: `Tu as utilisé toutes tes aides IA d’aujourd’hui (${PER_DAY}). Reviens demain, tout le reste de Cogito marche sans limite !`, quota: true })); }
+      const all = await incr(`cogito:qall:${day}`);
+      if (all > ALL_DAY) { res.setHeader("Content-Type", "application/json"); return res.status(429).send(JSON.stringify({ error: "L’IA de Cogito est très demandée aujourd’hui : elle revient demain.", quota: true })); }
+    } catch (e) { /* en cas de souci de comptage, on laisse passer */ }
+  }
   if (req.method === "GET" && req.query && req.query.ping) { res.setHeader("Cache-Control", "no-store"); return res.status(200).json({ ready: !!process.env.ANTHROPIC_API_KEY, model: MODEL }); }
   const body = typeof req.body === "string" ? req.body : JSON.stringify(req.body || {});
   const r = await __handler({ httpMethod: req.method, headers: req.headers, body });

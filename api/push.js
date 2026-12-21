@@ -59,6 +59,12 @@ module.exports = async (req, res) => {
   try {
     // 1. Clé publique pour l'abonnement
     if (req.method === "GET" && req.query && req.query.key) { const k = await vapid(); return send(res, 200, { publicKey: k.pub }); }
+    // Boîte aux lettres : le téléphone vient chercher le texte d'une notification « en direct » (ligue)
+    if (req.method === "GET" && req.query && req.query.inbox) {
+      const id = String(req.query.inbox).replace(/[^a-f0-9]/g, "").slice(0, 32);
+      const m = await redis(["LPOP", "cogito:inbox:" + id]);
+      return send(res, 200, m ? JSON.parse(m) : {});
+    }
 
     // 2. Tournée (toutes les 30 min environ) : on envoie les notifications dont l'heure est passée.
     // Sans risque si quelqu'un l'appelle en boucle : chaque horaire n'est envoyé qu'une fois.
@@ -119,3 +125,19 @@ module.exports = async (req, res) => {
     return send(res, 500, { error: "Rappels indisponibles pour le moment.", detail: String((e && e.message) || e).slice(0, 160) });
   }
 };
+
+// Envoie une notification avec un texte précis à un abonné (utilisé par la ligue)
+module.exports.sendTo = async function (subId, msg, host) {
+  if (!RURL || !RTOK || !subId) return false;
+  const raw = await redis(["HGET", "cogito:subs", subId]); if (!raw) return false;
+  let rec; try { rec = JSON.parse(raw); } catch (e) { return false; }
+  const day = new Date().toISOString().slice(0, 10);
+  if (rec.sentDay !== day) { rec.sentDay = day; rec.nDay = 0; }
+  if ((rec.nDay || 0) >= 5) return false;
+  await redis(["RPUSH", "cogito:inbox:" + subId, JSON.stringify(msg)]); await redis(["EXPIRE", "cogito:inbox:" + subId, "172800"]);
+  const st = await sendPush(rec, await vapid(), "https://" + host);
+  if (st === 404 || st === 410) { await redis(["HDEL", "cogito:subs", subId]); return false; }
+  rec.nDay = (rec.nDay || 0) + 1; await redis(["HSET", "cogito:subs", subId, JSON.stringify(rec)]);
+  return st < 300;
+};
+module.exports.subId = hash;

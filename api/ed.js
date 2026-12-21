@@ -58,7 +58,18 @@ async function fetchAll(token, acc) {
       }
     }
   } catch (e) { /* devoirs indisponibles */ }
-  return { notes, devoirs, token };
+  const edt = [];
+  try {
+    const d0 = new Date(), d1 = new Date(Date.now() + 8 * 864e5), f = (d) => d.toISOString().slice(0, 10);
+    const r = await ed(`/v3/${k}/${id}/emploidutemps.awp?verbe=get`, { dateDebut: f(d0), dateFin: f(d1), avecTrous: false }, { "X-Token": token });
+    token = (r._h && r._h.get("x-token")) || r.token || token;
+    for (const c of (r.data || [])) {
+      const st = String(c.start_date || ""), en = String(c.end_date || "");
+      if (!st) continue;
+      edt.push({ s: c.matiere || c.text || "Cours", d: st.slice(0, 10), h0: st.slice(11, 16), h1: en.slice(11, 16), salle: c.salle || "", prof: c.prof || "", annule: !!c.isAnnule, info: "" });
+    }
+  } catch (e) { /* emploi du temps indisponible */ }
+  return { notes, devoirs, token, edt };
 }
 
 const send = (res, code, body) => { res.setHeader("Content-Type", "application/json; charset=utf-8"); res.setHeader("Cache-Control", "no-store"); res.status(code).send(JSON.stringify(body)); };
@@ -109,7 +120,7 @@ module.exports = async (req, res) => {
     return send(res, 200, {
       ok: true, src: "ed", name: [acc.prenom, acc.nom].filter(Boolean).join(" "),
       refresh: { src: "ed", username: b.username, accessToken: acc.accessToken, cn: cn || null, cv: cv || null, kind: acc.typeCompte, token: "ed" },
-      notes: out.notes, devoirs: out.devoirs,
+      notes: out.notes, devoirs: out.devoirs, edt: out.edt,
     });
   } catch (e) {
     return send(res, 502, { error: "École Directe ne répond pas. Réessaie dans un instant.", detail: String((e && e.message) || e).slice(0, 160) });
