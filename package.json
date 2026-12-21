@@ -1,0 +1,8 @@
+{
+  "name": "cogito",
+  "private": true,
+  "description": "Cogito : page d'accueil, appli et fonctions serveur (IA, Pronote) pour Vercel",
+  "dependencies": {
+    "pawnote": "1.4.0"
+  }
+}
