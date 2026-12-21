@@ -109,6 +109,60 @@ def ent_candidates(host):
     return found
 
 
+def collect(client):
+    """Notes (périodes) et devoirs des 3 prochaines semaines, au format de Cogito."""
+    import datetime
+    notes, devoirs, seen = [], [], set()
+    try:
+        for per in (client.periods or [])[:4]:
+            try:
+                gs = per.grades
+            except Exception:
+                continue
+            for g in gs:
+                try:
+                    v = float(str(g.grade).replace(",", "."))
+                    sur = float(str(g.out_of).replace(",", "."))
+                except Exception:
+                    continue
+                if not sur:
+                    continue
+                d = g.date.isoformat() if getattr(g, "date", None) else ""
+                s = getattr(g.subject, "name", "") or ""
+                val = round(v / sur * 20, 2)
+                k = (s, d, val)
+                if k in seen:
+                    continue
+                seen.add(k)
+                try:
+                    c = float(str(g.coefficient).replace(",", "."))
+                except Exception:
+                    c = 1
+                notes.append({"s": s, "v": val, "c": c or 1, "d": d, "t": (getattr(g, "comment", "") or "Note")[:120], "sur": sur})
+    except Exception:
+        pass
+    try:
+        today = datetime.date.today()
+        for h in client.homework(today, today + datetime.timedelta(days=21)):
+            txt = re.sub(r"\s+\n", "\n", re.sub(r"<[^>]+>", "", str(getattr(h, "description", "") or ""))).strip()
+            devoirs.append({"s": getattr(h.subject, "name", "") or "", "t": txt[:400] or "Travail à faire", "d": h.date.isoformat() if getattr(h, "date", None) else "", "fait": bool(getattr(h, "done", False))})
+    except Exception:
+        pass
+    return notes, devoirs
+
+
+def _name(client):
+    try:
+        return client.info.name
+    except Exception:
+        return ""
+
+
+def creds_of(client):
+    c = client.export_credentials()
+    return {"src": "py", "pronote_url": c.get("pronote_url"), "username": c.get("username"), "token": c.get("password"), "uuid": c.get("uuid"), "client_identifier": c.get("client_identifier")}
+
+
 class handler(BaseHTTPRequestHandler):
     def send(self, code, body):
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
@@ -177,6 +231,23 @@ class handler(BaseHTTPRequestHandler):
         except Exception:
             return self.send(400, {"ok": False, "error": "Requête invalide"})
 
+        try:
+            import pronotepy
+        except Exception as e:
+            return self.send(500, {"ok": False, "error": "Module Pronote absent sur le serveur.", "detail": str(e)[:160]})
+
+        uuid = str(body.get("uuid") or "cogito-" + secrets.token_hex(8))[:64]
+        if body.get("mode") == "token":
+            # Resynchronisation avec le jeton gardé sur le téléphone (aucun mot de passe)
+            try:
+                client = pronotepy.Client.token_login(pronote_url=str(body.get("pronote_url")), username=str(body.get("username")), password=str(body.get("token")), uuid=str(body.get("uuid") or uuid), client_identifier=body.get("client_identifier"))
+                if not client.logged_in:
+                    raise Exception("non connecté")
+                notes, devoirs = collect(client)
+                return self.send(200, {"ok": True, "refresh": creds_of(client), "notes": notes, "devoirs": devoirs})
+            except Exception as e:
+                return self.send(401, {"ok": False, "expired": True, "error": "Ta connexion Pronote a expiré : reconnecte-toi.", "detail": (type(e).__name__ + ": " + str(e))[:160]})
+
         url = str(body.get("url") or "")
         user = str(body.get("username") or "").strip()
         pwd = str(body.get("password") or "")
@@ -189,11 +260,7 @@ class handler(BaseHTTPRequestHandler):
             base += "/"
         eleve = base + "eleve.html"
 
-        try:
-            import requests
-            import pronotepy
-        except Exception as e:
-            return self.send(500, {"ok": False, "error": "Module Pronote absent sur le serveur.", "detail": str(e)[:160]})
+        import requests
 
         # 1. Où Pronote envoie-t-il l'élève pour se connecter ?
         try:
@@ -203,7 +270,15 @@ class handler(BaseHTTPRequestHandler):
         except Exception as e:
             return self.send(502, {"ok": False, "error": "Pronote ne répond pas. Réessaie dans un instant.", "detail": str(e)[:160]})
         if not ent_host or ent_host == urlparse(eleve).hostname:
-            return self.send(200, {"ok": True, "direct": True})  # pas d'ENT : connexion Pronote classique
+            # Pas d'ENT : identifiant Pronote directement
+            try:
+                client = pronotepy.Client(eleve, username=user, password=pwd, uuid=uuid)
+                if not client.logged_in:
+                    return self.send(401, {"ok": False, "error": "Identifiant ou mot de passe Pronote incorrect."})
+                notes, devoirs = collect(client)
+                return self.send(200, {"ok": True, "refresh": creds_of(client), "name": _name(client), "notes": notes, "devoirs": devoirs})
+            except Exception as e:
+                return self.send(401, {"ok": False, "error": "Pronote a refusé la connexion.", "detail": (type(e).__name__ + ": " + str(e))[:160]})
 
         # 2. Connexion via l'ENT, puis création d'un QR code de connexion
         tried, last = [], ""
@@ -214,14 +289,20 @@ class handler(BaseHTTPRequestHandler):
                 if not client.logged_in:
                     last = "non connecté"
                     continue
+                # Pronote nous donne un QR code de connexion, qu'on utilise aussitôt pour obtenir un jeton durable
                 pin = "%04d" % secrets.randbelow(10000)
                 qr = client.request_qr_code_data(pin)
-                nom = ""
                 try:
-                    nom = client.info.name
-                except Exception:
-                    pass
-                return self.send(200, {"ok": True, "qr": qr, "pin": pin, "ent": name, "name": nom})
+                    c2 = pronotepy.Client.qrcode_login(qr, pin, uuid=uuid)
+                except Exception as e2:
+                    last = "QR : " + type(e2).__name__ + ": " + str(e2)[:120]
+                    c2 = None
+                if c2 is None or not c2.logged_in:
+                    # Dernier recours : on lit les notes avec la session ENT, sans reconnexion automatique
+                    notes, devoirs = collect(client)
+                    return self.send(200, {"ok": True, "refresh": {"src": "py", "token": None}, "name": _name(client), "notes": notes, "devoirs": devoirs, "warn": last})
+                notes, devoirs = collect(c2)
+                return self.send(200, {"ok": True, "refresh": creds_of(c2), "name": _name(c2), "ent": name, "notes": notes, "devoirs": devoirs})
             except Exception as e:
                 last = type(e).__name__ + ": " + str(e)[:140]
                 if "wrong login" in str(e).lower():
