@@ -228,6 +228,13 @@ a.b3d{display:block;text-align:center;text-decoration:none}
 .msgc{border:0;font:inherit;cursor:pointer}.msgc b{background:#EF4444;color:#fff;border-radius:9px;padding:0 6px;font-size:12px}
 .msg{border-bottom:1px solid var(--bd);padding:10px 0}.msg:last-child{border-bottom:0}.msg summary{cursor:pointer;list-style:none}.msg summary b{display:block}.msg summary small{color:var(--mu)}.msg.new summary b::before{content:'● ';color:#EF4444}.msg p{margin:8px 0 0;font-size:15px;white-space:pre-line}
 .pper{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}
+.novag{position:fixed;left:10px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none;opacity:0;transform:translateY(16px) scale(.9);transition:opacity .25s,transform .25s}
+.novag.show{opacity:1;transform:none}.novag.hide{opacity:0;transform:translateY(10px)}
+.novab{max-width:240px;background:#fff;color:#1C1534;border-radius:16px 16px 16px 4px;padding:9px 12px;font:600 14.5px/1.35 var(--fd);box-shadow:0 8px 24px -8px rgba(20,10,60,.45);margin:0 0 4px 30px;border:2px solid #E9D5FF}
+.shoph{display:flex;gap:14px;align-items:center}.shoph .gbig{margin:0}
+.shopg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.shopi{background:#fff;border-radius:16px;padding:8px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:13px}.shopi.worn{outline:3px solid #A78BFA}.shopi .b3d{margin:0;padding:6px 8px;font-size:14px;width:100%}.shopi .chip{font-size:13px}
+.shopbtn{display:flex;align-items:center;gap:12px;width:100%}
+.fxf{animation:fxf 2.4s ease-in-out infinite}@keyframes fxf{50%{transform:translateY(-4px);opacity:.75}}
 </style></head><body class="t-home"><main id="app"></main>
 <script>
 /* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
@@ -712,7 +719,7 @@ function run(cfg){
   cardUpd(q.id||hash(q.q),good);chStat(q,good);if(cfg.mode!=='surprise')fauteUpd(q,good);
   st.det.push({q:q.q,a:q.a||(q.o&&q.o[q.i])||'',ok:good,s:q.s,ch:q.ch,t:q.t});
   if(test&&q.t!=='redac'){snd('sel');$('chk').disabled=true;setTimeout(()=>{st.i++;show()},420);return}
-  snd(good?'ok':'ko',st.combo);react(good);
+  snd(good?'ok':'ko',st.combo);try{novaReact(good,st)}catch(e){};react(good);
   const sh=$('sh');sh.className='sheet show '+(good?'ok':'ko');
   sh.innerHTML=`<div class="fin"><div class="shr"><span class="shi">${good?'✓':'✕'}</span><div><b class="sht">${fixed?'Erreur corrigée ! 💪':good?PRAISE[Math.floor(Math.random()*PRAISE.length)]:ENC[Math.floor(Math.random()*ENC.length)]}</b>${fixed?'<p>Tu avais raté celle-ci. Maintenant, tu la sais.</p>':''}${good?(g?`<p>+${g} ✦ de savoir</p>`:''):(q.a?`<p><b>La bonne réponse :</b> ${esc(q.a)}</p>`:'')}${expl&&!good?`<p class="small">${esc(expl)}</p>`:''}${!good&&st.kos>=2?'<p class="small">Deux de suite, c’est normal : appuie sur « Je ne comprends pas », je t’explique autrement.</p>':''}</div></div>${canOverride?'<button class="linkb" id="ovr">J’avais la même idée, compte-la juste</button>':''}${!good&&q.t!=='redac'?'<button class="b3d white sm" id="why">🤔 Je ne comprends pas</button>':''}<button class="b3d ${good?'green':'red'}" id="nx">Continuer</button></div>`;
   if($('why'))$('why').onclick=()=>explain(q,next);
@@ -1619,6 +1626,56 @@ function devoirCorView(id){const d=(S.devoirs||[]).find(x=>x.id===id),c=S.devCor
  ${(c.points||[]).map(p=>`<div class="cpt ${p.ok?'ok':'ko'}"><b>${p.ok?'✓':'✗'} ${esc(p.titre||'')}</b><p>${esc(p.explication||'')}</p></div>`).join('')}
  ${c.conseil?`<div class="ffess" style="margin-top:12px"><b>💡 Mon conseil</b><p>${esc(c.conseil)}</p></div>`:''}<p class="small mu" style="margin-top:12px">Correction faite par l’IA : ton professeur reste la référence.</p></div><button class="b3d gold" id="bk2">Retour aux devoirs</button>`);
  $('bk').onclick=$('bk2').onclick=()=>devoirsTab()}
+/* ===== Nova : guide des séances + boutique (les ✦ servent à l'habiller) ===== */
+/* --- Nova parle pendant les séances --- */
+let NOVAT=null;
+function novaSay(txt,mood){if(!document.body.classList.contains('inrun')&&!document.querySelector('.stepw'))return;let n=$('novag');if(!n){n=document.createElement('div');n.id='novag';n.className='novag';document.body.appendChild(n)}
+ n.innerHTML=`<div class="novab">${esc(txt)}</div>${perso(58,{mood:mood||'happy'})}`;n.classList.remove('hide');n.classList.add('show');clearTimeout(NOVAT);NOVAT=setTimeout(()=>{n.classList.remove('show');n.classList.add('hide')},3800)}
+const pickOne=a=>a[Math.floor(Math.random()*a.length)];
+function novaReact(good,st){const c=st.combo||0;
+ if(good){if(c>=3)return novaSay(pickOne([`Série de ${c} ! Tu es en feu 🔥`,`${c} d’affilée, continue comme ça !`,`Personne ne t’arrête ! ${c} 🔥`]),'cheer');if(st.kos===0&&Math.random()<.5)return novaSay(pickOne(['Bien joué !','Exact 👌','Tu l’as !','Parfait !','Yes !']),'cheer');return}
+ if((st.kos||0)>=2)return novaSay('Tu bloques ? Touche « Je ne comprends pas » : je t’explique autrement.','wow');
+ novaSay(pickOne(['Pas grave, lis bien la correction 👇','Presque ! Regarde la bonne réponse.','On la retient : je te la reposerai bientôt.']),'sad')}
+const NOVA_STEP=['On relit la fiche ensemble. Prends ton temps, ça compte !','Petit rappel sans la fiche : montre-moi ce que tu as retenu.','À toi d’écrire ! Fais-le sur une feuille, puis envoie-moi la photo.','Je regarde ta copie… voici ce que j’en pense.','On corrige ensemble : réécris les passages marqués.','Bravo, séance terminée ! Regarde ce que tu as gagné.'];
+let NOVA_LAST='';
+new MutationObserver(()=>{const l=document.querySelector('.steplab');if(!l)return;const t=l.textContent;if(t===NOVA_LAST)return;NOVA_LAST=t;const m=t.match(/Étape (\d)\/6/);if(m)setTimeout(()=>novaSay(NOVA_STEP[+m[1]-1]||'',+m[1]===6?'cheer':'happy'),450)}).observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
+{const _run2=run;run=function(cfg){const r=_run2.apply(this,arguments);try{if(cfg&&!cfg.embed){const n=(cfg.qs||[]).length;setTimeout(()=>novaSay(cfg.mode==='test'?`Test de ${n} questions. Concentre-toi, je compte sur toi !`:cfg.mode==='erreurs'?'On transforme tes erreurs en réussites. C’est parti !':`${n} questions, on y va ! 💪`),700)}}catch(e){}return r}}
+
+/* --- Boutique : on dépense ses ✦ pour habiller Nova (le savoir gagné, lui, ne baisse jamais) --- */
+const SHOP=[
+ {id:'lunettes',t:'acc',n:'Lunettes',p:60},{id:'noeud',t:'acc',n:'Nœud papillon',p:80},{id:'casquette',t:'acc',n:'Casquette',p:120},{id:'casque',t:'acc',n:'Casque audio',p:150},
+ {id:'toque',t:'acc',n:'Toque de diplômé',p:250},{id:'aureole',t:'acc',n:'Auréole',p:300},{id:'couronne',t:'acc',n:'Couronne',p:450},
+ {id:'c4',t:'col',n:'Améthyste',p:100,c:4},{id:'c5',t:'col',n:'Braise',p:200,c:5},{id:'c6',t:'col',n:'Or',p:350,c:6},{id:'c7',t:'col',n:'Cosmos',p:600,c:7},
+ {id:'coeurs',t:'fx',n:'Petits cœurs',p:120},{id:'notes',t:'fx',n:'Notes de musique',p:150},{id:'eclairs',t:'fx',n:'Éclairs',p:220}];
+const wallet=()=>Math.max(0,(S.xp||0)-(S.spent||0)+(S.bonus||0));
+const owns=id=>(S.owned||[]).includes(id);
+function accSvg(acc,st,fx){const G=[[60,64,.8,17],[60,72,1,22],[60,64,1,22],[68,54,1,28],[60,60,1.05,32],[60,60,1.1,33]][Math.min(5,st)];const [cx,cy,k,r]=G,top=cy-r,ey=cy-3*k;let x='';
+ if(acc==='lunettes')x=`<g fill="none" stroke="#1E1446" stroke-width="2.4"><circle cx="${cx-8.5*k}" cy="${ey}" r="${6.5*k}" fill="rgba(255,255,255,.25)"/><circle cx="${cx+8.5*k}" cy="${ey}" r="${6.5*k}" fill="rgba(255,255,255,.25)"/><path d="M${cx-2*k} ${ey}h${4*k}"/></g>`;
+ if(acc==='noeud')x=`<g transform="translate(${cx} ${cy+r*.78})"><path d="M0 0L-11 -7V7ZM0 0L11 -7V7Z" fill="#EF4444" stroke="#991B1B" stroke-width="1.2"/><circle r="3" fill="#B91C1C"/></g>`;
+ if(acc==='casquette')x=`<g transform="translate(${cx} ${top+4})"><path d="M-18 2a18 14 0 0 1 36 0Z" fill="#2563EB"/><path d="M4 2h24a4 3 0 0 1 0 5H4Z" fill="#1D4ED8"/><circle cy="-11" r="2.5" fill="#1D4ED8"/></g>`;
+ if(acc==='casque')x=`<g fill="none" stroke="#111827" stroke-width="4"><path d="M${cx-r} ${cy-2}a${r} ${r} 0 0 1 ${2*r} 0"/></g><rect x="${cx-r-5}" y="${cy-8}" width="9" height="16" rx="4" fill="#EC4899"/><rect x="${cx+r-4}" y="${cy-8}" width="9" height="16" rx="4" fill="#EC4899"/>`;
+ if(acc==='toque')x=`<g transform="translate(${cx} ${top+3})"><path d="M-22 -6L0 -15L22 -6L0 3Z" fill="#111827"/><path d="M-12 -2v6a12 4 0 0 0 24 0v-6" fill="#1F2937"/><path d="M18 -6v12" stroke="#FACC15" stroke-width="2"/><circle cx="18" cy="7" r="2.5" fill="#FACC15"/></g>`;
+ if(acc==='aureole')x=`<ellipse cx="${cx}" cy="${top-6}" rx="16" ry="4.5" fill="none" stroke="#FDE047" stroke-width="3.5"/>`;
+ if(acc==='couronne')x=`<g transform="translate(${cx} ${top+2})"><path d="M-15 2L-17 -14L-7 -5L0 -17L7 -5L17 -14L15 2Z" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5" stroke-linejoin="round"/><circle cy="-2" r="2.4" fill="#EF4444"/></g>`;
+ if(fx==='coeurs')x+=`<g class="fxf" fill="#F472B6"><path d="M14 40c-4-4 2-9 5-4 3-5 9 0 5 4l-5 5z"/><path d="M98 92c-3-3 1.5-7 4-3 2.5-4 7 0 4 3l-4 4z"/></g>`;
+ if(fx==='notes')x+=`<g class="fxf" fill="#60A5FA"><path d="M16 36v-14l9-2v13a3.5 3.5 0 1 1-2-3v-7l-5 1v12a3.5 3.5 0 1 1-2-3z"/><path d="M100 96v-10l7-1.5v9a3 3 0 1 1-1.6-2.5v-5l-3.8.8v9a3 3 0 1 1-1.6-2.5z"/></g>`;
+ if(fx==='eclairs')x+=`<g class="fxf" fill="#FACC15"><path d="M18 26l-7 13h6l-4 11 10-15h-6l5-9z"/><path d="M104 82l-6 10h5l-3 9 8-12h-5l4-7z"/></g>`;
+ return x}
+{const _perso=perso;perso=function(size,o={}){const svg=_perso(size,o);try{const acc=o.acc!==undefined?o.acc:(S&&S.rv&&S.rv.acc),fx=o.fx!==undefined?o.fx:(S&&S.rv&&S.rv.fx);if(!acc&&!fx)return svg;const st=Math.min(5,o.st??stage(S?S.xp:0));return svg.replace(/<\/svg>$/,accSvg(acc,st,fx)+'</svg>')}catch(e){return svg}}}
+let SHOPT='acc';
+function shopView(back){back=back||(()=>profilo('lum'));const it=SHOP.filter(x=>x.t===SHOPT),w=wallet();
+ view('prof',`<button class="back" id="bk">← ${esc(S.rv.n)}</button><h1 class="wh">Boutique de ${esc(S.rv.n)}</h1><p class="wh2">Dépense tes ✦ pour habiller ${esc(S.rv.n)}. Ton savoir gagné ne baisse pas : seuls tes ✦ à dépenser diminuent.</p>
+ <div class="card shoph"><div>${perso(96)}</div><div><p class="lab2">À dépenser</p><p class="gbig">✦ ${w}</p><p class="small mu">Gagne des ✦ en révisant : bonnes réponses, erreurs corrigées, devoirs faits.</p></div></div>
+ <div class="seg">${[['acc','Accessoires'],['col','Couleurs'],['fx','Effets']].map(([k,l])=>`<button data-st="${k}" class="${SHOPT===k?'on':''}">${l}</button>`).join('')}</div>
+ <div class="shopg">${it.map(x=>{const own=x.t==='col'?(owns(x.id)||S.xp>=PAL[x.c][3]&&PAL[x.c][3]===0):owns(x.id),worn=x.t==='acc'?S.rv.acc===x.id:x.t==='fx'?S.rv.fx===x.id:S.rv.c===x.c;const pv=x.t==='acc'?perso(74,{acc:x.id,fx:null}):x.t==='fx'?perso(74,{fx:x.id,acc:null}):perso(74,{c:x.c,acc:null,fx:null});
+  return `<div class="shopi ${worn?'worn':''}">${pv}<b>${esc(x.n)}</b>${worn?'<button class="chip on" data-off="'+x.id+'">Porté ✓</button>':own?`<button class="chip" data-wear="${x.id}">Mettre</button>`:`<button class="b3d gold sm" data-buy="${x.id}" ${w<x.p?'disabled':''}>✦ ${x.p}</button>`}</div>`}).join('')}</div>`);
+ $('bk').onclick=back;A.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{SHOPT=b.dataset.st;snd('sel');shopView(back)});
+ const wear=x=>{if(x.t==='acc')S.rv.acc=x.id;else if(x.t==='fx')S.rv.fx=x.id;else S.rv.c=x.c;save()};
+ A.querySelectorAll('[data-buy]').forEach(b=>b.onclick=async()=>{const x=SHOP.find(y=>y.id===b.dataset.buy);if(wallet()<x.p)return;if(!(await ask(`Acheter « ${x.n} » pour ✦ ${x.p} ?`,'Acheter')))return;S.spent=(S.spent||0)+x.p;S.owned=(S.owned||[]).concat(x.id);wear(x);snd('win');confetti(40);shopView(back)});
+ A.querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>{wear(SHOP.find(y=>y.id===b.dataset.wear));snd('sel');shopView(back)});
+ A.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{const x=SHOP.find(y=>y.id===b.dataset.off);if(x.t==='acc')S.rv.acc=null;else if(x.t==='fx')S.rv.fx=null;save();snd('tap');shopView(back)})}
+/* le bouton « Boutique » dans l'onglet de Nova, à la place du choix de couleur selon les XP */
+{const _pf2=profilo;profilo=function(sec){const r=_pf2.apply(this,arguments);try{if(sec==='lum'&&!$('shopb')){const cards=[...A.querySelectorAll('.card')];const colCard=cards.find(c=>c.querySelector('.pal'));const d=document.createElement('button');d.id='shopb';d.className='card tap shopbtn';d.innerHTML=`<span style="font-size:30px">🛍️</span><span style="flex:1;text-align:left"><b>Boutique de ${esc(S.rv.n)}</b><br><small class="mu">Tu as ✦ ${wallet()} à dépenser : accessoires, couleurs, effets</small></span><span class="go">›</span>`;const hero=A.querySelector('.hero');(hero||A.firstChild).after(d);d.onclick=()=>{snd('tap');shopView()};if(colCard){colCard.querySelectorAll('.pal').forEach(b=>{const i=+b.dataset.c;if(PAL[i][3]>0&&!owns('c'+i)){b.disabled=true;b.innerHTML=b.innerHTML.replace(/🔒 \d+/,'🛍️')}else{b.disabled=false;b.innerHTML=b.innerHTML.replace(/🔒 \d+/,PAL[i][0])}})}}}catch(e){}return r}}
 /* ===== Contrôles : ton cours devient un programme de révision ===== */
 let ED={txt:'',s:null,type:'Questions de cours',n:0};
 function envoyo(){const cs=(S.cours||[]).slice().reverse();cs.forEach(fixCours);ED.s=ED.s&&S.mats.includes(ED.s)?ED.s:S.mats[0];
