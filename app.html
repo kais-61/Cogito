@@ -252,6 +252,15 @@ body.th-sunset:not(.inrun){--bg:#26081A;--a1:#F97316;--a2:#E11D48;--a3:#FACC15}
 .dsel{display:flex;gap:6px;overflow-x:auto;margin:12px 0 8px;padding-bottom:2px}.dsel .chip{white-space:nowrap}
 .edl{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd)}.edl:last-child{border-bottom:0}.edh{width:48px;font-weight:800;display:flex;flex-direction:column;font-size:15px}.edh small{font-weight:600;color:var(--mu);font-size:12px}.edb{flex:1;border-left:4px solid var(--c);padding-left:10px;display:flex;flex-direction:column}.edb small{color:var(--mu)}.edl.ann .edb b{text-decoration:line-through;opacity:.6}
 .accc{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--mu);margin:4px 0 12px}.accc input{width:20px;height:20px;margin:2px 0 0;flex:0 0 20px}
+.tchat{max-height:52vh;overflow-y:auto;padding:12px}.tm{display:flex;gap:8px;align-items:flex-end;margin:0 0 10px}.tm p{margin:0;padding:10px 12px;border-radius:16px;font-size:15px;line-height:1.4;max-width:84%}.tm.nova p{background:#F3EEFF;border-bottom-left-radius:4px}.tm.eleve{justify-content:flex-end}.tm.eleve p{background:#7C3AED;color:#fff;border-bottom-right-radius:4px}.tm svg{flex:0 0 38px}
+.ttyp i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#A78BFA;margin:0 2px;animation:tdot 1s infinite}.ttyp i:nth-child(2){animation-delay:.15s}.ttyp i:nth-child(3){animation-delay:.3s}@keyframes tdot{50%{transform:translateY(-4px);opacity:.5}}
+.tchips{display:flex;gap:6px;overflow-x:auto;margin:10px 0 8px;padding-bottom:2px}.tchips .chip{white-space:nowrap;background:rgba(255,255,255,.92)}
+.tbar{display:flex;gap:6px;align-items:flex-end;background:#fff;border-radius:18px;padding:8px}.tbar textarea{flex:1;border:0;resize:none;font:500 16px var(--fd);padding:8px;margin:0;background:transparent;min-height:38px}.tph{border:0;background:#F3EEFF;border-radius:12px;width:42px;height:42px;font-size:20px}
+
+.tm p b{font-weight:800}.tm img.tpic{max-width:62%;border-radius:14px;display:block}.tm.eleve .tpw{display:flex;flex-direction:column;align-items:flex-end;gap:4px;max-width:84%}
+.tsub{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.card.thelp{display:flex;gap:12px;align-items:center;width:100%;text-align:left}.thelp .ti{font-size:30px}
+.tenon{font-size:13px;color:var(--mu);background:#FAF7FF;border-radius:12px;padding:8px 10px;margin:0 0 8px}.tsend{border:0;background:#7C3AED;color:#fff;border-radius:12px;width:42px;height:42px;font-size:18px;font-weight:800}
+.dvi .row .b3d.sm{flex:1}
 </style></head><body class="t-home"><main id="app"></main>
 <script>
 /* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
@@ -1670,6 +1679,66 @@ function subjName(x){try{const m=mapSubj(x);if(m)return m}catch(e){}return typeo
 
 /* les devoirs déjà importés avec un code de matière (ESP2, AGL1…) sont rangés dans la bonne matière */
 (function(){try{if(!S||!S.devoirs)return;let ch=0;S.devoirs.forEach(d=>{const m=mapSubj(d.s);if(m&&m!==d.s){d.s=m;ch++}});if(ch)save()}catch(e){}})();
+
+/* ===== Nova prof particulier : aide à FAIRE ses devoirs ===== */
+const TUTOR_RULES=`Tu es Nova, un professeur particulier bienveillant qui aide un élève à FAIRE ses devoirs, pas à les faire à sa place.
+Règles :
+- Méthode socratique : guide pas à pas, une seule étape ou une seule question à la fois. Ne donne jamais toute la réponse d'un exercice noté d'un coup.
+- Si l'élève bloque après deux essais, montre la méthode sur un exemple proche (autres nombres, autre texte), puis laisse-le appliquer.
+- « Vérifie ma réponse » : dis ce qui est juste, signale où est l'erreur et donne un indice pour la corriger, sans écrire la correction complète.
+- « Un exercice pour m'entraîner » : invente un exercice court du même type, adapté à son niveau, et attends sa réponse.
+- Adapte le vocabulaire à son niveau. Tutoie, encourage, reste concret.
+- Réponds en français, en 90 mots maximum, en texte simple : pas de titres, pas de LaTeX (écris les maths comme x² + 3x = 0). Tu peux mettre un mot important entre **astérisques**.
+- Si la question n'a rien à voir avec les devoirs, ramène gentiment l'élève à son travail.`;
+function tutorDev(id){if(id==='libre'){const L=S.tutor&&S.tutor.libre;return {id:'libre',s:(L&&L.s)||'',t:'Exercice libre',free:1}}return (S.devoirs||[]).find(x=>String(x.id)===String(id))}
+function tutorPrompt(d,T,extra){const s=d.s||'matière non précisée';let ctx=`Élève de ${NIV[S.niv]||S.niv||'lycée'}${S.nom?', prénom '+S.nom:''}. Matière : ${s}.`;
+ try{const a=d.s&&avgOf(d.s);if(a!=null)ctx+=` Sa moyenne dans cette matière : ${Math.round(a*10)/10}/20${a<10?' (il a besoin d’explications très progressives)':a>=15?' (il est à l’aise, tu peux aller plus vite)':''}.`}catch(e){}
+ if(!d.free)ctx+=`\nConsigne donnée par le professeur (Pronote) : « ${String(d.t).slice(0,600)} ».`;
+ if(T.enonce)ctx+=`\nÉnoncé de l'exercice (lu sur sa photo) : « ${T.enonce.slice(0,2500)} ».`;
+ const h=T.msgs.slice(-14).map(m=>(m.r==='e'?'Élève : ':'Nova : ')+(m.img?'[photo envoyée] ':'')+(m.t||'')).join('\n');
+ return `${TUTOR_RULES}\n\n${ctx}\n\nConversation jusqu'ici :\n${h}\n${extra||''}\nÉcris maintenant uniquement la prochaine réponse de Nova.`}
+const tmd=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+let TBUSY=false;
+async function tutorAsk(d,T,img){TBUSY=true;tutorDraw(d);let r=null;
+ try{if(img&&!T.enonce){r=await aiImgJson(`${TUTOR_RULES}\n\nL'élève (${NIV[S.niv]||S.niv}, ${d.s||'matière à deviner'}) t'envoie la photo de l'énoncé de son exercice${d.free?'':` (consigne Pronote : « ${String(d.t).slice(0,300)} »)`}.\nRecopie fidèlement l'énoncé, puis écris ton premier message : reformule simplement ce qu'on demande et pose-lui une première question pour démarrer.\nRéponds UNIQUEMENT en JSON : {"matiere":"matière devinée","enonce":"énoncé recopié","message":"ton premier message à l'élève"}`,[img]);
+   if(r&&r.enonce){T.enonce=String(r.enonce);if(d.free&&!T.s&&r.matiere)T.s=String(r.matiere).slice(0,30);r=r.message}else r=null}
+  else if(img){const bl=[await shrink(img)];r=await aiImg(tutorPrompt(d,T,'(La dernière photo de l’élève est jointe : lis ce qu’il a écrit.)'),bl,120000)}
+  else{const sm=await sampler();if(sm){const o=await wait(sm(tutorPrompt(d,T)),70000);r=((o&&o.text)||'').trim()}}}catch(e){r=null}
+ TBUSY=false;if(r){T.msgs.push({r:'n',t:String(r).slice(0,1500)});snd('ok',1)}else T.msgs.push({r:'n',t:window.AI_LASTERR?'Petit souci de mon côté ('+window.AI_LASTERR+'). Réessaie dans un instant.':'Je n’ai pas réussi à répondre. Réessaie dans un instant.',err:1});
+ T.msgs=T.msgs.slice(-40);{let k=0;for(let i=T.msgs.length-1;i>=0;i--)if(T.msgs[i].img&&++k>2)delete T.msgs[i].img}T.at=Date.now();try{const ids=new Set((S.devoirs||[]).map(x=>String(x.id)));Object.keys(S.tutor).forEach(k=>{const u=S.tutor[k];if(k!=='libre'&&!ids.has(k)||Date.now()-(u.at||0)>30*864e5&&k!==String(d.id))delete S.tutor[k]})}catch(e){}save();if(TUT===d.id)tutorDraw(d)}
+let TUT=null;
+const TCHIPS=[['q','🤔 Je ne comprends pas la consigne'],['i','💡 Donne-moi un indice'],['v','✅ Vérifie ma réponse'],['m','📐 Explique-moi la méthode'],['x','🏋️ Un exercice pour m’entraîner']];
+async function tutorView(id){const d=tutorDev(id);if(!d)return devoirsTab();TUT=d.id;S.tutor=S.tutor||{};
+ if(!S.tutor[d.id])S.tutor[d.id]={msgs:[{r:'n',t:d.free?'Salut ! 👋 On fait un exercice ensemble ? Envoie-moi une **photo de l’énoncé** avec 📷, ou écris-le moi. Je ne te donne pas la réponse : je t’aide à la trouver.':`Salut ! 👋 On s’attaque à ce devoir de **${d.s}** ensemble. Envoie-moi une **photo de l’énoncé** avec 📷, ou dis-moi où tu bloques. Je ne fais pas le devoir à ta place : je t’aide à le comprendre et à le réussir.`}]};
+ const T=S.tutor[d.id];if(d.free)d.s=T.s||'';
+ if(!(await aiCan())){view('env',`<button class="back" id="bk">← Devoirs</button><h1 class="wh">Nova, prof particulier</h1><div class="card">${coach('L’aide aux devoirs se réveille dès que l’IA est activée sur Cogito. En attendant, tu peux toujours faire valider ton devoir en photo.')}</div>`);$('bk').onclick=()=>{TUT=null;devoirsTab()};return}
+ tutorDraw(d)}
+function tutorDraw(d){const T=S.tutor[d.id];const ta=$('tin'),keep=ta?ta.value:'';
+ view('env',`<button class="back" id="bk">← Devoirs</button><p class="wh2" style="margin:0">${d.free?'Exercice libre':esc(d.s)+' · '+esc(countdown(d.d))}</p><h1 class="wh" style="font-size:24px">🧑‍🏫 On le fait ensemble</h1>
+ ${d.free?`<div class="tsub">${S.mats.map(m=>`<button class="chip ${T.s===m?'on':''}" data-ts="${esc(m)}">${esc(m)}</button>`).join('')}</div>`:`<p class="wh2 small" style="margin:-4px 0 10px">« ${esc(String(d.t).slice(0,140))}${String(d.t).length>140?'…':''} »</p>`}
+ <div class="card" style="padding:0">${T.enonce?`<details class="tenon" style="margin:12px 12px 0"><summary>📄 Énoncé lu sur ta photo</summary>${tmd(T.enonce)}</details>`:''}<div class="tchat" id="tchat">${T.msgs.map(m=>m.r==='e'?`<div class="tm eleve"><div class="tpw">${m.img?`<img class="tpic" src="${m.img}" alt="Photo envoyée">`:''}${m.t?`<p>${tmd(m.t)}</p>`:''}</div></div>`:`<div class="tm nova">${perso(38)}<p>${tmd(m.t)}</p></div>`).join('')}${TBUSY?`<div class="tm nova">${perso(38)}<p class="ttyp" aria-label="Nova écrit"><i></i><i></i><i></i></p></div>`:''}</div></div>
+ <div class="tchips">${TCHIPS.map(([k,l])=>`<button class="chip" data-tc="${k}" ${TBUSY?'disabled':''}>${l}</button>`).join('')}</div>
+ <div class="tbar"><button class="tph" id="tph" aria-label="Envoyer une photo" ${TBUSY?'disabled':''}>📷</button><textarea id="tin" rows="1" placeholder="Ta réponse ou ta question…" aria-label="Message pour Nova"></textarea><button class="tsend" id="tsend" aria-label="Envoyer" ${TBUSY?'disabled':''}>➤</button></div>
+ ${d.free?'':`<button class="b3d gold" id="tdone" style="margin-top:14px">✅ J’ai fini : faire corriger mon devoir</button>`}
+ <p class="small wh2" style="margin:10px 0 0;text-align:center">Nova t’aide à comprendre : c’est toi qui fais le devoir. Ton professeur reste la référence.</p>`);
+ const ch=$('tchat');ch.scrollTop=ch.scrollHeight;const inp=$('tin');inp.value=keep;
+ inp.oninput=()=>{inp.style.height='auto';inp.style.height=Math.min(120,inp.scrollHeight)+'px'};
+ $('bk').onclick=()=>{TUT=null;snd('tap');devoirsTab()};
+ const send=t=>{t=String(t||'').trim();if(!t||TBUSY)return;T.msgs.push({r:'e',t:t.slice(0,1200)});inp.value='';snd('tap');tutorAsk(d,T)};
+ $('tsend').onclick=()=>send(inp.value);inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send(inp.value)}};
+ A.querySelectorAll('[data-tc]').forEach(b=>b.onclick=()=>{const k=b.dataset.tc,l=TCHIPS.find(x=>x[0]===k)[1].replace(/^\S+\s/,'');
+  if(k==='v'&&!inp.value.trim()){inp.placeholder='Écris ta réponse ici, puis touche ➤ (ou envoie une photo 📷)';inp.focus();T.vmode=1;return}
+  send(k==='v'?'Vérifie ma réponse : '+inp.value.trim():l)});
+ A.querySelectorAll('[data-ts]').forEach(b=>b.onclick=()=>{T.s=b.dataset.ts;d.s=T.s;save();snd('sel');tutorDraw(d)});
+ $('tph').onclick=async()=>{if(TBUSY)return;const fs=(await pickFiles(false,'image/*')).filter(f=>f.type.startsWith('image/'));if(!fs.length)return;
+  let th='';try{const bl=await shrink(fs[0]);th=await new Promise(r=>{const c=document.createElement('canvas'),im=new Image();im.onload=()=>{const k=Math.min(1,360/im.width);c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.6));URL.revokeObjectURL(im.src)};im.onerror=()=>r('');im.src=URL.createObjectURL(bl)})}catch(e){}
+  const t=inp.value.trim();inp.value='';T.msgs.push({r:'e',t,img:th||undefined});tutorAsk(d,T,fs[0])};
+ if($('tdone'))$('tdone').onclick=()=>{TUT=null;devoirCorrect(d.id)}}
+/* bouton « M'aider à le faire » sur chaque devoir + accès libre */
+{const _dt=devoirsTab;devoirsTab=function(){const r=_dt.apply(this,arguments);try{
+ A.querySelectorAll('[data-dcor]').forEach(b=>{const id=b.dataset.dcor;const h=document.createElement('button');h.className='b3d violet sm';h.dataset.dhelp=id;h.textContent=(S.tutor&&S.tutor[id]&&S.tutor[id].msgs.length>1)?'🧑‍🏫 Reprendre avec Nova':'🧑‍🏫 M’aider à le faire';b.parentNode.insertBefore(h,b);h.onclick=()=>{snd('tap');tutorView(id)}});
+ const sg=A.querySelector('.seg');if(sg&&!$('tfree')){sg.insertAdjacentHTML('afterend',`<button class="card tap thelp" id="tfree"><span class="ti">🧑‍🏫</span><span><b>Nova, ton prof particulier</b><br><small class="mu">Un exercice qui bloque ? Envoie l’énoncé, on le fait ensemble.</small></span></button>`);$('tfree').onclick=()=>{snd('tap');tutorView('libre')}}
+}catch(e){}return r}}
 /* ===== Nova : guide des séances + boutique (les ✦ servent à l'habiller) ===== */
 /* --- Nova parle pendant les séances --- */
 let NOVAT=null;
