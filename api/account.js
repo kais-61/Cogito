@@ -2,8 +2,8 @@
 // pour sauvegarder sa progression et la retrouver sur un autre téléphone.
 // Mots de passe : jamais stockés en clair (scrypt + sel). Données : un bloc compressé par compte.
 const crypto = require("crypto");
-const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || (Object.entries(process.env).find(([k]) => /(KV_REST_API_URL|REDIS_REST_URL)$/.test(k)) || [])[1];
+const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || (Object.entries(process.env).find(([k]) => /(KV_REST_API_TOKEN|REDIS_REST_TOKEN)$/.test(k) && !/READ_ONLY/.test(k)) || [])[1];
 const MAX_DATA = 900000; // ~900 Ko compressés par compte
 const hits = new Map();
 

@@ -2,8 +2,8 @@
 // On ne garde que le prénom choisi par l'élève, son niveau, son apparence et ses ✦ de la semaine.
 // Rien d'autre : ni notes, ni établissement, ni identifiant du téléphone (il est haché).
 const crypto = require("crypto");
-const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || (Object.entries(process.env).find(([k]) => /(KV_REST_API_URL|REDIS_REST_URL)$/.test(k)) || [])[1];
+const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || (Object.entries(process.env).find(([k]) => /(KV_REST_API_TOKEN|REDIS_REST_TOKEN)$/.test(k) && !/READ_ONLY/.test(k)) || [])[1];
 const hits = new Map();
 let PUSH = null; try { PUSH = require("./push.js"); } catch (e) { PUSH = null; }
 const H = (s) => crypto.createHash("sha256").update("cogito:" + String(s)).digest("hex").slice(0, 16);

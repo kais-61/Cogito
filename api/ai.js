@@ -83,8 +83,8 @@ exports.handler = async (event) => {
 // ----- Adaptateur Vercel -----
 const __handler = exports.handler;
 // ----- Garde-fous de dépense : quota par élève et par jour, plafond global par jour -----
-const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || (Object.entries(process.env).find(([k]) => /(KV_REST_API_URL|REDIS_REST_URL)$/.test(k)) || [])[1];
+const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || (Object.entries(process.env).find(([k]) => /(KV_REST_API_TOKEN|REDIS_REST_TOKEN)$/.test(k) && !/READ_ONLY/.test(k)) || [])[1];
 const PER_DAY = Number(process.env.AI_PER_DAY || 40);      // demandes IA par élève et par jour
 const ALL_DAY = Number(process.env.AI_ALL_DAY || 1500);    // demandes IA par jour pour tout le site
 const memQ = new Map();
