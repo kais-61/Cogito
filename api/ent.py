@@ -99,6 +99,20 @@ def ent_generic(username, password, pronote_url=None, **_):
         if re.search(r"invalid|incorrect|erron|non reconnu|ne correspond", low):
             fail("wrong login information · " + msg)
         fail("ENT : formulaire réaffiché sans message clair" + (" (" + msg + ")" if msg else "") + " · titre : " + ((soup2.title.string or "").strip()[:60] if soup2.title else "?"))
+    # Pages qui se valident toutes seules en JavaScript (retour vers Pronote en « form_post ») : on les valide nous-mêmes
+    from bs4 import BeautifulSoup
+    for _j in range(4):
+        sp = BeautifulSoup(r2.text, "html.parser")
+        f3 = sp.find("form")
+        if f3 is None or f3.find("input", {"type": "password"}) is not None:
+            break
+        hid = {i.get("name"): i.get("value") or "" for i in f3.find_all("input") if i.get("name") and (i.get("type") or "").lower() == "hidden"}
+        auto = bool(re.search(r"\.submit\(\)|onload", r2.text[:20000], re.I)) or len(r2.text) < 4000
+        if not hid or not auto:
+            break
+        act = urljoin(r2.url, f3.get("action") or r2.url)
+        meth = (f3.get("method") or "post").lower()
+        r2 = tr(s.post(act, data=hid, headers=UA, timeout=25) if meth == "post" else s.get(act, params=hid, headers=UA, timeout=25))
     # Page intermédiaire de l'ENT (conditions à accepter, mot de passe à changer…)
     if urlparse(r2.url).hostname == urlparse(action).hostname and re.search(r"required-action|update-password|terms|conditions", r2.url + r2.text[:3000], re.I):
         raise ENTLoginError("ENT : MonLycée.net te demande une action (accepter des conditions ou changer ton mot de passe). Connecte-toi une fois sur monlycee.net, puis réessaie.")
