@@ -248,6 +248,11 @@ def extras(client):
                 continue
     except Exception:
         pass
+    # Cahier de textes depuis la rentrée : ce que le prof a fait en classe (sert à savoir où en est l'élève)
+    try:
+        out["cdt"] = cahier(client)
+    except Exception as e:
+        out["cdt_err"] = str(e)[:200]
     try:
         ds = client.discussions()
         ds = sorted(ds, key=lambda d: d.date or datetime.datetime.min, reverse=True)[:10]
@@ -275,6 +280,40 @@ def extras(client):
     except Exception:
         pass
     return out
+
+
+def cahier(client):
+    import datetime
+    today = datetime.date.today()
+    w = client.get_week(today)
+    r = client.post("PageCahierDeTexte", 89, {"domaine": {"_T": 8, "V": f"[1..{max(1, w)}]"}})
+    L = (((r or {}).get("dataSec") or {}).get("data") or {}).get("ListeCahierDeTextes", {}).get("V") or []
+    def v(x, *ks):
+        for k in ks:
+            if isinstance(x, dict):
+                x = x.get(k)
+            else:
+                return None
+        return x
+    def clean(h):
+        h = re.sub(r"<[^>]+>", " ", str(h or ""))
+        h = h.replace("&nbsp;", " ").replace("&amp;", "&").replace("&#39;", "'").replace("&quot;", '"')
+        return re.sub(r"\s+", " ", h).strip()
+    res = []
+    for les in L:
+        sub = v(les, "Matiere", "V", "L") or ""
+        d = v(les, "Date", "V") or v(les, "DateFin", "V") or ""
+        m = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})", str(d))
+        iso = f"{m.group(3)}-{int(m.group(2)):02d}-{int(m.group(1)):02d}" if m else ""
+        for c in (v(les, "listeContenus", "V") or []):
+            t = clean(c.get("L"))
+            x = clean(v(c, "descriptif", "V"))
+            cat = v(c, "categorie", "V", "L") or ""
+            if not t and not x:
+                continue
+            res.append({"s": sub[:60], "d": iso, "t": t[:140], "x": x[:220], "k": str(cat)[:30]})
+    res.sort(key=lambda a: a["d"])
+    return res[-400:]
 
 
 def _name(client):

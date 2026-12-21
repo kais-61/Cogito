@@ -4,7 +4,8 @@
 const crypto = require("crypto");
 const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || (Object.entries(process.env).find(([k]) => /(KV_REST_API_URL|REDIS_REST_URL)$/.test(k)) || [])[1];
 const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || (Object.entries(process.env).find(([k]) => /(KV_REST_API_TOKEN|REDIS_REST_TOKEN)$/.test(k) && !/READ_ONLY/.test(k)) || [])[1];
-const MAX_DATA = 900000; // ~900 Ko compressés par compte
+const MAX_DATA = 900000;
+let PUSH = null; try { PUSH = require("./push.js"); } catch (e) { PUSH = null; } // ~900 Ko compressés par compte
 const hits = new Map();
 
 async function redis(cmd) {
@@ -89,6 +90,35 @@ module.exports = async (req, res) => {
       const data = JSON.parse((await redis(["GET", "cogito:data:" + hid])) || "null");
       return send(res, 200, { ok: true, token: await newSession(hid), data: data ? data.d : null, rev: data ? data.rev : 0, t: data ? data.t : 0 });
     }
+    // --- Espace parent : le parent relie son téléphone avec un code donné par l’élève ---
+    if (mode === "psub") {
+      const ptok = String(b.ptoken || ""); if (!/^[A-Za-z0-9_-]{30,60}$/.test(ptok)) return send(res, 401, { error: "Lien parent invalide." });
+      const phid = await redis(["GET", "cogito:par:" + ptok]); if (!phid) return send(res, 401, { error: "Accès retiré.", unlinked: true });
+      if (!PUSH || typeof b.endpoint !== "string" || !/^https:\/\//.test(b.endpoint)) return send(res, 400, { error: "Abonnement invalide" });
+      const pid = PUSH.subId(b.endpoint);
+      if (b.off) await redis(["SREM", "cogito:parpush:" + phid, pid]); else await redis(["SADD", "cogito:parpush:" + phid, pid]);
+      await redis(["HSET", "cogito:parpid", ptok, pid]);
+      return send(res, 200, { ok: true });
+    }
+    if (mode === "plink" || mode === "pview") {
+      const pt = await redis(["INCR", "cogito:ptry:" + ip]); if (pt === 1) await redis(["EXPIRE", "cogito:ptry:" + ip, "900"]);
+      if (mode === "plink" && pt > 12) return send(res, 429, { error: "Trop d’essais. Réessaie dans 15 minutes." });
+      let phid = null, ptok = String(b.ptoken || "");
+      if (mode === "plink") {
+        const code = String(b.code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (code.length !== 8) return send(res, 400, { error: "Le code fait 8 caractères." });
+        phid = await redis(["GET", "cogito:pcode:" + code]);
+        if (!phid) return send(res, 404, { error: "Code inconnu ou expiré. Demande un nouveau code à ton enfant." });
+        await redis(["DEL", "cogito:pcode:" + code]);
+        ptok = rnd(32); await redis(["SET", "cogito:par:" + ptok, phid]); await redis(["SADD", "cogito:parents:" + phid, ptok]);
+      } else {
+        if (!/^[A-Za-z0-9_-]{30,60}$/.test(ptok)) return send(res, 401, { error: "Lien parent invalide.", unlinked: true });
+        phid = await redis(["GET", "cogito:par:" + ptok]);
+        if (!phid) return send(res, 401, { error: "Ton enfant a retiré l’accès parent.", unlinked: true });
+      }
+      const data = JSON.parse((await redis(["GET", "cogito:data:" + phid])) || "null");
+      return send(res, 200, { ok: true, ptoken: ptok, data: data ? data.d : null, t: data ? data.t : 0 });
+    }
     // --- Sauvegarder / charger / se déconnecter / supprimer ---
     const hid = await session(b.token);
     if (!hid) return send(res, 401, { error: "Ta session a expiré : reconnecte-toi.", expired: true });
@@ -104,10 +134,36 @@ module.exports = async (req, res) => {
       const data = JSON.parse((await redis(["GET", "cogito:data:" + hid])) || "null");
       return send(res, 200, { ok: true, data: data ? data.d : null, rev: data ? data.rev : 0, t: data ? data.t : 0 });
     }
+    if (mode === "pcode") {
+      const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let code = ""; const by = crypto.randomBytes(8); for (let i = 0; i < 8; i++) code += A[by[i] % A.length];
+      await redis(["SET", "cogito:pcode:" + code, hid, "EX", "1800"]);
+      const n = await redis(["SCARD", "cogito:parents:" + hid]);
+      return send(res, 200, { ok: true, code: code.slice(0, 4) + "-" + code.slice(4), parents: n || 0 });
+    }
+    if (mode === "pevent") {
+      const k = String(b.k || ""); if (!["open", "leave", "quit", "done"].includes(k)) return send(res, 400, { error: "Événement inconnu" });
+      const pids = (await redis(["SMEMBERS", "cogito:parpush:" + hid])) || [];
+      if (!pids.length || !PUSH) return send(res, 200, { ok: true, sent: 0 });
+      const gap = { open: 2400, leave: 600, quit: 300, done: 60 }[k];
+      const okk = await redis(["SET", "cogito:pev:" + hid + ":" + k, "1", "NX", "EX", String(gap)]); if (!okk) return send(res, 200, { ok: true, sent: 0, throttled: true });
+      const nom = String(b.nom || "Votre enfant").slice(0, 24), min = Math.max(0, Math.min(600, Math.round(Number(b.min) || 0))), det = String(b.det || "").slice(0, 80);
+      const msg = { open: { title: `📚 ${nom} a ouvert Cogito`, body: det || "Une séance de révision commence peut-être." }, leave: { title: `👋 ${nom} a quitté Cogito`, body: (min ? `Après ${min} min dans l’appli.` : "") + (det ? " " + det : "") }, quit: { title: `⚠️ ${nom} a quitté une séance en cours`, body: det || "Il est sorti de l’appli pendant une séance de révision." }, done: { title: `✅ ${nom} a terminé une séance`, body: det || "Séance validée." } }[k];
+      msg.tag = "cogito-par-" + k; msg.url = "/app.html";
+      let sent = 0; for (const pid of pids) { try { if (await PUSH.sendTo(pid, msg, host, 20)) sent++; } catch (e) {} }
+      return send(res, 200, { ok: true, sent });
+    }
+    if (mode === "pcount") return send(res, 200, { ok: true, parents: (await redis(["SCARD", "cogito:parents:" + hid])) || 0 });
+    if (mode === "punlink") {
+      const ts = (await redis(["SMEMBERS", "cogito:parents:" + hid])) || [];
+      for (const t of ts) await redis(["DEL", "cogito:par:" + t]);
+      await redis(["DEL", "cogito:parents:" + hid]); await redis(["DEL", "cogito:parpush:" + hid]);
+      return send(res, 200, { ok: true });
+    }
     if (mode === "logout") { await redis(["DEL", "cogito:sess:" + b.token]); return send(res, 200, { ok: true }); }
     if (mode === "delete") {
       const acc = JSON.parse((await redis(["GET", "cogito:acc:" + hid])) || "null");
       if (!acc || !same(await scrypt(String(b.password || ""), acc.salt), acc.hash)) return send(res, 401, { error: "Mot de passe incorrect." });
+      const ts = (await redis(["SMEMBERS", "cogito:parents:" + hid])) || []; for (const t of ts) await redis(["DEL", "cogito:par:" + t]); await redis(["DEL", "cogito:parents:" + hid]);
       await redis(["DEL", "cogito:acc:" + hid]); await redis(["DEL", "cogito:data:" + hid]); await redis(["DEL", "cogito:sess:" + b.token]);
       return send(res, 200, { ok: true });
     }

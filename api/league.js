@@ -40,7 +40,7 @@ async function closeWeek(code, host) {
   if (ranked.length) {
     const win = ranked[0]; win.m.wins = (win.m.wins || 0) + 1;
     await redis(["HSET", "cogito:lg:" + code, win.id, JSON.stringify(win.m)]);
-    meta.last = { week: prev, podium: ranked.slice(0, 3).map((x) => ({ name: x.m.name, xp: x.xp, st: x.m.st || 0, skin: x.m.skin || null, c: x.m.c || 0, id: x.id })) };
+    meta.last = { week: prev, podium: ranked.slice(0, 3).map((x) => ({ name: x.m.name, xp: x.xp, st: x.m.st || 0, skin: x.m.skin || null, c: x.m.c || 0, pet: x.m.pet || "l", id: x.id })) };
     if (PUSH) for (const x of ms) { const [id, m] = x; if (!m.p) continue; try { await PUSH.sendTo(m.p, id === win.id ? { title: "🏆 Tu as gagné la ligue de la semaine !", body: `Bravo ${m.name} : ${win.xp} ✦. Nouvelle semaine, défends ton titre !` } : { title: `🏆 ${win.m.name} a gagné la ligue`, body: "Nouvelle semaine : tout le monde repart à zéro. C’est ton tour ?" }, host); } catch (e) { /* */ } }
   }
   await redis(["SET", metaKey, JSON.stringify(meta)]); await redis(["EXPIRE", metaKey, String(120 * 86400)]); await redis(["DEL", metaKey + ":lock"]);
@@ -49,9 +49,9 @@ async function closeWeek(code, host) {
 async function board(code, me, host) {
   const wk = weekId();
   const meta = await closeWeek(code, host);
-  const rows = (await members(code)).map(([id, m]) => ({ name: m.name, st: m.st || 0, skin: m.skin || null, c: m.c || 0, xp: (m.w && m.w[wk]) || 0, wins: m.wins || 0, me: id === me }));
+  const rows = (await members(code)).map(([id, m]) => ({ name: m.name, st: m.st || 0, skin: m.skin || null, c: m.c || 0, pet: m.pet || "l", tot: m.tot || 0, xp: (m.w && m.w[wk]) || 0, wins: m.wins || 0, me: id === me }));
   rows.sort((a, b) => b.xp - a.xp);
-  const last = meta.last ? { week: meta.last.week, podium: meta.last.podium.map((x) => ({ name: x.name, xp: x.xp, st: x.st, skin: x.skin, c: x.c, me: x.id === me })) } : null;
+  const last = meta.last ? { week: meta.last.week, podium: meta.last.podium.map((x) => ({ name: x.name, xp: x.xp, st: x.st, skin: x.skin, c: x.c, pet: x.pet || "l", me: x.id === me })) } : null;
   return { code, week: wk, rows, last };
 }
 
@@ -68,7 +68,7 @@ module.exports = async (req, res) => {
   const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
   const uuid = String(b.uuid || ""); if (!/^[a-z0-9-]{8,64}$/i.test(uuid)) return send(res, 400, { error: "Appareil invalide" });
   const me = H(uuid);
-  const prof = { name: clean(b.name, 16) || "Élève", st: Math.max(0, Math.min(5, Number(b.st) || 0)), skin: clean(b.skin, 12) || null, c: Math.max(0, Math.min(7, Number(b.c) || 0)) };
+  const prof = { name: clean(b.name, 16) || "Élève", st: Math.max(0, Math.min(6, Number(b.st) || 0)), skin: clean(b.skin, 12) || null, c: Math.max(0, Math.min(7, Number(b.c) || 0)), pet: b.pet === "l" ? "l" : "d", tot: Math.max(0, Math.min(1000000, Math.round(Number(b.tot) || 0))) };
   const xp = Math.max(0, Math.min(20000, Math.round(Number(b.xp) || 0)));
   const wk = weekId();
   const pid = PUSH && typeof b.endpoint === "string" && /^https:\/\//.test(b.endpoint) ? PUSH.subId(b.endpoint) : null;
