@@ -1,4 +1,5 @@
 {
+  "regions": ["cdg1"],
   "functions": {
     "api/ai.js": { "maxDuration": 120 },
     "api/pronote.js": { "maxDuration": 60 }
