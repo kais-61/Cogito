@@ -30,5 +30,19 @@
       "path": "/api/push?cron=1",
       "schedule": "0 16 * * *"
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/installer",
+      "destination": "/installer.html"
+    },
+    {
+      "source": "/go",
+      "destination": "/installer.html"
+    },
+    {
+      "source": "/confidentialite",
+      "destination": "/confidentialite.html"
+    }
   ]
 }
