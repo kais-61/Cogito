@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Confidentialité · Cogito</title>
+<meta name="description" content="Quelles données Cogito utilise, où elles sont stockées, et comment les supprimer.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="/icon-192.png">
+<style>
+:root{--tx:#f5f5f7;--mu:#a1a1a6;--ac:#a78bfa;--bd:rgba(255,255,255,.12)}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:var(--tx);font:17px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:720px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 22px 80px}
+a{color:var(--ac)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:36px}
+.logo{font-weight:800;font-size:22px;letter-spacing:-.02em;color:#fff;text-decoration:none}
+h1{font-size:clamp(34px,7vw,52px);line-height:1.05;letter-spacing:-.03em;margin:0 0 14px}
+.lead{color:var(--mu);font-size:19px;margin:0 0 34px}
+h2{font-size:22px;letter-spacing:-.01em;margin:40px 0 10px}
+.card{border:1px solid var(--bd);border-radius:18px;padding:18px 20px;margin:14px 0;background:rgba(255,255,255,.03)}
+.card b{color:#fff}
+ul{padding-left:20px;margin:8px 0}li{margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0}
+th,td{text-align:left;vertical-align:top;padding:10px 8px;border-bottom:1px solid var(--bd)}
+th{color:var(--mu);font-weight:600}
+.ok{color:#4ade80}.no{color:#f87171}
+small,.mu{color:var(--mu)}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><a class="logo" href="/">Cogito</a><a href="/app.html">Ouvrir l’appli</a></div>
+<h1>Tes données restent à toi.</h1>
+<p class="lead">Ce que Cogito utilise, où c’est stocké, et comment tout supprimer. En clair, sans jargon.</p>
+
+<div class="card">
+<p style="margin:0"><b>L’essentiel.</b> Par défaut, tout reste sur ton téléphone. Rien n’est stocké sur nos serveurs tant que tu ne crées pas de compte, ne rejoins pas une ligue ou n’actives pas les notifications (la connexion Pronote et l’IA passent par nos serveurs sans y être enregistrées). Pas de publicité, pas de revente de données, pas de traceur publicitaire. Ton mot de passe Pronote, ENT ou École Directe n’est jamais enregistré.</p>
+</div>
+
+<h2>Qui est responsable</h2>
+<p>Cogito est un projet indépendant, en version bêta, créé par un lycéen. Pour toute question ou demande sur tes données : <b id="contact">adresse de contact en cours de création</b>.</p>
+
+<h2>Ce qui reste sur ton téléphone</h2>
+<p>Ta progression (XP, séances, cartes, erreurs), tes matières et tes notes, tes devoirs, ton emploi du temps, tes fiches et les cours que tu ajoutes, tes réglages. Ces données sont dans le stockage de l’appli sur ton appareil. Si tu supprimes l’appli ou les données du site, elles disparaissent.</p>
+
+<h2>Ce qui passe par nos serveurs, et seulement si tu l’utilises</h2>
+<table>
+<tr><th>Fonction</th><th>Ce qui est stocké</th><th>Durée</th></tr>
+<tr><td><b>Compte Cogito</b></td><td>Ton e-mail ou ton numéro, transformé en empreinte chiffrée (nous ne le gardons pas en clair) ; ton mot de passe sous forme hachée (illisible) ; une copie compressée de ta progression, <b>sans</b> ton jeton Pronote.</td><td>Jusqu’à ce que tu supprimes ton compte.</td></tr>
+<tr><td><b>Ligue entre potes</b></td><td>Ton pseudo, ton avatar, tes ✦ de la semaine et le nom de la ligue.</td><td>Tant que tu es dans la ligue.</td></tr>
+<tr><td><b>Notifications</b></td><td>L’adresse technique d’envoi fournie par ton navigateur. Les notifications ne contiennent pas tes données : le texte est préparé sur ton téléphone.</td><td>Jusqu’à ce que tu les désactives.</td></tr>
+<tr><td><b>Espace parent</b></td><td>Un lien entre ton compte et le téléphone de ton parent. Il voit en lecture seule ton temps de révision, tes séances, tes devoirs, tes moyennes, les chapitres vus et, si c’est activé, quand tu ouvres ou quittes l’appli. Il ne voit ni tes messages, ni tes corrections.</td><td>Tu peux retirer l’accès à tout moment (Suivi → Parents).</td></tr>
+<tr><td><b>Limite d’usage de l’IA</b></td><td>Un identifiant aléatoire de l’appareil et un compteur par jour, pour éviter les abus.</td><td>Quelques jours.</td></tr>
+</table>
+
+<h2>Pronote, ENT et École Directe</h2>
+<ul>
+<li>Ton identifiant et ton mot de passe transitent une seule fois par notre serveur pour ouvrir la connexion, puis sont oubliés. <span class="ok">Ils ne sont jamais enregistrés.</span></li>
+<li>Seul un jeton de connexion est gardé, <b>sur ton téléphone uniquement</b>. Il n’est pas inclus dans la sauvegarde de ton compte.</li>
+<li>Ces connexions ne sont pas officielles : Cogito n’est affilié ni à Index Éducation (Pronote), ni à Aplim (École Directe), ni à ton ENT.</li>
+</ul>
+
+<h2>L’intelligence artificielle</h2>
+<p>Quand tu demandes une correction, une fiche complète ou l’aide de Nova pour tes devoirs, le texte ou la photo concernés sont envoyés au modèle Claude d’Anthropic, qui génère la réponse. Selon les conditions d’Anthropic pour son API, ces contenus ne servent pas à entraîner ses modèles. N’envoie pas de photo contenant des informations personnelles (visages, adresses, documents d’identité). L’IA peut se tromper : compare toujours avec ton cours, et ton professeur reste la référence.</p>
+
+<h2>Hébergement</h2>
+<p>Le site et ses fonctions tournent chez Vercel (exécution en région Europe, Paris). La base de données est un service Redis d’Upstash. Les échanges sont chiffrés (HTTPS).</p>
+
+<h2>Moins de 15 ans</h2>
+<p>En France, l’accord d’un parent est nécessaire avant 15 ans pour créer un compte ou utiliser les fonctions en ligne. Les fonctions qui restent sur le téléphone (réviser, fiches, cartes) ne demandent aucune donnée.</p>
+
+<h2>Tes droits</h2>
+<p>Tu peux consulter, corriger, exporter ou supprimer tes données. Le plus simple :</p>
+<ul>
+<li><b>Supprimer ton compte et sa sauvegarde</b> : Suivi → Réglages → ☁️ Mon compte → Supprimer mon compte. C’est immédiat et définitif.</li>
+<li><b>Quitter une ligue</b> : Suivi → Nova → Ligue → Quitter la ligue.</li>
+<li><b>Retirer l’accès des parents</b> : Suivi → Parents → Retirer l’accès.</li>
+<li><b>Tout effacer sur le téléphone</b> : Suivi → Réglages → Tout effacer, ou supprime l’appli.</li>
+</ul>
+<p>Pour toute autre demande, écris à l’adresse de contact ci-dessus. Tu peux aussi saisir la CNIL (<a href="https://www.cnil.fr">cnil.fr</a>).</p>
+
+<p class="mu" style="margin-top:44px"><small>Dernière mise à jour : 21 décembre 2026. Cette page évoluera avec l’appli ; les changements importants seront signalés dans Cogito.</small></p>
+</main>
+</body>
+</html>
