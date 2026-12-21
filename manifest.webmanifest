@@ -1,0 +1,17 @@
+{
+  "name": "Cogito – je révise, donc je réussis",
+  "short_name": "Cogito",
+  "description": "Révisions guidées, fiches, suivi des notes et Pronote, de la 3e à la terminale.",
+  "lang": "fr",
+  "start_url": "/app.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#140B3A",
+  "theme_color": "#140B3A",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

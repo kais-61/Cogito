@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <title>Cogito</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<meta name="theme-color" content="#140B3A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cogito">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:search" content="Cogito est une appli de révision et de suivi scolaire pour élèves de la 3ème à la terminale. Missions du jour, séances guidées étape par étape avec rédaction corrigée, programme de révision jour par jour créé à partir du cours envoyé en photo, suivi des notes avec un coach et espace parents protégé par un code. Un compagnon lumineux évolue avec les XP, sur un fond de ciel étoilé animé.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&display=swap">
@@ -164,6 +172,13 @@ body.ingeo #tabs{display:none}body.ingeo #app{padding:0;max-width:none}
 .gtile{position:relative}.gtile.on{background:rgba(20,184,166,.35);border-color:#5EEAD4}.gck{position:absolute;top:6px;right:8px;background:#14B8A6;color:#fff;width:20px;height:20px;border-radius:50%;font-size:12px;display:grid;place-items:center}
 #gmap .miss{fill:#34D058!important}.gsc{pointer-events:none!important}.gzoom button{font-size:20px}
 .gpc{font:800 56px var(--fd);color:#0E7490;line-height:1}.gpc small{font-size:24px}
+.ov .box.lockbox{text-align:left}.ov .box.lockbox h2,.ov .box.lockbox>div:first-child,.ov .box.lockbox>p.mu{text-align:center}
+.lsteps{margin:0 0 14px;padding-left:22px;font-size:15.5px}.lsteps li{margin:0 0 7px}.lsteps li::marker{color:var(--a1);font-weight:800}
+.kbd{display:inline-block;background:#EEF;border:1px solid var(--bd);border-radius:6px;padding:0 6px;font-weight:700}
+.lockdo{background:#F3EEFF;border:2px solid #DDD0FF;border-radius:16px;padding:12px 14px;margin:0 0 14px;font-size:16px;text-align:center}
+.lnk{display:block;margin:10px auto 0;border:0;background:none;color:var(--mu);text-decoration:underline;font:500 14px var(--fd)}
+.instb{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#fff,#F3EEFF);border-radius:18px;padding:12px;margin:10px 0;box-shadow:0 10px 30px -14px rgba(10,5,40,.45)}.instb .chip{white-space:nowrap;padding:7px 10px}.instb b{font-size:16px}
+.ibx{border:0;background:none;font-size:24px;color:var(--mu);padding:0 4px;line-height:1}
 </style></head><body class="t-home"><main id="app"></main>
 <script>
 /* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
@@ -1218,6 +1233,47 @@ function chapView(s,t){const ch=allChaps(s).find(c=>c.t===t);if(!ch)return subj(
 function addNote(s0,after){let s=s0||S.mats[0],c=1,ty='Contrôle';const o=overlay(`<div class="box pop" style="text-align:left"><h2 style="margin-top:0">Ajouter une note</h2><div class="row wrap" id="nm">${S.mats.map(m=>`<button class="chip ${m===s?'on':''}" data-s="${esc(m)}">${esc(m)}</button>`).join('')}</div><div class="row" style="margin-top:10px"><input type="number" id="nv" min="0" max="20" step="0.25" inputmode="decimal" placeholder="Note" style="font:600 28px var(--fd);text-align:center"><span class="ft" style="font-size:24px">/20</span></div><p class="small mu" style="margin:8px 0 4px">Coefficient</p><div class="row">${[1,2,3].map(x=>`<button class="chip ${x===c?'on':''}" data-c="${x}">×${x}</button>`).join('')}</div><p class="small mu" style="margin:8px 0 4px">Type</p><div class="row wrap">${['Contrôle','DS','Oral','DM','Bac blanc'].map(x=>`<button class="chip ${x===ty?'on':''}" data-y="${x}">${x}</button>`).join('')}</div><button class="b3d gold" id="nok">Enregistrer</button><button class="b3d white" id="nno">Annuler</button></div>`);
  const grp=(sel,cb)=>o.querySelectorAll(sel).forEach(b=>b.onclick=()=>{o.querySelectorAll(sel).forEach(x=>x.classList.toggle('on',x===b));snd('sel');cb(b)});grp('[data-s]',b=>s=b.dataset.s);grp('[data-c]',b=>c=+b.dataset.c);grp('[data-y]',b=>ty=b.dataset.y);
  $('nno').onclick=()=>o.remove();$('nok').onclick=()=>{const v=parseFloat(String($('nv').value).replace(',','.'));if(isNaN(v)||v<0||v>20){toast('Entre une note entre 0 et 20');return}S.notes.push({id:Date.now(),s,v,c,t:ty,d:day(),src:'eleve'});save();o.remove();snd('ok');toast('Note ajoutée');(after||(()=>profilo('suivi')))()}}
+/* ===== Appli installable + blocage des autres apps pendant les séances ===== */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const ANDR=/Android/i.test(navigator.userAgent);
+const STANDALONE=()=>window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+
+/* --- Écran « installer l'appli » --- */
+function installSheet(){const o=overlay(`<div class="box pop lockbox"><div style="font-size:44px">📲</div><h2 style="margin:6px 0 4px">Installer Cogito</h2><p class="mu" style="margin:0 0 14px">Cogito devient une vraie appli sur ton écran d’accueil : plein écran, sans barre Safari.</p>
+${IOS?`<ol class="lsteps"><li>Ouvre ce site dans <b>Safari</b>.</li><li>Touche <b>Partager</b> <span class="kbd">⬆︎</span> en bas de l’écran.</li><li>Fais défiler et touche <b>Sur l’écran d’accueil</b> <span class="kbd">＋</span>.</li><li>Touche <b>Ajouter</b>. L’icône Cogito apparaît à côté de tes autres applis.</li></ol>`
+:ANDR?`<ol class="lsteps"><li>Ouvre ce site dans <b>Chrome</b>.</li><li>Touche <b>⋮</b> en haut à droite.</li><li>Touche <b>Ajouter à l’écran d’accueil</b> puis <b>Installer</b>.</li></ol>`
+:`<ol class="lsteps"><li>Ouvre ce site sur ton téléphone.</li><li>iPhone : Partager ⬆︎ → Sur l’écran d’accueil.</li><li>Android : ⋮ → Ajouter à l’écran d’accueil.</li></ol>`}
+<button class="b3d blue" id="ik">J’ai compris</button></div>`);$('ik').onclick=()=>{snd('tap');o.remove()}}
+function installBanner(){if(!window.COGITO_SERVER||STANDALONE()||S.instHide)return;const app=document.getElementById('app');if(!app||document.getElementById('instb'))return;
+ const d=document.createElement('div');d.id='instb';d.className='instb';d.innerHTML=`<span style="font-size:28px">📲</span><div style="flex:1"><b>Installe l’appli</b><br><span class="small mu">Sur ton écran d’accueil</span></div><button class="chip on" id="ib">Comment ?</button><button class="ibx" id="ix" aria-label="Fermer">×</button>`;
+ app.insertBefore(d,app.children[1]||null);$('ib').onclick=()=>{snd('tap');installSheet()};$('ix').onclick=()=>{S.instHide=1;save();d.remove()}}
+
+/* --- Blocage : Accès guidé (iPhone) / Épinglage d'écran (Android) --- */
+function lockHow(){return IOS?`<p class="lab2" style="text-align:left">À faire une seule fois (1 min)</p><ol class="lsteps"><li>Ouvre <b>Réglages</b> → <b>Accessibilité</b>.</li><li>Tout en bas : <b>Accès guidé</b> → active-le.</li><li><b>Réglages des codes</b> → <b>Définir le code</b> : choisis un code. Encore plus efficace : demande à quelqu’un de le choisir pour toi 😉</li><li>Active aussi <b>Raccourci d’accessibilité</b> si on te le propose.</li></ol>
+<p class="lab2" style="text-align:left">À chaque séance</p><ol class="lsteps"><li>Dans Cogito, <b>appuie 3 fois vite</b> sur le bouton latéral (ou le bouton principal).</li><li>Touche <b>Démarrer</b> en haut à droite.</li><li>Pour sortir à la fin : triple-clic à nouveau + ton code.</li></ol><p class="small mu" style="text-align:left">Tant que l’Accès guidé est actif, impossible d’ouvrir une autre appli ou de voir les notifications.</p>`
+:ANDR?`<p class="lab2" style="text-align:left">À faire une seule fois</p><ol class="lsteps"><li><b>Paramètres</b> → <b>Sécurité</b> (ou Sécurité et confidentialité) → <b>Épinglage d’application</b> → active-le, avec « Demander le code pour retirer l’épingle ».</li></ol><p class="lab2" style="text-align:left">À chaque séance</p><ol class="lsteps"><li>Ouvre les applis récentes (glisse du bas vers le haut et maintiens).</li><li>Touche l’icône Cogito en haut de la vignette → <b>Épingler</b>.</li></ol>`
+:`<p class="small mu">Le blocage marche sur téléphone : Accès guidé sur iPhone, épinglage d’application sur Android.</p>`}
+function lockGuide(){const o=overlay(`<div class="box pop lockbox"><div style="font-size:44px">🔒</div><h2 style="margin:6px 0 4px">Bloquer les autres apps</h2><p class="mu" style="margin:0 0 12px">Ton téléphone reste sur Cogito jusqu’à la fin de ta séance.</p>${lockHow()}<button class="b3d blue" id="lk">J’ai compris</button></div>`);$('lk').onclick=()=>{snd('tap');S.lockSet=1;save();o.remove()}}
+function lockGate(){return new Promise(res=>{if(S.lock==='never'||!(IOS||ANDR))return res();
+ const o=overlay(`<div class="box pop lockbox"><div style="font-size:44px">🔒</div><h2 style="margin:6px 0 4px">On bloque le reste ?</h2><p class="mu" style="margin:0 0 12px">Pas de TikTok, pas d’Insta, pas de notifs : juste toi et ta séance.</p>
+ ${S.lockSet?`<div class="lockdo">${IOS?'Appuie <b>3 fois vite</b> sur le bouton latéral, puis touche <b>Démarrer</b>.':'Ouvre les applis récentes et <b>épingle</b> Cogito.'}</div>`:''}
+ <button class="b3d blue" id="lg1">${S.lockSet?'C’est bloqué, on y va 💪':'Me montrer comment (1 min)'}</button>${S.lockSet?'<button class="b3d white" id="lg3">Revoir comment faire</button>':''}<button class="b3d white" id="lg2">Pas cette fois</button><button class="lnk" id="lg4">Ne plus me proposer</button></div>`);
+ const end=()=>{o.remove();res()};
+ $('lg1').onclick=()=>{snd('tap');if(S.lockSet){S.lockN=(S.lockN||0)+1;save();end()}else{o.remove();lockGuideThen(res)}};
+ if($('lg3'))$('lg3').onclick=()=>{o.remove();lockGuideThen(res)};
+ $('lg2').onclick=()=>{snd('tap');end()};$('lg4').onclick=()=>{S.lock='never';save();toast('Tu peux le réactiver dans Suivi → Réglages');end()}})}
+function lockGuideThen(res){const o=overlay(`<div class="box pop lockbox"><div style="font-size:40px">🔒</div><h2 style="margin:4px 0 10px">Bloquer les autres apps</h2>${lockHow()}<button class="b3d blue" id="lk">C’est bloqué, on y va 💪</button><button class="b3d white" id="lk2">Commencer sans bloquer</button></div>`);
+ $('lk').onclick=()=>{snd('tap');S.lockSet=1;S.lockN=(S.lockN||0)+1;save();o.remove();res()};$('lk2').onclick=()=>{S.lockSet=1;save();o.remove();res()}}
+
+/* branchement sur les séances (guidées et tests) */
+{const _guided=guided;guided=async function(cfg){await lockGate();return _guided(cfg)};
+ const _run=run;run=function(cfg){if(cfg&&!cfg.embed&&(cfg.mode==='test'||cfg.mode==='erreurs')){lockGate().then(()=>_run(cfg));return}return _run(cfg)};
+ const _home=home;home=function(){const r=_home.apply(this,arguments);try{installBanner()}catch(e){}return r};
+ const _prof=profilo;profilo=function(sec){const r=_prof.apply(this,arguments);if((sec||'suivi')==='reg'){try{const rt=$('rt');if(rt&&!$('lkset')){const c=document.createElement('div');c.className='card';c.innerHTML=`<div class="crow"><span class="nm2">🔒 Proposer de bloquer les autres apps avant chaque séance</span><button class="sw ${S.lock!=='never'?'on':''}" id="lkset" role="switch" aria-checked="${S.lock!=='never'}" aria-label="Blocage"><i></i></button></div><button class="b3d white" id="lkhow" style="margin-top:10px">Comment bloquer mon téléphone</button>${window.COGITO_SERVER&&!STANDALONE()?'<button class="b3d white" id="inst" style="margin-top:8px">📲 Installer l’appli</button>':''}`;rt.parentNode.insertBefore(c,rt);
+  $('lkset').onclick=()=>{S.lock=S.lock==='never'?'ask':'never';save();$('lkset').classList.toggle('on');snd('ok')};$('lkhow').onclick=()=>{snd('tap');lockGuide()};if($('inst'))$('inst').onclick=()=>installSheet()}}catch(e){}}return r}}
+
+/* service worker (version en ligne uniquement) : ouverture rapide et hors connexion */
+if(window.COGITO_SERVER&&'serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 /* ===== Contrôles : ton cours devient un programme de révision ===== */
 let ED={txt:'',s:null,type:'Questions de cours',n:0};
 function envoyo(){const cs=(S.cours||[]).slice().reverse();cs.forEach(fixCours);ED.s=ED.s&&S.mats.includes(ED.s)?ED.s:S.mats[0];
