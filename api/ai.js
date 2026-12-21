@@ -64,7 +64,7 @@ exports.handler = async (event) => {
         "x-api-key": process.env.ANTHROPIC_API_KEY,
         "anthropic-version": "2023-06-01",
       },
-      body: JSON.stringify({ model: MODEL, max_tokens: 4000, system: SYSTEM, messages: [{ role: "user", content }] }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 6000, system: SYSTEM, messages: [{ role: "user", content }] }),
     });
     const data = await r.json();
     if (!r.ok) return json(502, { error: "Erreur IA", detail: (data.error && data.error.message) || r.status });
@@ -72,8 +72,9 @@ exports.handler = async (event) => {
     if (!input.json) return json(200, { text });
     try {
       const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-      return json(200, { json: JSON.parse(cleaned), text });
-    } catch (e) { return json(502, { error: "Réponse IA illisible" }); }
+      let obj; try { obj = JSON.parse(cleaned); } catch (e1) { const m = cleaned.match(/\{[\s\S]*\}/); obj = JSON.parse(m ? m[0] : cleaned); }
+      return json(200, { json: obj, text });
+    } catch (e) { return json(502, { error: "Réponse IA illisible", cut: data.stop_reason === "max_tokens" }); }
   } catch (e) {
     return json(502, { error: "Service IA injoignable" });
   }
@@ -82,6 +83,7 @@ exports.handler = async (event) => {
 // ----- Adaptateur Vercel -----
 const __handler = exports.handler;
 module.exports = async (req, res) => {
+  if (req.method === "GET" && req.query && req.query.ping) { res.setHeader("Cache-Control", "no-store"); return res.status(200).json({ ready: !!process.env.ANTHROPIC_API_KEY, model: MODEL }); }
   const body = typeof req.body === "string" ? req.body : JSON.stringify(req.body || {});
   const r = await __handler({ httpMethod: req.method, headers: req.headers, body });
   res.status(r.statusCode);

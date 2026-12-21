@@ -17,6 +17,9 @@
     },
     "api/ed.js": {
       "maxDuration": 60
+    },
+    "api/league.js": {
+      "maxDuration": 30
     }
   },
   "crons": [

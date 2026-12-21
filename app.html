@@ -235,18 +235,34 @@ a.b3d{display:block;text-align:center;text-decoration:none}
 .shopg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.shopi{background:#fff;border-radius:16px;padding:8px 6px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:13px}.shopi.worn{outline:3px solid #A78BFA}.shopi .b3d{margin:0;padding:6px 8px;font-size:14px;width:100%}.shopi .chip{font-size:13px}
 .shopbtn{display:flex;align-items:center;gap:12px;width:100%}
 .fxf{animation:fxf 2.4s ease-in-out infinite}@keyframes fxf{50%{transform:translateY(-4px);opacity:.75}}
+.shpv{height:90px;display:grid;place-items:center}.shopi small{font-size:11.5px;line-height:1.25}.shopg{grid-template-columns:repeat(2,1fr)}
+.thpv{width:100%;height:86px;border-radius:12px;position:relative;overflow:hidden}.thpv i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff}.thpv i:nth-child(1){left:20%;top:30%}.thpv i:nth-child(2){left:70%;top:20%}.thpv i:nth-child(3){left:50%;top:70%}
+.sk-fire{animation:skfire .6s ease-in-out infinite alternate}@keyframes skfire{to{filter:brightness(1.15) saturate(1.3);transform:scale(1.03)}}
+.sk-gold{animation:skgold 2.4s ease-in-out infinite}@keyframes skgold{50%{filter:brightness(1.25) drop-shadow(0 0 6px #FDE68A)}}
+.sk-prism{animation:skprism 4s linear infinite}@keyframes skprism{to{filter:hue-rotate(360deg)}}
+body.th-neon:not(.inrun){--bg:#05010F;--a1:#FF00E5;--a2:#00F0FF;--a3:#7C3AED}
+body.th-aurore:not(.inrun){--bg:#03161A;--a1:#22C55E;--a2:#8B5CF6;--a3:#14B8A6}
+body.th-sakura:not(.inrun){--bg:#2A0B1E;--a1:#F472B6;--a2:#FDA4AF;--a3:#C084FC}
+body.th-ocean:not(.inrun){--bg:#021A2E;--a1:#0EA5E9;--a2:#14B8A6;--a3:#6366F1}
+body.th-sunset:not(.inrun){--bg:#26081A;--a1:#F97316;--a2:#E11D48;--a3:#FACC15}
+.lgline{display:flex;align-items:center;gap:12px;width:100%}.lgb{padding:8px 12px}.lgr{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--bd)}.lgr:last-child{border-bottom:0}.lgr.me{background:#F3EEFF;border-radius:12px}.lgr b{flex:1}.lgn{width:28px;text-align:center;font-weight:800}.lgx{font-weight:800;color:#6D28D9}
+.lgcode{font:800 34px var(--fd);letter-spacing:.18em;text-align:center;margin:4px 0 12px;color:#4C1D95}
 </style></head><body class="t-home"><main id="app"></main>
 <script>
 /* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
-(function(){if(window.claude)return;window.COGITO_SERVER=true;
+(function(){if(window.claude)return;window.COGITO_SERVER=true;window.AI_LASTERR='';
 var call=async function(prompt,opts){opts=opts||{};var imgs=[];
 for(var b of (opts.images||[])){imgs.push(await new Promise(function(r){var f=new FileReader();f.onload=function(){r(f.result)};f.readAsDataURL(b)}))}
 var res=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:String(prompt),images:imgs,json:!!opts.json})});
-if(!res.ok)throw new Error('ai '+res.status);return res.json()};
+if(!res.ok){var j={};try{j=await res.json()}catch(e){}window.AI_LASTERR=(j.error||('Erreur '+res.status))+(j.detail?' ('+j.detail+')':'');if(/Clé IA non configurée/.test(j.error||''))READY=false;throw new Error(window.AI_LASTERR)}
+window.AI_LASTERR='';return res.json()};
 var s=async function(p,o){var r=await call(p,o);return {text:r.text}};
 s.json=async function(p,o){o=Object.assign({},o,{json:true});var r=await call(p,o);if(r.json===undefined)throw new Error('json');return r.json};
 s.limits=async function(){return {images:true}};
-window.claude={use:async function(n){return n==='sample'?s:null}};})();
+/* l'IA n'est proposée que si la clé est bien installée sur le serveur */
+var READY=null,ASKED=0;
+async function ready(){if(READY!==null&&Date.now()-ASKED<60000)return READY;ASKED=Date.now();try{var r=await fetch('/api/ai?ping=1',{cache:'no-store'});var j=await r.json();READY=!!j.ready}catch(e){READY=READY===null?false:READY}return READY}
+window.claude={use:async function(n){if(n!=='sample')return null;return (await ready())?s:null}};})();
 </script>
 
 <script>
@@ -1021,7 +1037,7 @@ function ffHtml(f){const li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join('');ret
  ${(f.conseils||[]).length?`<h3 class="ffh">Conseils et pièges</h3><ul class="ffl">${li(f.conseils)}</ul>`:''}
  <p class="small mu" style="margin-top:14px">Fiche rédigée par l’IA : compare-la avec ton cours, c’est lui qui fait foi.</p>`}
 function ffPrompt(o){return `Tu es un excellent professeur. Rédige une FICHE DE RÉVISION COMPLÈTE pour un élève de ${NIV[S.niv]||S.niv} sur : « ${o.title} »${o.sub?` (${o.sub})`:''}.
-${o.ctx?`Contexte : ${o.ctx}\n`:''}Elle doit permettre de réviser seul et de réussir l’évaluation ou l’examen : complète, précise, structurée, environ 1000 à 1400 mots au total, phrases claires, aucun remplissage.
+${o.ctx?`Contexte : ${o.ctx}\n`:''}Elle doit permettre de réviser seul et de réussir l’évaluation ou l’examen : complète, précise, structurée, environ 900 à 1200 mots au total, phrases claires, aucun remplissage.
 Règles : n’invente jamais une citation exacte, une date, un chiffre ou une référence dont tu n’es pas sûr ; dans le doute, reste général. Pour une œuvre littéraire : auteur et contexte, structure ou résumé, personnages ou thèmes, lien avec le parcours, passages souvent étudiés avec des pistes d’analyse. Pour une méthode : étapes détaillées, exemple court, barème ou attentes, erreurs fréquentes.
 Réponds UNIQUEMENT en JSON valide : {"essentiel":"3 phrases qui résument","parties":[{"t":"titre de partie","points":["phrase complète et utile"]}],"defs":[["notion","définition précise"]],"refs":[["auteur, œuvre, date ou repère","ce qu’il faut en retenir"]],"exemples":["exemple concret utilisable en copie"],"sujets":["sujet ou question type"],"conseils":["conseil de méthode ou piège à éviter"]}
 Avec 3 à 5 parties de 3 à 6 points, 5 à 10 notions, 3 à 8 références, 3 à 6 exemples, 3 à 5 sujets, 3 à 5 conseils.`}
@@ -1030,9 +1046,9 @@ async function fullFiche(o){const key=ffKey(o.key);S.ffull=S.ffull||{};const tab
   $('bk').onclick=o.back;$('ffr').onclick=async()=>{if(await ask('Refaire cette fiche ? L’IA en rédige une nouvelle.','Refaire')){delete S.ffull[key];save();fullFiche(o)}};
   if($('fft'))$('fft').onclick=()=>{const cs=f.defs.map(d=>({q:`Définis : ${d[0]}`,a:d[1],s:o.s||S.mats[0],ch:o.title}));startCards(o.s||S.mats[0],shuf(cs).slice(0,6),()=>fullFiche(o))};window.scrollTo(0,0)};
  if(S.ffull[key])return show(S.ffull[key]);
- if(!(await aiCan())){view(tab,`<button class="back" id="bk">← Retour</button><h1 class="wh">${esc(o.title)}</h1><div class="card">${coach('Les fiches complètes sont rédigées par l’IA. Elle n’est pas encore activée sur ce site : reviens un peu plus tard !')}</div>`);$('bk').onclick=o.back;return}
+ if(!(await aiCan())){view(tab,`<button class="back" id="bk">← Retour</button><h1 class="wh">${esc(o.title)}</h1><div class="card">${coach('Les fiches complètes sont rédigées par l’IA, et elle n’est pas encore activée sur ce site : il manque la clé IA dans Vercel (Settings → Environment Variables → ANTHROPIC_API_KEY, puis Redeploy).')}</div>`);$('bk').onclick=o.back;return}
  loading('Je rédige ta fiche complète… (30 secondes environ)');const r=await aiJson(ffPrompt(o),115000);
- if(!r||!Array.isArray(r.parties)||!r.parties.length){view(tab,`<button class="back" id="bk">← Retour</button><h1 class="wh">${esc(o.title)}</h1><div class="card">${coach('Je n’ai pas réussi à rédiger la fiche cette fois. Réessaie dans un instant.')}<button class="b3d gold" id="rt">Réessayer</button></div>`);$('bk').onclick=o.back;$('rt').onclick=()=>fullFiche(o);return}
+ if(!r||!Array.isArray(r.parties)||!r.parties.length){view(tab,`<button class="back" id="bk">← Retour</button><h1 class="wh">${esc(o.title)}</h1><div class="card">${coach('Je n’ai pas réussi à rédiger la fiche cette fois. Réessaie dans un instant.')}${window.AI_LASTERR?`<p class="small mu">Détail : ${esc(window.AI_LASTERR)}</p>`:''}<button class="b3d gold" id="rt">Réessayer</button></div>`);$('bk').onclick=o.back;$('rt').onclick=()=>fullFiche(o);return}
  S.ffull[key]=r;const ks=Object.keys(S.ffull);if(ks.length>60)delete S.ffull[ks[0]];save();snd('ok');show(r)}
 function examView(id){const e=EXAMS.find(x=>x.id===id);if(!e)return fichesTab();
  view('fic',`<button class="back" id="bk">← Fiches</button><h1 class="wh">${e.ic} ${esc(e.n)}</h1><p class="wh2">Des fiches complètes pour réviser l’examen. Touche un sujet : la fiche est rédigée pour toi puis gardée sur ton téléphone.</p>
@@ -1638,41 +1654,64 @@ let NOVA_LAST='';
 new MutationObserver(()=>{const l=document.querySelector('.steplab');if(!l)return;const t=l.textContent;if(t===NOVA_LAST)return;NOVA_LAST=t;const m=t.match(/Étape (\d)\/6/);if(m)setTimeout(()=>novaSay(NOVA_STEP[+m[1]-1]||'',+m[1]===6?'cheer':'happy'),450)}).observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
 {const _run2=run;run=function(cfg){const r=_run2.apply(this,arguments);try{if(cfg&&!cfg.embed){const n=(cfg.qs||[]).length;setTimeout(()=>novaSay(cfg.mode==='test'?`Test de ${n} questions. Concentre-toi, je compte sur toi !`:cfg.mode==='erreurs'?'On transforme tes erreurs en réussites. C’est parti !':`${n} questions, on y va ! 💪`),700)}}catch(e){}return r}}
 
-/* --- Boutique : on dépense ses ✦ pour habiller Nova (le savoir gagné, lui, ne baisse jamais) --- */
-const SHOP=[
- {id:'lunettes',t:'acc',n:'Lunettes',p:60},{id:'noeud',t:'acc',n:'Nœud papillon',p:80},{id:'casquette',t:'acc',n:'Casquette',p:120},{id:'casque',t:'acc',n:'Casque audio',p:150},
- {id:'toque',t:'acc',n:'Toque de diplômé',p:250},{id:'aureole',t:'acc',n:'Auréole',p:300},{id:'couronne',t:'acc',n:'Couronne',p:450},
- {id:'c4',t:'col',n:'Améthyste',p:100,c:4},{id:'c5',t:'col',n:'Braise',p:200,c:5},{id:'c6',t:'col',n:'Or',p:350,c:6},{id:'c7',t:'col',n:'Cosmos',p:600,c:7},
- {id:'coeurs',t:'fx',n:'Petits cœurs',p:120},{id:'notes',t:'fx',n:'Notes de musique',p:150},{id:'eclairs',t:'fx',n:'Éclairs',p:220}];
-const wallet=()=>Math.max(0,(S.xp||0)-(S.spent||0)+(S.bonus||0));
+/* --- Boutique : de vraies transformations de Nova et des thèmes pour toute l'appli --- */
+const SKINS=[
+ {id:'neon',n:'Néon',p:250,d:'Contour lumineux, ambiance arcade'},{id:'glace',n:'Glace',p:250,d:'Bleu givré, reflets de cristal'},{id:'feu',n:'Feu',p:400,d:'Brûle d’énergie, flammes qui dansent'},
+ {id:'galaxie',n:'Galaxie',p:600,d:'Une nébuleuse pleine d’étoiles'},{id:'or',n:'Or massif',p:900,d:'Métal doré qui brille'},{id:'prisme',n:'Prisme',p:1400,d:'Toutes les couleurs, en boucle'}];
+const THEMES=[
+ {id:'',n:'Nuit étoilée',p:0,c:['#140B3A','#7C3AED','#06B6D4']},{id:'neon',n:'Néon',p:200,c:['#05010F','#FF00E5','#00F0FF']},{id:'aurore',n:'Aurore boréale',p:300,c:['#03161A','#22C55E','#8B5CF6']},
+ {id:'sakura',n:'Sakura',p:300,c:['#2A0B1E','#F472B6','#FDA4AF']},{id:'ocean',n:'Océan',p:300,c:['#021A2E','#0EA5E9','#14B8A6']},{id:'sunset',n:'Coucher de soleil',p:500,c:['#26081A','#F97316','#E11D48']}];
+const wallet=()=>Math.max(0,(S.xp||0)-(S.spent||0));
 const owns=id=>(S.owned||[]).includes(id);
-function accSvg(acc,st,fx){const G=[[60,64,.8,17],[60,72,1,22],[60,64,1,22],[68,54,1,28],[60,60,1.05,32],[60,60,1.1,33]][Math.min(5,st)];const [cx,cy,k,r]=G,top=cy-r,ey=cy-3*k;let x='';
- if(acc==='lunettes')x=`<g fill="none" stroke="#1E1446" stroke-width="2.4"><circle cx="${cx-8.5*k}" cy="${ey}" r="${6.5*k}" fill="rgba(255,255,255,.25)"/><circle cx="${cx+8.5*k}" cy="${ey}" r="${6.5*k}" fill="rgba(255,255,255,.25)"/><path d="M${cx-2*k} ${ey}h${4*k}"/></g>`;
- if(acc==='noeud')x=`<g transform="translate(${cx} ${cy+r*.78})"><path d="M0 0L-11 -7V7ZM0 0L11 -7V7Z" fill="#EF4444" stroke="#991B1B" stroke-width="1.2"/><circle r="3" fill="#B91C1C"/></g>`;
- if(acc==='casquette')x=`<g transform="translate(${cx} ${top+4})"><path d="M-18 2a18 14 0 0 1 36 0Z" fill="#2563EB"/><path d="M4 2h24a4 3 0 0 1 0 5H4Z" fill="#1D4ED8"/><circle cy="-11" r="2.5" fill="#1D4ED8"/></g>`;
- if(acc==='casque')x=`<g fill="none" stroke="#111827" stroke-width="4"><path d="M${cx-r} ${cy-2}a${r} ${r} 0 0 1 ${2*r} 0"/></g><rect x="${cx-r-5}" y="${cy-8}" width="9" height="16" rx="4" fill="#EC4899"/><rect x="${cx+r-4}" y="${cy-8}" width="9" height="16" rx="4" fill="#EC4899"/>`;
- if(acc==='toque')x=`<g transform="translate(${cx} ${top+3})"><path d="M-22 -6L0 -15L22 -6L0 3Z" fill="#111827"/><path d="M-12 -2v6a12 4 0 0 0 24 0v-6" fill="#1F2937"/><path d="M18 -6v12" stroke="#FACC15" stroke-width="2"/><circle cx="18" cy="7" r="2.5" fill="#FACC15"/></g>`;
- if(acc==='aureole')x=`<ellipse cx="${cx}" cy="${top-6}" rx="16" ry="4.5" fill="none" stroke="#FDE047" stroke-width="3.5"/>`;
- if(acc==='couronne')x=`<g transform="translate(${cx} ${top+2})"><path d="M-15 2L-17 -14L-7 -5L0 -17L7 -5L17 -14L15 2Z" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5" stroke-linejoin="round"/><circle cy="-2" r="2.4" fill="#EF4444"/></g>`;
- if(fx==='coeurs')x+=`<g class="fxf" fill="#F472B6"><path d="M14 40c-4-4 2-9 5-4 3-5 9 0 5 4l-5 5z"/><path d="M98 92c-3-3 1.5-7 4-3 2.5-4 7 0 4 3l-4 4z"/></g>`;
- if(fx==='notes')x+=`<g class="fxf" fill="#60A5FA"><path d="M16 36v-14l9-2v13a3.5 3.5 0 1 1-2-3v-7l-5 1v12a3.5 3.5 0 1 1-2-3z"/><path d="M100 96v-10l7-1.5v9a3 3 0 1 1-1.6-2.5v-5l-3.8.8v9a3 3 0 1 1-1.6-2.5z"/></g>`;
- if(fx==='eclairs')x+=`<g class="fxf" fill="#FACC15"><path d="M18 26l-7 13h6l-4 11 10-15h-6l5-9z"/><path d="M104 82l-6 10h5l-3 9 8-12h-5l4-7z"/></g>`;
- return x}
-{const _perso=perso;perso=function(size,o={}){const svg=_perso(size,o);try{const acc=o.acc!==undefined?o.acc:(S&&S.rv&&S.rv.acc),fx=o.fx!==undefined?o.fx:(S&&S.rv&&S.rv.fx);if(!acc&&!fx)return svg;const st=Math.min(5,o.st??stage(S?S.xp:0));return svg.replace(/<\/svg>$/,accSvg(acc,st,fx)+'</svg>')}catch(e){return svg}}}
-let SHOPT='acc';
-function shopView(back){back=back||(()=>profilo('lum'));const it=SHOP.filter(x=>x.t===SHOPT),w=wallet();
- view('prof',`<button class="back" id="bk">← ${esc(S.rv.n)}</button><h1 class="wh">Boutique de ${esc(S.rv.n)}</h1><p class="wh2">Dépense tes ✦ pour habiller ${esc(S.rv.n)}. Ton savoir gagné ne baisse pas : seuls tes ✦ à dépenser diminuent.</p>
- <div class="card shoph"><div>${perso(96)}</div><div><p class="lab2">À dépenser</p><p class="gbig">✦ ${w}</p><p class="small mu">Gagne des ✦ en révisant : bonnes réponses, erreurs corrigées, devoirs faits.</p></div></div>
- <div class="seg">${[['acc','Accessoires'],['col','Couleurs'],['fx','Effets']].map(([k,l])=>`<button data-st="${k}" class="${SHOPT===k?'on':''}">${l}</button>`).join('')}</div>
- <div class="shopg">${it.map(x=>{const own=x.t==='col'?(owns(x.id)||S.xp>=PAL[x.c][3]&&PAL[x.c][3]===0):owns(x.id),worn=x.t==='acc'?S.rv.acc===x.id:x.t==='fx'?S.rv.fx===x.id:S.rv.c===x.c;const pv=x.t==='acc'?perso(74,{acc:x.id,fx:null}):x.t==='fx'?perso(74,{fx:x.id,acc:null}):perso(74,{c:x.c,acc:null,fx:null});
-  return `<div class="shopi ${worn?'worn':''}">${pv}<b>${esc(x.n)}</b>${worn?'<button class="chip on" data-off="'+x.id+'">Porté ✓</button>':own?`<button class="chip" data-wear="${x.id}">Mettre</button>`:`<button class="b3d gold sm" data-buy="${x.id}" ${w<x.p?'disabled':''}>✦ ${x.p}</button>`}</div>`}).join('')}</div>`);
- $('bk').onclick=back;A.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{SHOPT=b.dataset.st;snd('sel');shopView(back)});
- const wear=x=>{if(x.t==='acc')S.rv.acc=x.id;else if(x.t==='fx')S.rv.fx=x.id;else S.rv.c=x.c;save()};
- A.querySelectorAll('[data-buy]').forEach(b=>b.onclick=async()=>{const x=SHOP.find(y=>y.id===b.dataset.buy);if(wallet()<x.p)return;if(!(await ask(`Acheter « ${x.n} » pour ✦ ${x.p} ?`,'Acheter')))return;S.spent=(S.spent||0)+x.p;S.owned=(S.owned||[]).concat(x.id);wear(x);snd('win');confetti(40);shopView(back)});
- A.querySelectorAll('[data-wear]').forEach(b=>b.onclick=()=>{wear(SHOP.find(y=>y.id===b.dataset.wear));snd('sel');shopView(back)});
- A.querySelectorAll('[data-off]').forEach(b=>b.onclick=()=>{const x=SHOP.find(y=>y.id===b.dataset.off);if(x.t==='acc')S.rv.acc=null;else if(x.t==='fx')S.rv.fx=null;save();snd('tap');shopView(back)})}
-/* le bouton « Boutique » dans l'onglet de Nova, à la place du choix de couleur selon les XP */
-{const _pf2=profilo;profilo=function(sec){const r=_pf2.apply(this,arguments);try{if(sec==='lum'&&!$('shopb')){const cards=[...A.querySelectorAll('.card')];const colCard=cards.find(c=>c.querySelector('.pal'));const d=document.createElement('button');d.id='shopb';d.className='card tap shopbtn';d.innerHTML=`<span style="font-size:30px">🛍️</span><span style="flex:1;text-align:left"><b>Boutique de ${esc(S.rv.n)}</b><br><small class="mu">Tu as ✦ ${wallet()} à dépenser : accessoires, couleurs, effets</small></span><span class="go">›</span>`;const hero=A.querySelector('.hero');(hero||A.firstChild).after(d);d.onclick=()=>{snd('tap');shopView()};if(colCard){colCard.querySelectorAll('.pal').forEach(b=>{const i=+b.dataset.c;if(PAL[i][3]>0&&!owns('c'+i)){b.disabled=true;b.innerHTML=b.innerHTML.replace(/🔒 \d+/,'🛍️')}else{b.disabled=false;b.innerHTML=b.innerHTML.replace(/🔒 \d+/,PAL[i][0])}})}}}catch(e){}return r}}
+function skinize(svg,sk){const m=svg.match(/id="(o\d+)b"/);if(!m)return svg;const id=m[1],F=`fill="url(#${id}b)"`;let defs='',fill=F,cls='',eye=null;
+ if(sk==='neon'){defs=`<filter id="${id}g" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;fill=`fill="#14072E" stroke="#22D3EE" stroke-width="3.5" filter="url(#${id}g)"`;eye='#F0ABFC'}
+ if(sk==='glace'){defs=`<linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#BAE6FD"/><stop offset=".5" stop-color="#F0F9FF"/><stop offset=".7" stop-color="#7DD3FC"/><stop offset="1" stop-color="#0EA5E9"/></linearGradient>`;fill=`fill="url(#${id}s)" stroke="#E0F2FE" stroke-width="2"`}
+ if(sk==='feu'){defs=`<radialGradient id="${id}s" cx=".5" cy=".65" r=".7"><stop offset="0" stop-color="#FFF7AE"/><stop offset=".35" stop-color="#FDBA74"/><stop offset=".7" stop-color="#F97316"/><stop offset="1" stop-color="#DC2626"/></radialGradient>`;fill=`fill="url(#${id}s)"`;cls='sk-fire'}
+ if(sk==='galaxie'){let st='';for(let i=0;i<22;i++)st+=`<circle cx="${(i*53)%120}" cy="${(i*37+11)%120}" r="${i%4?0.9:1.6}" fill="#fff" opacity="${i%3?.9:.5}"/>`;defs=`<radialGradient id="${id}n" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#F0ABFC"/><stop offset=".35" stop-color="#7C3AED"/><stop offset=".75" stop-color="#312E81"/><stop offset="1" stop-color="#0B0626"/></radialGradient><pattern id="${id}s" patternUnits="userSpaceOnUse" width="120" height="120"><rect width="120" height="120" fill="url(#${id}n)"/><ellipse cx="80" cy="40" rx="30" ry="12" fill="#EC4899" opacity=".35" transform="rotate(-25 80 40)"/>${st}</pattern>`;fill=`fill="url(#${id}s)"`;eye='#FDF4FF'}
+ if(sk==='or'){defs=`<linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FEF3C7"/><stop offset=".3" stop-color="#F59E0B"/><stop offset=".48" stop-color="#FFFBEB"/><stop offset=".62" stop-color="#D97706"/><stop offset="1" stop-color="#78350F"/></linearGradient>`;fill=`fill="url(#${id}s)" stroke="#B45309" stroke-width="1.5"`;cls='sk-gold'}
+ if(sk==='prisme'){defs=`<linearGradient id="${id}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F472B6"/><stop offset=".25" stop-color="#FACC15"/><stop offset=".5" stop-color="#34D399"/><stop offset=".75" stop-color="#60A5FA"/><stop offset="1" stop-color="#A78BFA"/></linearGradient>`;fill=`fill="url(#${id}s)"`;cls='sk-prism'}
+ svg=svg.replace('<defs>','<defs>'+defs).split(F).join(fill);if(eye)svg=svg.split('#1E1446').join(eye);if(cls)svg=svg.replace('class="rv ','class="rv '+cls+' ');return svg}
+{const _perso=perso;perso=function(size,o={}){const svg=_perso(size,o);try{const sk=o.skin!==undefined?o.skin:(S&&S.rv&&S.rv.skin);return sk?skinize(svg,sk):svg}catch(e){return svg}}}
+function applyTheme(){const b=document.body;[...b.classList].filter(c=>c.startsWith('th-')).forEach(c=>b.classList.remove(c));if(S&&S.theme)b.classList.add('th-'+S.theme)}
+{const _th=theme;theme=function(t){const r=_th.apply(this,arguments);try{applyTheme()}catch(e){}return r}}
+let SHOPT='skin';
+function shopView(back){back=back||(()=>profilo('lum'));const w=wallet();
+ const card=(id,name,price,desc,pv,owned,on,kind)=>`<div class="shopi ${on?'worn':''}"><div class="shpv">${pv}</div><b>${esc(name)}</b><small class="mu">${esc(desc||'')}</small>${on?'<span class="chip on">Équipé ✓</span>':owned?`<button class="chip" data-eq="${kind}:${id}">Équiper</button>`:`<button class="b3d gold sm" data-buy="${kind}:${id}" ${w<price?'disabled':''}>✦ ${price}</button>${w<price?`<small class="mu">encore ${price-w} ✦</small>`:''}`}</div>`;
+ const list=SHOPT==='skin'?[card('', 'Classique',0,'Ta lumière d’origine',perso(86,{skin:null}),true,!S.rv.skin,'skin')].concat(SKINS.map(x=>card(x.id,x.n,x.p,x.d,perso(86,{skin:x.id}),owns('skin:'+x.id),S.rv.skin===x.id,'skin'))):THEMES.map(x=>card(x.id,x.n,x.p,'',`<div class="thpv" style="background:radial-gradient(circle at 25% 25%,${x.c[1]}99,transparent 60%),radial-gradient(circle at 80% 80%,${x.c[2]}99,transparent 55%),${x.c[0]}"><i></i><i></i><i></i></div>`,x.p===0||owns('theme:'+x.id),(S.theme||'')===x.id,'theme'));
+ view('prof',`<button class="back" id="bk">← ${esc(S.rv.n)}</button><h1 class="wh">Boutique</h1>
+ <div class="card shoph"><div>${perso(92)}</div><div><p class="lab2">Tes ✦ à dépenser</p><p class="gbig">✦ ${w}</p><p class="small mu">Tu gagnes des ✦ en révisant. Ton niveau, lui, ne baisse jamais.</p></div></div>
+ <div class="seg">${[['skin','Transformations de '+S.rv.n],['theme','Thèmes de l’appli']].map(([k,l])=>`<button data-st="${k}" class="${SHOPT===k?'on':''}">${esc(l)}</button>`).join('')}</div><div class="shopg">${list.join('')}</div>`);
+ $('bk').onclick=back;A.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{SHOPT=b.dataset.st;shopView(back)});
+ const equip=(kind,id)=>{if(kind==='skin')S.rv.skin=id||null;else{S.theme=id||'';applyTheme()}save()};
+ A.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.eq.split(':');equip(k,id);shopView(back)});
+ A.querySelectorAll('[data-buy]').forEach(b=>b.onclick=async()=>{const [k,id]=b.dataset.buy.split(':');const x=(k==='skin'?SKINS:THEMES).find(y=>y.id===id);if(!x||wallet()<x.p)return;if(!(await ask(`Débloquer « ${x.n} » pour ✦ ${x.p} ?`,'Débloquer')))return;S.spent=(S.spent||0)+x.p;S.owned=(S.owned||[]).concat(k+':'+id);equip(k,id);snd('win');confetti(60);shopView(back)})}
+/* anciens accessoires : retirés et remboursés */
+(function(){try{if(!S||S.accRefund)return;const old={lunettes:60,noeud:80,casquette:120,casque:150,toque:250,aureole:300,couronne:450,c4:100,c5:200,c6:350,c7:600,coeurs:120,notes:150,eclairs:220};let r=0;(S.owned||[]).forEach(id=>{if(old[id])r+=old[id]});S.owned=(S.owned||[]).filter(id=>!old[id]);S.spent=Math.max(0,(S.spent||0)-r);if(S.rv){S.rv.acc=null;S.rv.fx=null}S.accRefund=1;save()}catch(e){}})();
+{const _pf2=profilo;profilo=function(sec){const r=_pf2.apply(this,arguments);try{if(sec==='lum'&&!$('shopb')){const d=document.createElement('button');d.id='shopb';d.className='card tap shopbtn';d.innerHTML=`<span style="font-size:30px">✨</span><span style="flex:1;text-align:left"><b>Boutique</b><br><small class="mu">✦ ${wallet()} à dépenser · transformations de ${esc(S.rv.n)} et thèmes</small></span><span class="go">›</span>`;const hero=A.querySelector('.hero');(hero||A.firstChild).after(d);d.onclick=()=>shopView()}}catch(e){}return r}}
+
+/* ===== Ligue de la semaine entre potes ===== */
+function weekStart(){const d=new Date();const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return day(d.getTime())}
+function xpWeekNow(){const ws=weekStart();return Object.entries(S.xpd||{}).filter(([d])=>d>=ws).reduce((a,[,v])=>a+v,0)}
+const LG={boards:null,busy:false,err:''};
+async function lgCall(body){try{const r=await fetch('/api/league',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({uuid:devUUID(),name:S.nom,st:stage(S.xp),skin:S.rv.skin||null,c:S.rv.c||0,xp:xpWeekNow()},body))});if(r.status===404&&!r.headers.get('content-type'))return{ok:false,error:'La ligue n’est pas encore installée sur ce site.',setup:true};return await r.json()}catch(e){return{ok:false,error:'Pas de connexion internet.'}}}
+async function lgSync(){if(!window.COGITO_SERVER||!(S.leagues||[]).length)return null;const r=await lgCall({mode:'sync',codes:S.leagues});if(r.ok){LG.boards=r.boards;S.leagues=r.boards.map(b=>b.code);S.lgSync=Date.now();const me=(r.boards[0]&&r.boards[0].rows.findIndex(x=>x.me))+1;if(me>0)S.lgRank={r:me,n:r.boards[0].rows.length};save()}return r}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&S&&(S.leagues||[]).length&&Date.now()-(S.lgSync||0)>10*60e3)lgSync()});
+function leagueView(back){back=back||home;const B=(LG.boards||[])[0],end=7-((new Date().getDay()+6)%7);
+ const row=(x,i)=>`<div class="lgr ${x.me?'me':''}"><span class="lgn">${i<3?['🥇','🥈','🥉'][i]:i+1}</span>${perso(40,{st:x.st,c:x.c,skin:x.skin,mood:i===0?'cheer':'happy'})}<b>${esc(x.name)}${x.me?' (toi)':''}</b><span class="lgx">✦ ${x.xp}</span></div>`;
+ view('prof',`<button class="back" id="bk">← Retour</button><h1 class="wh">🏆 Ligue de la semaine</h1><p class="wh2">Le plus de ✦ gagnés cette semaine l’emporte. Remise à zéro chaque lundi${B?` · fin dans ${end} jour${end>1?'s':''}`:''}.</p>
+ ${LG.err?`<div class="card">${coach(LG.err)}</div>`:''}
+ ${B?`<div class="card lgb">${B.rows.map(row).join('')}</div><div class="card"><p class="lab2">Invite tes potes</p><p class="lgcode">${esc(B.code)}</p><button class="b3d gold" id="lginv">Envoyer le code</button><button class="linkb" id="lgq" style="color:var(--mu)">Quitter la ligue</button></div>`
+ :`<div class="card">${coach('Crée une ligue et envoie le code à tes potes : chaque semaine, celui qui gagne le plus de ✦ en révisant gagne la ligue.')}<button class="b3d gold" id="lgc">${LG.busy?'…':'Créer une ligue'}</button><p class="lab2" style="margin-top:14px">Tu as un code ?</p><div class="row"><input type="text" id="lgcode" maxlength="6" placeholder="EX : K7PM2Q" autocapitalize="characters" style="flex:1;margin:0;text-transform:uppercase"><button class="b3d blue sm" id="lgj" style="width:auto;margin:0 0 0 8px">Rejoindre</button></div><p class="small mu" style="margin-top:10px">Seuls ton prénom, ton niveau, l’apparence de ${esc(S.rv.n)} et tes ✦ de la semaine sont visibles par ta ligue.</p></div>`}`);
+ $('bk').onclick=back;
+ const done=r=>{LG.busy=false;if(!r.ok){LG.err=r.setup?'La ligue arrive très bientôt : elle sera activée dans quelques jours.':(r.error||'Erreur');return leagueView(back)}LG.err='';LG.boards=[r.board];S.leagues=[r.board.code];save();snd('win');confetti(50);leagueView(back)};
+ if($('lgc'))$('lgc').onclick=async()=>{if(LG.busy)return;LG.busy=true;done(await lgCall({mode:'create'}))};
+ if($('lgj'))$('lgj').onclick=async()=>{const c=$('lgcode').value.trim().toUpperCase();if(c.length<6){toast('Le code fait 6 caractères');return}LG.busy=true;done(await lgCall({mode:'join',code:c}))};
+ if($('lginv'))$('lginv').onclick=async()=>{const txt=`Rejoins ma ligue Cogito 🏆 Code : ${B.code}\n${location.origin}/app.html`;try{if(navigator.share)await navigator.share({text:txt});else{await navigator.clipboard.writeText(txt);toast('Code copié')}}catch(e){}};
+ if($('lgq'))$('lgq').onclick=async()=>{if(!(await ask('Quitter cette ligue ?','Quitter')))return;await lgCall({mode:'leave',code:B.code});S.leagues=[];LG.boards=null;save();leagueView(back)}}
+async function openLeague(back){LG.err='';if((S.leagues||[]).length){loading('Je charge ta ligue…');const r=await lgSync();if(r&&!r.ok)LG.err=r.setup?'La ligue arrive très bientôt.':(r.error||'')}leagueView(back)}
+/* accès : une ligne sur l'accueil, et un bouton dans l'onglet de Nova */
+{const _h5=home;home=function(){const r=_h5.apply(this,arguments);try{if(window.COGITO_SERVER&&!$('lgline')){const d=document.createElement('button');d.id='lgline';d.className='card tap lgline';const R=S.lgRank;d.innerHTML=`<span style="font-size:24px">🏆</span><span style="flex:1;text-align:left">${(S.leagues||[]).length&&R?`<b>${R.r}${R.r===1?'er':'e'} de ta ligue</b> sur ${R.n}<br><small class="mu">✦ ${xpWeekNow()} cette semaine</small>`:`<b>Défie tes potes</b><br><small class="mu">Ligue de la semaine : qui gagnera le plus de ✦ ?</small>`}</span><span class="go">›</span>`;const nc=A.querySelector('.nextc');(nc||A.lastChild).after(d);d.onclick=()=>openLeague(home)}}catch(e){}return r}}
+{const _pf3=profilo;profilo=function(sec){const r=_pf3.apply(this,arguments);try{if(sec==='lum'&&window.COGITO_SERVER&&!$('lgb2')){const d=document.createElement('button');d.id='lgb2';d.className='card tap shopbtn';d.innerHTML=`<span style="font-size:30px">🏆</span><span style="flex:1;text-align:left"><b>Ligue de la semaine</b><br><small class="mu">✦ ${xpWeekNow()} gagnés cette semaine</small></span><span class="go">›</span>`;const s=$('shopb');(s||A.firstChild).after(d);d.onclick=()=>openLeague(()=>profilo('lum'))}}catch(e){}return r}}
 /* ===== Contrôles : ton cours devient un programme de révision ===== */
 let ED={txt:'',s:null,type:'Questions de cours',n:0};
 function envoyo(){const cs=(S.cours||[]).slice().reverse();cs.forEach(fixCours);ED.s=ED.s&&S.mats.includes(ED.s)?ED.s:S.mats[0];
