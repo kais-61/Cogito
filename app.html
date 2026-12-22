@@ -430,10 +430,10 @@ if(!res.ok){var j={};try{j=await res.json()}catch(e){}window.AI_LASTERR=(j.error
 window.AI_LASTERR='';return res.json()};
 var s=async function(p,o){var r=await call(p,o);return {text:r.text}};
 s.json=async function(p,o){o=Object.assign({},o,{json:true});var r=await call(p,o);if(r.json===undefined)throw new Error('json');return r.json};
-s.limits=async function(){return {images:true}};
+s.limits=async function(){await ready();return {images:PRO!==false}};
 /* l'IA n'est proposée que si la clé est bien installée sur le serveur */
-var READY=null,ASKED=0;
-async function ready(){if(READY!==null&&Date.now()-ASKED<60000)return READY;ASKED=Date.now();try{var r=await fetch('/api/ai?ping=1',{cache:'no-store'});var j=await r.json();READY=!!j.ready}catch(e){READY=READY===null?false:READY}return READY}
+var READY=null,ASKED=0,PRO=null;
+async function ready(){if(READY!==null&&Date.now()-ASKED<60000)return READY;ASKED=Date.now();try{var r=await fetch('/api/ai?ping=1',{cache:'no-store'});var j=await r.json();READY=!!j.ready;PRO=j.claude===undefined?READY:!!j.claude;window.AI_PRO=PRO}catch(e){READY=READY===null?false:READY}return READY}
 window.claude={use:async function(n){if(n!=='sample')return null;return (await ready())?s:null}};})();
 </script>
 
