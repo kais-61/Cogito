@@ -368,6 +368,12 @@ body.game .hello svg{width:64px;height:64px}
 .lgn.m0{background:#FFC61A;color:#3A2600}.lgn.m1{background:#D6DCE4;color:#2B3440}.lgn.m2{background:#E7A56B;color:#3D1E05}
 .card.lgph{display:flex;gap:14px;align-items:center}
 .pd .lgn{margin-top:4px}
+.posegrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pose{display:flex;flex-direction:column;align-items:center;gap:2px;background:#F6F4FC;border:2px solid transparent;border-radius:16px;padding:6px 2px 8px;font:700 12.5px var(--fd);color:var(--tx)}
+.pose.on{border-color:#7C3AED;background:#EFE8FF}
+.cropv{position:relative;width:260px;height:260px;margin:0 auto;overflow:hidden;border-radius:20px;background:#111;touch-action:none;cursor:grab}
+.cropv img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-select:none;pointer-events:none}
+.cropr{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.5);pointer-events:none;outline:2px solid rgba(255,255,255,.8);outline-offset:-2px}
 </style></head><body class="t-home"><main id="app"></main>
 <script>
 /* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
@@ -973,12 +979,18 @@ function dragon(size,o){const R=(S&&S.rv)||{c:0,n:'Draco'},ci=(o.c??R.c??0)%PAL.
   if(st>=6)b+=`<g class="orbit"><path d="M108 30l4 7-4 7-4-7z" fill="#A5F3FC"/><path d="M12 76l3 5-3 5-3-5z" fill="#FDE68A"/></g>`}
  let x=`<svg viewBox="0 0 120 120" width="${size}" height="${size}" class="rv dragon ${o.cls||''}" role="img" aria-label="${esc(R.n||'Draco')}">${defs}<circle class="halo" cx="60" cy="${st===0?68:64}" r="${st===0?42:58}" fill="url(#${id}h)"/>${b}`;
  const ex=8.5*k,ey=cy-3*k,ew=5.6*k,eh=(m==='sad'?6:10.5)*k;
- x+=`<g class="eyes"><g class="pp"><rect x="${cx-ex-ew/2}" y="${ey-eh/2}" width="${ew}" height="${eh}" rx="${ew/2}" fill="${dk}"/><rect x="${cx+ex-ew/2}" y="${ey-eh/2}" width="${ew}" height="${eh}" rx="${ew/2}" fill="${dk}"/><circle cx="${cx-ex+1}" cy="${ey-eh/4}" r="${1.4*k}" fill="#fff"/><circle cx="${cx+ex+1}" cy="${ey-eh/4}" r="${1.4*k}" fill="#fff"/></g></g>`;
+ if(m==='cool')x+=`<g class="eyes"><rect x="${cx-ex-6*k}" y="${ey-4.5*k}" width="${11*k}" height="${8*k}" rx="${3*k}" fill="${dk}"/><rect x="${cx+ex-5*k}" y="${ey-4.5*k}" width="${11*k}" height="${8*k}" rx="${3*k}" fill="${dk}"/><path d="M${cx-ex+5*k} ${ey-2*k}H${cx+ex-5*k}" stroke="${dk}" stroke-width="${1.6*k}"/><path d="M${cx-ex-3*k} ${ey-2.5*k}l${3*k} 0" stroke="#fff" stroke-width="${1.2*k}" stroke-linecap="round" opacity=".7"/><path d="M${cx+ex-2*k} ${ey-2.5*k}l${3*k} 0" stroke="#fff" stroke-width="${1.2*k}" stroke-linecap="round" opacity=".7"/></g>`;
+ else if(m==='wink')x+=`<g class="eyes"><rect x="${cx-ex-ew/2}" y="${ey-eh/2}" width="${ew}" height="${eh}" rx="${ew/2}" fill="${dk}"/><circle cx="${cx-ex+1}" cy="${ey-eh/4}" r="${1.4*k}" fill="#fff"/><path d="M${cx+ex-4*k} ${ey+1*k}Q${cx+ex} ${ey-4*k} ${cx+ex+4*k} ${ey+1*k}" stroke="${dk}" stroke-width="${2*k}" fill="none" stroke-linecap="round"/></g>`;
+ else x+=`<g class="eyes"><g class="pp"><rect x="${cx-ex-ew/2}" y="${ey-eh/2}" width="${ew}" height="${eh}" rx="${ew/2}" fill="${dk}"/><rect x="${cx+ex-ew/2}" y="${ey-eh/2}" width="${ew}" height="${eh}" rx="${ew/2}" fill="${dk}"/><circle cx="${cx-ex+1}" cy="${ey-eh/4}" r="${1.4*k}" fill="#fff"/><circle cx="${cx+ex+1}" cy="${ey-eh/4}" r="${1.4*k}" fill="#fff"/></g></g>`;
+ if(m==='angry'||m==='roar')x+=`<path d="M${cx-ex-4.5*k} ${ey-eh/2-4*k}L${cx-ex+4*k} ${ey-eh/2-0.5*k}M${cx+ex+4.5*k} ${ey-eh/2-4*k}L${cx+ex-4*k} ${ey-eh/2-0.5*k}" stroke="${dk}" stroke-width="${2.4*k}" stroke-linecap="round"/>`;
  x+=`<ellipse cx="${cx-15*k}" cy="${cy+5*k}" rx="${4*k}" ry="${2.4*k}" fill="#FF6B9A" opacity=".45"/><ellipse cx="${cx+15*k}" cy="${cy+5*k}" rx="${4*k}" ry="${2.4*k}" fill="#FF6B9A" opacity=".45"/>`;
  const my=cy+(st===0?6:8)*k;
  if(m==='sad')x+=`<path d="M${cx-5*k} ${my+4*k}Q${cx} ${my-1*k} ${cx+5*k} ${my+4*k}" stroke="${dk}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
  else if(m==='wow')x+=`<ellipse cx="${cx}" cy="${my+3*k}" rx="${3*k}" ry="${4*k}" fill="${dk}"/>`;
- else if(m==='cheer')x+=`<path d="M${cx-6*k} ${my}Q${cx} ${my+10*k} ${cx+6*k} ${my}Z" fill="${dk}"/>${st>=1?`<path d="M${cx-3*k} ${my+.5}l1.6 3 1.6-3z" fill="#fff"/>`:''}`;
+ else if(m==='angry')x+=`<path d="M${cx-6*k} ${my+4*k}Q${cx} ${my-1*k} ${cx+6*k} ${my+4*k}Z" fill="${dk}"/><path d="M${cx-4*k} ${my+2.2*k}l${2*k} ${-1.2*k} ${2*k} ${1.2*k} ${2*k} ${-1.2*k} ${2*k} ${1.2*k}" stroke="#fff" stroke-width="${0.9*k}" fill="none"/>`;
+ else if(m==='roar')x+=`<ellipse cx="${cx}" cy="${my+3.5*k}" rx="${6.5*k}" ry="${5.5*k}" fill="${dk}"/><path d="M${cx-4.5*k} ${my-0.5*k}l${1.5*k} ${3*k} ${1.5*k} ${-3*k}M${cx+1.5*k} ${my-0.5*k}l${1.5*k} ${3*k} ${1.5*k} ${-3*k}" fill="#fff"/><ellipse cx="${cx}" cy="${my+6.5*k}" rx="${3*k}" ry="${1.6*k}" fill="#FF6B9A"/>`;
+ else if(m==='cool')x+=`<path d="M${cx-4*k} ${my+1*k}Q${cx+1*k} ${my+4*k} ${cx+6*k} ${my-1.5*k}" stroke="${dk}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+ else if(m==='cheer'||m==='wink')x+=`<path d="M${cx-6*k} ${my}Q${cx} ${my+10*k} ${cx+6*k} ${my}Z" fill="${dk}"/>${st>=1?`<path d="M${cx-3*k} ${my+.5}l1.6 3 1.6-3z" fill="#fff"/>`:''}`;
  else x+=`<path d="M${cx-5*k} ${my}Q${cx} ${my+5*k} ${cx+5*k} ${my}" stroke="${dk}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
  if(st>=2)x+=`<path class="spk" d="M104 18l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#fff"/>`;
  return x+'</svg>'}
@@ -1035,12 +1047,18 @@ async function explain(q,after){const o=overlay(`<div class="box pop" style="tex
  let r=null;if(await aiCan())r=await aiJson(SYS+`${CTX()}
 Matière : ${q.s}. Question : ${q.q}
 Bonne réponse : ${q.a}
-${q.u?'Réponse de l’élève : '+q.u+'\n':''}L’élève ne comprend pas. Explique simplement, en 3 phrases maximum, pourquoi la bonne réponse est celle-ci${q.u?' et ce qui n’allait pas dans sa réponse':''}. Donne une astuce pour retenir. Puis pose une NOUVELLE question du même type, proche mais différente, en QCM à 3 choix.
-JSON strict : {"explication":"…","astuce":"…","question":{"q":"…","o":["…","…","…"],"i":0}}`);
+${q.u?'Réponse de l’élève : '+q.u+'\n':''}L’élève s’est trompé et n’a pas compris. Tu es un prof qui explique en face à face, en tutoyant.
+Règles :
+- Ne recopie pas la question et ne te contente pas de redire la bonne réponse : explique LE POURQUOI.
+- « tonchoix » : ${q.u?'dis ce qu’il a répondu et pourquoi c’est tentant mais faux (la confusion précise), en 1 ou 2 phrases, sans le juger ; rappelle que se tromper fait partie de l’apprentissage':'dis en une phrase que c’est normal de bloquer sur ce point'}.
+- « pourquoi » : explique le raisonnement qui mène à la bonne réponse : la règle, le mécanisme, la cause et la conséquence, avec un exemple concret ou une image parlante. 3 à 5 phrases courtes, vocabulaire du programme de ${NIV[S.niv]||'lycée'}.
+- « astuce » : un moyen simple de ne plus se tromper.
+- Puis une NOUVELLE question du même type, proche mais différente, en QCM à 3 choix.
+JSON strict : {"tonchoix":"…","pourquoi":"…","astuce":"…","question":{"q":"…","o":["…","…","…"],"i":0}}`);
  const box=o.querySelector('.box');
- if(!r||!r.explication){box.innerHTML=`${coach('Reprenons calmement.','happy')}<div class="card fic"><p><b>La bonne réponse :</b> ${esc(q.a)}</p>${q.u?`<p class="small mu">Tu avais répondu : « ${esc(q.u)} »</p>`:''}<p class="small">Relis la fiche du chapitre « ${esc(q.ch||'')} » : je te reposerai cette question dans tes prochaines missions.</p></div><p class="small mu">${S.ia===false?'L’IA est coupée dans les réglages.':'L’explication par l’IA n’a pas répondu.'}</p><button class="b3d gold" id="ex1">J’ai compris</button>`;$('ex1').onclick=close;return}
+ if(r&&!r.explication&&r.pourquoi)r.explication=(r.tonchoix?r.tonchoix+'\n\n':'')+r.pourquoi;if(!r||!r.explication){const L=localWhy(q);if(L){box.innerHTML=`${coach(L.head,'happy')}<div class="card fic whyc"><p><b>La bonne réponse :</b> ${esc(q.a)}</p><p><b>Pourquoi :</b> ${esc(L.why)}</p>${L.more?`<p class="small mu">${esc(L.more)}</p>`:''}</div><button class="b3d gold" id="ex1">J’ai compris</button>`;$('ex1').onclick=close;return}box.innerHTML=`${coach('Reprenons calmement.','happy')}<div class="card fic"><p><b>La bonne réponse :</b> ${esc(q.a)}</p>${q.u?`<p class="small mu">Tu avais répondu : « ${esc(q.u)} »</p>`:''}<p class="small">Relis la fiche du chapitre « ${esc(q.ch||'')} » : je te reposerai cette question dans tes prochaines missions.</p></div><p class="small mu">${S.ia===false?'L’IA est coupée dans les réglages.':'L’explication par l’IA n’a pas répondu.'}</p><button class="b3d gold" id="ex1">J’ai compris</button>`;$('ex1').onclick=close;return}
  const nq=r.question&&Array.isArray(r.question.o)&&Number.isInteger(r.question.i)?r.question:null;
- box.innerHTML=`${coach(esc(r.explication),'happy')}${r.astuce?`<p class="tip">💡 ${esc(r.astuce)}</p>`:''}${nq?`<p class="lab2" style="margin-top:14px">À toi : une question du même type</p><p class="big2">${esc(nq.q)}</p>${nq.o.map((x,i)=>`<button class="opt" data-j="${i}"><span class="k">${'ABC'[i]}</span>${esc(x)}</button>`).join('')}<div id="exr"></div>`:'<button class="b3d gold" id="ex1">J’ai compris</button>'}`;
+ box.innerHTML=`${r.tonchoix?coach(esc(r.tonchoix),'happy')+`<div class="card fic whyc"><p><b>Pourquoi :</b> ${esc(r.pourquoi||'')}</p></div>`:coach(esc(r.explication),'happy')}${r.astuce?`<p class="tip">💡 ${esc(r.astuce)}</p>`:''}${nq?`<p class="lab2" style="margin-top:14px">À toi : une question du même type</p><p class="big2">${esc(nq.q)}</p>${nq.o.map((x,i)=>`<button class="opt" data-j="${i}"><span class="k">${'ABC'[i]}</span>${esc(x)}</button>`).join('')}<div id="exr"></div>`:'<button class="b3d gold" id="ex1">J’ai compris</button>'}`;
  if(!nq){$('ex1').onclick=close;return}
  box.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{const j=+b.dataset.j,ok=j===nq.i;box.querySelectorAll('[data-j]').forEach(x=>x.disabled=true);b.classList.add(ok?'good':'bad');if(!ok)box.querySelector(`[data-j="${nq.i}"]`).classList.add('good');snd(ok?'ok':'ko');
   if(ok){const g=xpAdd(5);S.sv=S.sv||{};S.sv.fix=(S.sv.fix||0)+1;save()}
@@ -1070,7 +1088,7 @@ function run(cfg){
    chk.onclick=async()=>{const tx=t.value.trim();if(tx.length<15)return;lock=true;chk.disabled=true;chk.textContent='Je corrige…';const c=await correctRedac(q,tx);if(c){z.innerHTML=corHtml(c);done(q,c.fr>=.6,c.fr)}else if(!(await aiUnavail(z))){chk.textContent='Corriger';chk.disabled=false;lock=false}else{chk.textContent='Valider';z.innerHTML=`<p class="mu">Relis-toi et coche ce que tu as réussi :</p>${q.c.map(x=>`<label class="chk"><input type="checkbox"><span>${esc(x)}</span></label>`).join('')}`;enable(true);lock=false;chk.onclick=()=>{const n=z.querySelectorAll('input:checked').length;lock=true;done(q,n/q.c.length>=.6,n/q.c.length)}}}}}
  function react(ok){const p=$('qp');if(p)p.innerHTML=perso(70,{mood:ok?'cheer':'sad',cls:ok?'jump2':'shake'})}
  function check(){if(lock)return;const q=cfg.qs[st.i];
-  if(q.t==='qcm'){if(sel==null)return;lock=true;const ok=sel===q.i;const bs=$('zone').querySelectorAll('.opt');bs.forEach(b=>b.disabled=true);bs[sel].classList.add(ok?'good':'bad');if(!ok&&!test)bs[q.i].classList.add('good');q.u=q.o[sel];done(q,ok,ok?1:0,q.e)}
+  if(q.t==='qcm'){if(sel==null)return;lock=true;const ok=sel===q.i;q.u=ok?'':String(q.o[sel]);const bs=$('zone').querySelectorAll('.opt');bs.forEach(b=>b.disabled=true);bs[sel].classList.add(ok?'good':'bad');if(!ok&&!test)bs[q.i].classList.add('good');q.u=q.o[sel];done(q,ok,ok?1:0,q.e)}
   else{const v=$('ans').value.trim();if(!v)return;lock=true;$('ans').disabled=true;const ok=soft(v,q.a,test?.35:.4);q.u=v;done(q,ok,ok?1:0,q.num?(q.e||null):null,!ok&&!test&&!q.num)}}
  function done(q,ok,frac,expl,canOverride){const base=q.t==='redac'?30:10;const qid=q.id||hash(q.q),wasF=S.fautes.some(f=>f.id===qid);st.tot++;st.max+=base;st.pts+=base*frac;const good=frac>=.6;
   if(good){st.ok++;st.combo++;st.kos=0;st.best=Math.max(st.best,st.combo);S.good=(S.good||0)+1}else{st.combo=0;st.kos=(st.kos||0)+1}const fixed=good&&wasF&&!test;
@@ -1133,6 +1151,19 @@ async function guided(cfg){const {s,min=30}=cfg,c=cfg.cours;const nQ={30:5,45:8,
   const sh=G.det.filter(d=>d.t==='short'||d.t==='qcm');if(sh.length>=3)S.surp={d:day(),s,items:sh.slice(0,3).map(d=>({q:d.q,a:d.a,s:d.s})),hi:S.hist.length-1};save();
   cfg.onEnd&&cfg.onEnd({ok:G.ok,tot:G.tot,xp:G.xp,sec,x,pen,val,pc:G.tot?G.ok/G.tot:0,det:G.det,best:G.best,xp0:G.xp0,guided:true,note:G.cor?G.cor.note:null})}
  s1()}
+
+/* explication sans IA : on retrouve dans le cours complet les phrases qui justifient la bonne réponse */
+function localWhy(q){try{const s=q.s,t=q.ch;const words=x=>norm(x).split(' ').filter(w=>w.length>=4&&!STOP.has(w));
+ const C=typeof coursOf==='function'&&t?coursOf(s,t):null;const pool=[];
+ if(C){(C.p||[]).forEach(p=>p[1].forEach(x=>pool.push(x)));(C.d||[]).forEach(d=>pool.push(d[0]+' : '+d[1]+'.'));(C.r||[]).forEach(r=>pool.push(r[0]+' : '+r[1]+'.'))}
+ const ch=t&&allChaps(s).find(c=>c.t===t);if(ch&&ch.f)ch.f.split(/(?<=\.)\s/).forEach(x=>pool.push(x));
+ if(q.e)return{head:q.u?`Tu as répondu « ${String(q.u).slice(0,60)} ». Ça arrive, regardons le calcul étape par étape.`:'Regardons le calcul étape par étape.',why:q.e};
+ if(!pool.length)return null;const kw=new Set([...words(q.q),...words(q.a),...words(q.a)]);const ka=new Set(words(q.a));
+ const sc=pool.map(x=>{const w=words(x);let n=0;w.forEach(z=>{const p=z.slice(0,6);if([...ka].some(a=>a.startsWith(p)||z.startsWith(a.slice(0,6))))n+=2;else if([...kw].some(a=>a.startsWith(p)))n+=1});return[n,x]}).sort((a,b)=>b[0]-a[0]);
+ const aw=new Set(words(q.a)),qw=new Set(words(q.q));const fresh=x=>{const w=words(x);if(!w.length)return 0;const same=w.filter(z=>aw.has(z)||qw.has(z)).length;return 1-same/w.length};
+ const ok=sc.filter(([n,x])=>n>=2&&fresh(x)>=.45&&norm(x)!==norm(q.a));if(!ok.length)return null;const best=ok[0][1],more=ok[1]?ok[1][1]:'';
+ const wrong=q.u&&norm(q.u)!==norm(q.a);
+ return{head:wrong?`Tu as répondu « ${String(q.u).slice(0,70).replace(/[.\s]+$/,'')} ». C’est normal de se tromper, beaucoup d’élèves font cette confusion. Voici ce qui fait la différence :`:'Pas de panique, voici le point clé du cours :',why:best,more}}catch(e){return null}}
 /* ===== Contrôles : découpage du cours, faits marquants, programme jour par jour ===== */
 function extractFacts(txt){const s=txt.replace(/\n+/g,' ').split(/(?<=[.!?])\s+/).map(x=>x.trim()).filter(x=>x.length>=35&&x.length<=190);const good=s.filter(x=>/\d|\best\b|\bsont\b|:|signifie|désigne|permet/.test(x));return shuf(good.length>=3?good:s).slice(0,8)}
 function localNotions(txt){const lines=txt.split(/\n/).map(l=>l.trim()).filter(Boolean);const isHead=l=>l.length>2&&l.length<70&&!/[.;,]$/.test(l)&&(/^([IVX]+|[A-H]|\d+|[a-h])\s*[.)–-]\s*/.test(l)||(l===l.toUpperCase()&&/[A-ZÀ-Ý]{3}/.test(l)));
@@ -3268,22 +3299,22 @@ function weekStart(){const d=new Date();const k=(d.getDay()+6)%7;d.setDate(d.get
 function xpWeekNow(){const ws=weekStart();return Object.entries(S.xpd||{}).filter(([d])=>d>=ws).reduce((a,[,v])=>a+v,0)}
 const LG={boards:null,busy:false,err:''};
 async function pushEndpoint(){try{if(!('serviceWorker' in navigator)||!S.notif)return null;const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();return sub?sub.endpoint:null}catch(e){return null}}
-async function lgCall(body){try{body=Object.assign({endpoint:await pushEndpoint()},body);const r=await fetch('/api/league',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({uuid:devUUID(),name:S.nom,st:stage(S.xp),skin:S.rv.skin||null,c:S.rv.c||0,pet:S.rv.pet==='l'?'l':'d',tot:S.xp,xp:xpWeekNow(),ph:S.ph||''},body))});if(r.status===404&&!r.headers.get('content-type'))return{ok:false,error:'La ligue n’est pas encore installée sur ce site.',setup:true};return await r.json()}catch(e){return{ok:false,error:'Pas de connexion internet.'}}}
+async function lgCall(body){try{body=Object.assign({endpoint:await pushEndpoint()},body);const r=await fetch('/api/league',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({uuid:devUUID(),name:S.nom,st:stage(S.xp),skin:S.rv.skin||null,c:S.rv.c||0,pet:S.rv.pet==='l'?'l':'d',tot:S.xp,xp:xpWeekNow(),ph:S.ph||'',pose:S.pose||''},body))});if(r.status===404&&!r.headers.get('content-type'))return{ok:false,error:'La ligue n’est pas encore installée sur ce site.',setup:true};return await r.json()}catch(e){return{ok:false,error:'Pas de connexion internet.'}}}
 async function lgSync(){if(!window.COGITO_SERVER||!(S.leagues||[]).length)return null;const r=await lgCall({mode:'sync',codes:S.leagues});if(r.ok){LG.boards=r.boards;S.leagues=r.boards.map(b=>b.code);S.lgSync=Date.now();const B=r.boards[0];const me=B?B.rows.findIndex(x=>x.me)+1:0;
  if(me>0){const prev=S.lgRank&&S.lgRank.w===B.week?S.lgRank.r:null;S.lgRank={r:me,n:B.rows.length,w:B.week,gap:me>1?B.rows[me-2].xp-B.rows[me-1].xp:(B.rows[1]?B.rows[0].xp-B.rows[1].xp:0)};if(prev&&me<prev)setTimeout(()=>toastL(me===1?'🔥 Tu passes 1er de ta ligue !':`⚡ Tu passes ${me}e de ta ligue !`),600)}
  /* victoire de la semaine passée : +100 ✦ une seule fois */
  if(B&&B.last&&B.last.podium[0]&&B.last.podium[0].me){S.lgWon=S.lgWon||{};if(!S.lgWon[B.last.week]){S.lgWon[B.last.week]=1;S.xp+=100;S.trophees=(S.trophees||0)+1;setTimeout(()=>{snd('win');confetti(90);toastL('🏆 Tu as gagné la ligue de la semaine ! +100 ✦')},800)}}save()}return r}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&S&&(S.leagues||[]).length&&Date.now()-(S.lgSync||0)>10*60e3)lgSync()});
 function leagueView(back){back=back||home;const B=(LG.boards||[])[0],end=7-((new Date().getDay()+6)%7);
- const av=(x,sz,mood)=>x.ph&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.ph)?`<img class="lgav" src="${x.ph}" alt="" style="width:${sz}px;height:${sz}px">`:perso(sz,{st:x.st,c:x.c,skin:x.skin,pet:x.pet,mood});
+ const av=(x,sz,mood)=>x.ph&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.ph)?`<img class="lgav" src="${x.ph}" alt="" style="width:${sz}px;height:${sz}px">`:perso(sz,{st:x.st,c:x.c,skin:x.skin,pet:x.pet,mood:x.pose||mood});
  const row=(x,i)=>`<div class="lgr ${x.me?'me':''}"><span class="lgn m${i}">${i+1}</span>${av(x,40,i===0?'cheer':'happy')}<b>${esc(x.name)}${x.me?' (toi)':''}${x.tot?` <small class="mu">Niv. ${petLvl(x.tot)}</small>`:''}${x.wins?` <span class="lgw">🏆${x.wins>1?'×'+x.wins:''}</span>`:''}</b><span class="lgx">✦ ${x.xp}</span></div>`;
  const meI=B?B.rows.findIndex(x=>x.me):-1,gapTxt=B&&meI>0?`Il te manque <b>${B.rows[meI-1].xp-B.rows[meI].xp+1} ✦</b> pour passer ${meI===1?'1er':(meI)+'e'}.`:B&&meI===0&&B.rows[1]?`Tu es 1er avec <b>${B.rows[0].xp-B.rows[1].xp} ✦</b> d’avance. Tiens bon !`:'';
  const lastH=B&&B.last&&B.last.podium.length?`<div class="card lglast"><p class="lab2">La semaine dernière</p><div class="lgpod">${B.last.podium.map((x,i)=>`<div class="pd p${i}">${av(x,i?44:58,'cheer')}<b>${esc(x.name)}</b><small>✦ ${x.xp}</small><span class="lgn m${i}">${i+1}</span></div>`).join('')}</div></div>`:'';
  view('prof',`<button class="back" id="bk">← Retour</button><h1 class="wh">🏆 Ligue de la semaine</h1><p class="wh2">Le plus de ✦ gagnés cette semaine l’emporte. Remise à zéro chaque lundi${B?` · fin dans ${end} jour${end>1?'s':''}`:''}.</p>
  ${LG.err?`<div class="card">${coach(LG.err)}</div>`:''}
- ${B?`${gapTxt?`<div class="card lggap">${gapTxt}<br><small class="mu">Fin de la ligue dimanche soir. Le gagnant reçoit un trophée 🏆 et +100 ✦.</small></div>`:''}<div class="card lgb">${B.rows.map(row).join('')}</div>${S.notif?'':`<div class="card lgnot"><b>Sois prévenu quand un pote te dépasse</b><p class="small mu" style="margin:4px 0 10px">Une notification dès que quelqu’un te double dans la ligue, et le résultat le dimanche.</p><button class="b3d gold" id="lgnotif">Activer les notifications</button></div>`}<div class="card lgph">${S.ph?`<img class="lgav" src="${S.ph}" alt="" style="width:56px;height:56px">`:perso(56,{st:stage(S.xp),c:S.rv.c,skin:S.rv.skin,pet:S.rv.pet})}<div style="flex:1"><b>Ta photo de profil</b><p class="small mu" style="margin:2px 0 8px">Visible seulement par les membres de tes ligues.</p><button class="b3d white sm" id="lgphb" style="margin:0">${S.ph?'Changer la photo':'Ajouter une photo'}</button>${S.ph?'<button class="linkb" id="lgphx" style="color:var(--mu)">Remettre mon dragon</button>':''}</div></div>${lastH}<div class="card"><p class="lab2">Invite tes potes</p><p class="lgcode">${esc(B.code)}</p><button class="b3d gold" id="lginv">Envoyer le code</button><button class="linkb" id="lgq" style="color:var(--mu)">Quitter la ligue</button></div>`
+ ${B?`${gapTxt?`<div class="card lggap">${gapTxt}<br><small class="mu">Fin de la ligue dimanche soir. Le gagnant reçoit un trophée 🏆 et +100 ✦.</small></div>`:''}<div class="card lgb">${B.rows.map(row).join('')}</div>${S.notif?'':`<div class="card lgnot"><b>Sois prévenu quand un pote te dépasse</b><p class="small mu" style="margin:4px 0 10px">Une notification dès que quelqu’un te double dans la ligue, et le résultat le dimanche.</p><button class="b3d gold" id="lgnotif">Activer les notifications</button></div>`}<div class="card lgph">${S.ph?`<img class="lgav" src="${S.ph}" alt="" style="width:64px;height:64px">`:perso(64,{st:stage(S.xp),c:S.rv.c,skin:S.rv.skin,pet:S.rv.pet,mood:S.pose||'happy'})}<div style="flex:1"><b>Ta photo de profil</b><p class="small mu" style="margin:2px 0 8px">Visible seulement par les membres de tes ligues.</p><button class="b3d white sm" id="lgphb" style="margin:0">Changer</button></div></div>${lastH}<div class="card"><p class="lab2">Invite tes potes</p><p class="lgcode">${esc(B.code)}</p><button class="b3d gold" id="lginv">Envoyer le code</button><button class="linkb" id="lgq" style="color:var(--mu)">Quitter la ligue</button></div>`
  :`<div class="card">${coach('Crée une ligue et envoie le code à tes potes : chaque semaine, celui qui gagne le plus de ✦ en révisant gagne la ligue.')}<button class="b3d gold" id="lgc">${LG.busy?'…':'Créer une ligue'}</button><p class="lab2" style="margin-top:14px">Tu as un code ?</p><div class="row"><input type="text" id="lgcode" maxlength="6" placeholder="EX : K7PM2Q" autocapitalize="characters" style="flex:1;margin:0;text-transform:uppercase"><button class="b3d blue sm" id="lgj" style="width:auto;margin:0 0 0 8px">Rejoindre</button></div><p class="small mu" style="margin-top:10px">Seuls ton prénom, ton niveau, l’apparence de ${esc(S.rv.n)} et tes ✦ de la semaine sont visibles par ta ligue.</p></div>`}`);
- $('bk').onclick=back;if($('lgnotif'))$('lgnotif').onclick=async()=>{await notifOn();await lgSync();leagueView(back)};if($('lgphb'))$('lgphb').onclick=async()=>{const fs=(await pickFiles(false,'image/*')).filter(f=>f.type.startsWith('image/'));if(!fs.length)return;const ph=await squarePhoto(fs[0],72);if(!ph)return toastL('Photo illisible, essaie une autre.');S.ph=ph;save();await lgSync();snd('ok');leagueView(back)};if($('lgphx'))$('lgphx').onclick=async()=>{S.ph='';save();await lgSync();leagueView(back)};
+ $('bk').onclick=back;if($('lgnotif'))$('lgnotif').onclick=async()=>{await notifOn();await lgSync();leagueView(back)};if($('lgphb'))$('lgphb').onclick=()=>profilePick(()=>leagueView(back));
  const done=r=>{LG.busy=false;if(!r.ok){LG.err=r.setup?'La ligue arrive très bientôt : elle sera activée dans quelques jours.':(r.error||'Erreur');return leagueView(back)}LG.err='';LG.boards=[r.board];S.leagues=[r.board.code];save();snd('win');confetti(50);leagueView(back)};
  if($('lgc'))$('lgc').onclick=async()=>{if(LG.busy)return;LG.busy=true;done(await lgCall({mode:'create'}))};
  if($('lgj'))$('lgj').onclick=async()=>{const c=$('lgcode').value.trim().toUpperCase();if(c.length<6){toast('Le code fait 6 caractères');return}LG.busy=true;done(await lgCall({mode:'join',code:c}))};
@@ -3301,6 +3332,32 @@ async function openLeague(back){LG.err='';if((S.leagues||[]).length){loading('Je
 
 /* photo de profil carrée, petite (≈4 Ko), recadrée au centre */
 function squarePhoto(file,sz){return new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=sz;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,sz,sz);let q=.8,d=c.toDataURL('image/jpeg',q);while(d.length>8500&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}URL.revokeObjectURL(im.src);res(d.length<=8500?d:null)};im.onerror=()=>res(null);im.src=URL.createObjectURL(file)})}
+
+/* photo de profil : une pose de ton dragon, ou ta photo recadrée */
+const POSES=[['happy','Content'],['cheer','Victoire'],['cool','Trop cool'],['wink','Clin d’œil'],['angry','Énervé'],['roar','Rugissement']];
+function profilePick(done){const o=overlay(`<div class="box pop" style="text-align:left"><h2 style="margin:0 0 4px;font:800 21px var(--fd);color:#1d1640">Ta photo de profil</h2><p class="small mu" style="margin:0 0 12px">Choisis une pose de ${esc(S.rv.n||'ton dragon')}, ou mets ta propre photo.</p>
+ <div class="posegrid">${POSES.map(([m,l])=>`<button class="pose ${!S.ph&&(S.pose||'happy')===m?'on':''}" data-pose="${m}">${perso(78,{st:stage(S.xp),c:S.rv.c,skin:S.rv.skin,pet:S.rv.pet,mood:m})}<span>${l}</span></button>`).join('')}</div>
+ <button class="b3d blue" id="ppme" style="margin-top:12px">Utiliser ma photo</button><button class="linkb" id="ppx" style="display:block;margin:8px auto 0;color:var(--mu)">Fermer</button></div>`);
+ o.querySelectorAll('[data-pose]').forEach(b=>b.onclick=async()=>{S.pose=b.dataset.pose;S.ph='';save();snd('ok');o.remove();try{await lgSync()}catch(e){}done&&done()});
+ o.querySelector('#ppx').onclick=()=>o.remove();
+ o.querySelector('#ppme').onclick=async()=>{const fs=(await pickFiles(false,'image/*')).filter(f=>f.type.startsWith('image/'));if(!fs.length)return;o.remove();const ph=await cropPhoto(fs[0]);if(!ph)return done&&done();S.ph=ph;save();snd('ok');try{await lgSync()}catch(e){}done&&done()}}
+/* recadrage : on glisse pour déplacer, on zoome avec le curseur ; sortie nette en 192 px */
+function cropPhoto(file){return new Promise(res=>{const url=URL.createObjectURL(file),im=new Image();im.onerror=()=>{toastL('Photo illisible, essaie une autre.');res(null)};im.onload=()=>{
+ const V=260,base=Math.max(V/im.width,V/im.height);let z=1,x=0,y=0;
+ const o=overlay(`<div class="box pop"><h2 style="margin:0 0 10px;font:800 21px var(--fd);color:#1d1640">Recadre ta photo</h2><div class="cropv" id="cv"><img id="ci" src="${url}" alt="" draggable="false"><div class="cropr"></div></div>
+  <input type="range" id="cz" min="1" max="4" step="0.01" value="1" aria-label="Zoom" style="width:100%;margin:14px 0 4px"><p class="small mu" style="margin:0 0 10px">Glisse la photo pour la placer, zoome avec le curseur.</p>
+  <button class="b3d gold" id="cok">Valider</button><button class="linkb" id="cno" style="display:block;margin:8px auto 0;color:var(--mu)">Annuler</button></div>`);
+ const ci=o.querySelector('#ci'),cv=o.querySelector('#cv');
+ const clamp=()=>{const w=im.width*base*z,h=im.height*base*z;x=Math.min((w-V)/2,Math.max(-(w-V)/2,x));y=Math.min((h-V)/2,Math.max(-(h-V)/2,y));ci.style.width=w+'px';ci.style.height=h+'px';ci.style.transform=`translate(calc(-50% + ${x}px),calc(-50% + ${y}px))`};clamp();
+ let drag=null;const pts=new Map();let pinch=null;
+ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)drag=[e.clientX,e.clientY,x,y];if(pts.size===2){const [a,b]=[...pts.values()];pinch=[Math.hypot(a[0]-b[0],a[1]-b[1]),z]}});
+ cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===2&&pinch){const [a,b]=[...pts.values()];z=Math.min(4,Math.max(1,pinch[1]*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch[0]));o.querySelector('#cz').value=z;clamp()}else if(drag){x=drag[2]+e.clientX-drag[0];y=drag[3]+e.clientY-drag[1];clamp()}});
+ const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size)drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ o.querySelector('#cz').oninput=e=>{z=+e.target.value;clamp()};
+ o.querySelector('#cno').onclick=()=>{o.remove();URL.revokeObjectURL(url);res(null)};
+ o.querySelector('#cok').onclick=()=>{const OUT=192,c=document.createElement('canvas');c.width=c.height=OUT;const g=c.getContext('2d');g.imageSmoothingQuality='high';
+  const sc=base*z,sx=(im.width*sc-V)/2-x,sy=(im.height*sc-V)/2-y;g.drawImage(im,sx/sc,sy/sc,V/sc,V/sc,0,0,OUT,OUT);
+  let q=.9,d=c.toDataURL('image/jpeg',q);while(d.length>15500&&q>.45){q-=.05;d=c.toDataURL('image/jpeg',q)}o.remove();URL.revokeObjectURL(url);res(d.length<=15500?d:null)}};im.src=url})}
 /* ===== Compte Cogito : sauvegarde en ligne de la progression (e-mail ou téléphone + mot de passe) ===== */
 const ACCK='cogito_acc';
 let ACC=(()=>{try{return JSON.parse(localStorage.getItem(ACCK)||'null')}catch(e){return null}})();

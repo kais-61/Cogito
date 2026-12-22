@@ -40,7 +40,7 @@ async function closeWeek(code, host) {
   if (ranked.length) {
     const win = ranked[0]; win.m.wins = (win.m.wins || 0) + 1;
     await redis(["HSET", "cogito:lg:" + code, win.id, JSON.stringify(win.m)]);
-    meta.last = { week: prev, podium: ranked.slice(0, 3).map((x) => ({ name: x.m.name, xp: x.xp, st: x.m.st || 0, skin: x.m.skin || null, c: x.m.c || 0, pet: x.m.pet || "l", ph: x.m.ph || "", id: x.id })) };
+    meta.last = { week: prev, podium: ranked.slice(0, 3).map((x) => ({ name: x.m.name, xp: x.xp, st: x.m.st || 0, skin: x.m.skin || null, c: x.m.c || 0, pet: x.m.pet || "l", ph: x.m.ph || "", pose: x.m.pose || "", id: x.id })) };
     if (PUSH) for (const x of ms) { const [id, m] = x; if (!m.p) continue; try { await PUSH.sendTo(m.p, id === win.id ? { title: "🏆 Tu as gagné la ligue de la semaine !", body: `Bravo ${m.name} : ${win.xp} ✦. Nouvelle semaine, défends ton titre !` } : { title: `🏆 ${win.m.name} a gagné la ligue`, body: "Nouvelle semaine : tout le monde repart à zéro. C’est ton tour ?" }, host); } catch (e) { /* */ } }
   }
   await redis(["SET", metaKey, JSON.stringify(meta)]); await redis(["EXPIRE", metaKey, String(120 * 86400)]); await redis(["DEL", metaKey + ":lock"]);
@@ -49,9 +49,9 @@ async function closeWeek(code, host) {
 async function board(code, me, host) {
   const wk = weekId();
   const meta = await closeWeek(code, host);
-  const rows = (await members(code)).map(([id, m]) => ({ name: m.name, st: m.st || 0, skin: m.skin || null, c: m.c || 0, pet: m.pet || "l", tot: m.tot || 0, xp: (m.w && m.w[wk]) || 0, wins: m.wins || 0, ph: m.ph || "", me: id === me }));
+  const rows = (await members(code)).map(([id, m]) => ({ name: m.name, st: m.st || 0, skin: m.skin || null, c: m.c || 0, pet: m.pet || "l", tot: m.tot || 0, xp: (m.w && m.w[wk]) || 0, wins: m.wins || 0, ph: m.ph || "", pose: m.pose || "", me: id === me }));
   rows.sort((a, b) => b.xp - a.xp);
-  const last = meta.last ? { week: meta.last.week, podium: meta.last.podium.map((x) => ({ name: x.name, xp: x.xp, st: x.st, skin: x.skin, c: x.c, pet: x.pet || "l", ph: x.ph || "", me: x.id === me })) } : null;
+  const last = meta.last ? { week: meta.last.week, podium: meta.last.podium.map((x) => ({ name: x.name, xp: x.xp, st: x.st, skin: x.skin, c: x.c, pet: x.pet || "l", ph: x.ph || "", pose: x.pose || "", me: x.id === me })) } : null;
   return { code, week: wk, rows, last };
 }
 
@@ -70,7 +70,8 @@ module.exports = async (req, res) => {
   const me = H(uuid);
   const prof = { name: clean(b.name, 16) || "Élève", st: Math.max(0, Math.min(6, Number(b.st) || 0)), skin: clean(b.skin, 12) || null, c: Math.max(0, Math.min(7, Number(b.c) || 0)), pet: b.pet === "l" ? "l" : "d", tot: Math.max(0, Math.min(1000000, Math.round(Number(b.tot) || 0))) };
   const xp = Math.max(0, Math.min(20000, Math.round(Number(b.xp) || 0)));
-  const ph = typeof b.ph === "string" && b.ph.length <= 9000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.ph) ? b.ph : (b.ph === "" ? "" : undefined);
+  const pose = ["happy", "cheer", "cool", "wink", "angry", "roar"].includes(b.pose) ? b.pose : "";
+  const ph = typeof b.ph === "string" && b.ph.length <= 16000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.ph) ? b.ph : (b.ph === "" ? "" : undefined);
   const wk = weekId();
   const pid = PUSH && typeof b.endpoint === "string" && /^https:\/\//.test(b.endpoint) ? PUSH.subId(b.endpoint) : null;
   const upsert = async (code) => {
@@ -79,7 +80,7 @@ module.exports = async (req, res) => {
     const before = (m.w && m.w[wk]) || 0;
     const w = Object.assign({}, m.w || {}); w[wk] = Math.max(w[wk] || 0, xp);
     for (const k of Object.keys(w)) if (k < weekId(new Date(Date.now() - 15 * 864e5))) delete w[k];
-    await redis(["HSET", key, me, JSON.stringify(Object.assign({}, prof, { w, wins: m.wins || 0, p: pid || m.p || null, ph: ph === undefined ? (m.ph || "") : ph }))]);
+    await redis(["HSET", key, me, JSON.stringify(Object.assign({}, prof, { w, wins: m.wins || 0, p: pid || m.p || null, ph: ph === undefined ? (m.ph || "") : ph, pose }))]);
     await redis(["EXPIRE", key, String(120 * 86400)]);
     // Dépassement en direct : on prévient l'ami qui vient de se faire doubler (au plus une fois par heure et par ami)
     const after = w[wk];
