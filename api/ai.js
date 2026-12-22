@@ -3,10 +3,12 @@ const MODEL = process.env.MODEL || "claude-haiku-5-5";
 const MAX_PER_MIN = 12;
 // IA gratuite de secours : Cloudflare Workers AI (10 000 « neurons » gratuits par jour, sans carte bancaire)
 const CF_ID = process.env.CF_ACCOUNT_ID, CF_TOK = process.env.CF_API_TOKEN;
-const CF_MODEL = process.env.CF_MODEL || "@cf/google/gemma-4-26b-a4b-it";
+const CF_MODEL = process.env.CF_MODEL || "@cf/openai/gpt-oss-120b";
 const CF_VISION = process.env.CF_VISION_MODEL || CF_MODEL;
 const HAS_CLAUDE = !!process.env.ANTHROPIC_API_KEY, HAS_CF = !!(CF_ID && CF_TOK);
-const AI_ORDER = String(process.env.AI_ORDER || "free").toLowerCase();
+const AI_ORDER = String(process.env.AI_ORDER || "claude").toLowerCase();
+// Demandes « critiques » : corriger, noter, juger la réponse d'un élève. Jamais confiées à l'IA de secours.
+const CRIT = /(corrig|correction|\bnote\b|\/ ?20|barème|bareme|évalue|copie de l|copie corrigée|réponse de l’élève|réponse de l'élève|l’élève a répondu|a répondu|rédaction de l|juge|vrai ou faux|trompé|tu as répondu|qcm|"i"\s*:|bonne réponse|corrigé|fiche de révision)/i;
 const hits = new Map();
 
 const SYSTEM = "Tu es l’assistant pédagogique de Cogito, une application de révision utilisée par des élèves de la 3ème à la terminale, souvent mineurs. " +
@@ -57,19 +59,23 @@ exports.handler = async (event) => {
   }
   const text = input.json ? prompt + "\n\nRéponds uniquement par un objet JSON valide, sans aucun texte autour ni balises." : prompt;
   // Ordre : texte → IA gratuite (Cloudflare) d'abord, puis Claude ; photos → Claude d'abord. AI_ORDER=claude inverse pour le texte.
-  const order = imgs.length || AI_ORDER === "claude" ? ["claude", "cf"] : ["cf", "claude"];
+  // Fiabilité d'abord : Claude pour tout tant qu'il y a du crédit. L'IA gratuite ne sert que de secours,
+  // et jamais pour corriger ou juger un élève, ni pour lire une photo.
+  const crit = !!input.crit || imgs.length > 0 || CRIT.test(prompt);
+  const order = crit ? ["claude"] : AI_ORDER === "free" ? ["cf", "claude"] : ["claude", "cf"];
   let lastErr = "L’IA de Cogito fait une pause : elle revient demain. Tout le reste marche sans elle.", cut = false;
   for (const p of order) {
     if (p === "claude" && (!HAS_CLAUDE || (await isDown("claude")))) continue;
     if (p === "cf" && (!HAS_CF || (await isDown("cf")))) continue;
     const r = p === "claude" ? await callClaude(text, imgs) : await callCF(text, imgs);
     if (!r.ok) { lastErr = r.err || lastErr; continue; }
-    if (!input.json) return json(200, { text: r.text, via: p });
+    if (!input.json) return json(200, { text: r.text, via: p, secours: p === "cf" });
     const obj = parseJson(r.text);
-    if (obj) return json(200, { json: obj, text: r.text, via: p });
+    if (obj) return json(200, { json: obj, text: r.text, via: p, secours: p === "cf" });
     lastErr = "Réponse IA illisible"; cut = cut || r.cut;
   }
-  return json(502, { error: lastErr, cut });
+  if (crit && lastErr.startsWith("L’IA")) lastErr = "La correction par l’IA est en pause. Utilise l’autocorrection avec le corrigé : c’est fiable.";
+  return json(502, { error: lastErr, cut, crit });
 };
 
 /* ---------- fournisseurs ---------- */
