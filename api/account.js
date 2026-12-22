@@ -2,6 +2,7 @@
 // pour sauvegarder sa progression et la retrouver sur un autre téléphone.
 // Mots de passe : jamais stockés en clair (scrypt + sel). Données : un bloc compressé par compte.
 const crypto = require("crypto");
+const zlib = require("zlib");
 const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || (Object.entries(process.env).find(([k]) => /(KV_REST_API_URL|REDIS_REST_URL)$/.test(k)) || [])[1];
 const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || (Object.entries(process.env).find(([k]) => /(KV_REST_API_TOKEN|REDIS_REST_TOKEN)$/.test(k) && !/READ_ONLY/.test(k)) || [])[1];
 const MAX_DATA = 900000;
@@ -37,8 +38,50 @@ async function newSession(hid) {
   return tok;
 }
 
+async function prefOk(pid, want) {
+  const raw = await redis(["HGET", "cogito:parpref", pid]); if (!raw) return true;
+  try { const p = JSON.parse(raw); return p[want] !== 0; } catch (e) { return true; }
+}
+// Lit la sauvegarde de l'élève (déjà sur le serveur) : aucune donnée en plus n'est stockée.
+function readSave(raw) {
+  try { const d = JSON.parse(raw || "null"); if (!d || typeof d.d !== "string") return null;
+    if (d.d.startsWith("js:")) return JSON.parse(d.d.slice(3));
+    if (d.d.startsWith("gz:")) return JSON.parse(zlib.gunzipSync(Buffer.from(d.d.slice(3), "base64")).toString("utf8"));
+  } catch (e) { /* sauvegarde illisible */ }
+  return null;
+}
+const parisNow = () => { const f = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false }).formatToParts(new Date()); const g = (t) => (f.find((x) => x.type === t) || {}).value; return { h: Number(g("hour")), day: `${g("year")}-${g("month")}-${g("day")}` }; };
+const nextDay = (d) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
+const cut = (t, n) => { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > n ? t.slice(0, n - 1) + "…" : t; };
+// Le soir (vers 19 h, heure de Paris) : rappel aux parents des devoirs et contrôles du lendemain.
+async function eveningRound(host, test) {
+  const P = parisNow(); if (!test && (P.h < 18 || P.h > 21)) return { ok: true, skipped: "pas l'heure" };
+  if (!test) { const lk = await redis(["SET", "cogito:eve:" + P.day, "1", "NX", "EX", "86400"]); if (lk === null) return { ok: true, skipped: "déjà envoyé aujourd'hui" }; }
+  const tm = nextDay(P.day); const hids = (await redis(["SMEMBERS", "cogito:parhids"])) || []; let sent = 0, kids = 0;
+  for (const hid of hids) {
+    const pids = (await redis(["SMEMBERS", "cogito:parpush:" + hid])) || []; if (!pids.length) continue;
+    const S = readSave(await redis(["GET", "cogito:data:" + hid])); if (!S) continue;
+    const nom = cut(S.nom || "Votre enfant", 24);
+    const dv = (S.devoirs || []).filter((d) => d && d.d === tm);
+    const ctl = (S.cours || []).filter((c) => c && c.d === tm && !c.res);
+    if (!dv.length && !ctl.length) continue; kids++;
+    const todo = dv.filter((d) => !d.done), ctlS = [...new Set(ctl.map((c) => c.s).concat(dv.filter((d) => d.ctrl).map((d) => d.s)))];
+    let title, body;
+    if (ctlS.length) { title = `📝 Demain, ${nom} a un contrôle de ${ctlS.slice(0, 2).join(" et ")}`; body = (todo.length ? `Et ${todo.length} devoir${todo.length > 1 ? "s" : ""} à rendre. ` : "") + `Avez-vous vu avec ${nom} où en sont ses révisions ? Il reste ce soir pour s'entraîner dans Cogito.`; }
+    else if (todo.length) { title = `📘 Pour demain, ${nom} a ${todo.length} devoir${todo.length > 1 ? "s" : ""}`; body = cut(todo.slice(0, 3).map((d) => `${d.s} : ${cut(d.t, 50)}`).join(" · "), 150) + ` — avez-vous vérifié que c'est fait ?`; }
+    else { title = `✅ ${nom} a fini ses devoirs pour demain`; body = `Les ${dv.length} devoir${dv.length > 1 ? "s sont cochés" : " est coché"} comme faits dans Cogito.`; }
+    const msg = { title, body, tag: "cogito-par-eve", url: "/app.html" };
+    for (const pid of pids) { try { if (!(await prefOk(pid, "eve"))) continue; if (await PUSH.sendTo(pid, msg, host, 20)) sent++; } catch (e) {} }
+  }
+  return { ok: true, kids, sent };
+}
+
 module.exports = async (req, res) => {
   if (!RURL || !RTOK) return send(res, 503, { error: "Les comptes ne sont pas encore activés sur ce site.", setup: true });
+  if (req.method === "GET" && req.query && req.query.cron === "eve") {
+    if (!PUSH) return send(res, 200, { ok: true, sent: 0 });
+    try { return send(res, 200, await eveningRound(req.headers.host, false)); } catch (e) { return send(res, 500, { error: String((e && e.message) || e).slice(0, 120) }); }
+  }
   if (req.method !== "POST") return send(res, 405, { error: "Méthode non autorisée" });
   const origin = req.headers.origin, host = req.headers.host;
   if (origin) { try { if (new URL(origin).host !== host) return send(res, 403, { error: "Origine refusée" }); } catch (e) { return send(res, 403, { error: "Origine refusée" }); } }
@@ -96,7 +139,10 @@ module.exports = async (req, res) => {
       const phid = await redis(["GET", "cogito:par:" + ptok]); if (!phid) return send(res, 401, { error: "Accès retiré.", unlinked: true });
       if (!PUSH || typeof b.endpoint !== "string" || !/^https:\/\//.test(b.endpoint)) return send(res, 400, { error: "Abonnement invalide" });
       const pid = PUSH.subId(b.endpoint);
-      if (b.off) await redis(["SREM", "cogito:parpush:" + phid, pid]); else await redis(["SADD", "cogito:parpush:" + phid, pid]);
+      if (b.off) { await redis(["SREM", "cogito:parpush:" + phid, pid]); if (!(await redis(["SCARD", "cogito:parpush:" + phid]))) await redis(["SREM", "cogito:parhids", phid]); }
+      else { await redis(["SADD", "cogito:parpush:" + phid, pid]); await redis(["SADD", "cogito:parhids", phid]); }
+      const pr = b.prefs && typeof b.prefs === "object" ? b.prefs : null;
+      if (pr) await redis(["HSET", "cogito:parpref", pid, JSON.stringify({ act: pr.act ? 1 : 0, note: pr.note ? 1 : 0, eve: pr.eve ? 1 : 0 })]);
       await redis(["HSET", "cogito:parpid", ptok, pid]);
       return send(res, 200, { ok: true });
     }
@@ -141,29 +187,30 @@ module.exports = async (req, res) => {
       return send(res, 200, { ok: true, code: code.slice(0, 4) + "-" + code.slice(4), parents: n || 0 });
     }
     if (mode === "pevent") {
-      const k = String(b.k || ""); if (!["open", "leave", "quit", "done"].includes(k)) return send(res, 400, { error: "Événement inconnu" });
+      const k = String(b.k || ""); if (!["open", "leave", "quit", "done", "note"].includes(k)) return send(res, 400, { error: "Événement inconnu" });
       const pids = (await redis(["SMEMBERS", "cogito:parpush:" + hid])) || [];
       if (!pids.length || !PUSH) return send(res, 200, { ok: true, sent: 0 });
-      const gap = { open: 2400, leave: 600, quit: 300, done: 60 }[k];
+      const gap = { open: 2400, leave: 600, quit: 300, done: 60, note: 20 }[k];
       const okk = await redis(["SET", "cogito:pev:" + hid + ":" + k, "1", "NX", "EX", String(gap)]); if (!okk) return send(res, 200, { ok: true, sent: 0, throttled: true });
       const nom = String(b.nom || "Votre enfant").slice(0, 24), min = Math.max(0, Math.min(600, Math.round(Number(b.min) || 0))), det = String(b.det || "").slice(0, 80);
-      const msg = { open: { title: `📚 ${nom} a ouvert Cogito`, body: det || "Une séance de révision commence peut-être." }, leave: { title: `👋 ${nom} a quitté Cogito`, body: (min ? `Après ${min} min dans l’appli.` : "") + (det ? " " + det : "") }, quit: { title: `⚠️ ${nom} a quitté une séance en cours`, body: det || "Il est sorti de l’appli pendant une séance de révision." }, done: { title: `✅ ${nom} a terminé une séance`, body: det || "Séance validée." } }[k];
+      const msg = { open: { title: `📚 ${nom} a ouvert Cogito`, body: det || "Une séance de révision commence peut-être." }, leave: { title: `👋 ${nom} a quitté Cogito`, body: (min ? `Après ${min} min dans l’appli.` : "") + (det ? " " + det : "") }, quit: { title: `⚠️ ${nom} a quitté une séance en cours`, body: det || "Il est sorti de l’appli pendant une séance de révision." }, done: { title: `✅ ${nom} a terminé une séance`, body: det || "Séance validée." }, note: { title: (Number(b.n) > 1 ? `📝 ${Math.min(30, Number(b.n))} nouvelles notes pour ${nom}` : `📝 Nouvelle note pour ${nom}`), body: det || "Une nouvelle note est arrivée sur Pronote." } }[k];
       msg.tag = "cogito-par-" + k; msg.url = "/app.html";
-      let sent = 0; for (const pid of pids) { try { if (await PUSH.sendTo(pid, msg, host, 20)) sent++; } catch (e) {} }
+      const want = k === "note" ? "note" : "act";
+      let sent = 0; for (const pid of pids) { try { if (!(await prefOk(pid, want))) continue; if (await PUSH.sendTo(pid, msg, host, 20)) sent++; } catch (e) {} }
       return send(res, 200, { ok: true, sent });
     }
     if (mode === "pcount") return send(res, 200, { ok: true, parents: (await redis(["SCARD", "cogito:parents:" + hid])) || 0 });
     if (mode === "punlink") {
       const ts = (await redis(["SMEMBERS", "cogito:parents:" + hid])) || [];
       for (const t of ts) await redis(["DEL", "cogito:par:" + t]);
-      await redis(["DEL", "cogito:parents:" + hid]); await redis(["DEL", "cogito:parpush:" + hid]);
+      await redis(["DEL", "cogito:parents:" + hid]); await redis(["DEL", "cogito:parpush:" + hid]); await redis(["SREM", "cogito:parhids", hid]);
       return send(res, 200, { ok: true });
     }
     if (mode === "logout") { await redis(["DEL", "cogito:sess:" + b.token]); return send(res, 200, { ok: true }); }
     if (mode === "delete") {
       const acc = JSON.parse((await redis(["GET", "cogito:acc:" + hid])) || "null");
       if (!acc || !same(await scrypt(String(b.password || ""), acc.salt), acc.hash)) return send(res, 401, { error: "Mot de passe incorrect." });
-      const ts = (await redis(["SMEMBERS", "cogito:parents:" + hid])) || []; for (const t of ts) await redis(["DEL", "cogito:par:" + t]); await redis(["DEL", "cogito:parents:" + hid]);
+      const ts = (await redis(["SMEMBERS", "cogito:parents:" + hid])) || []; for (const t of ts) await redis(["DEL", "cogito:par:" + t]); await redis(["DEL", "cogito:parents:" + hid]); await redis(["DEL", "cogito:parpush:" + hid]); await redis(["SREM", "cogito:parhids", hid]);
       await redis(["DEL", "cogito:acc:" + hid]); await redis(["DEL", "cogito:data:" + hid]); await redis(["DEL", "cogito:sess:" + b.token]);
       return send(res, 200, { ok: true });
     }
@@ -172,3 +219,4 @@ module.exports = async (req, res) => {
     return send(res, 500, { error: "Le serveur des comptes ne répond pas. Réessaie dans un instant.", detail: String((e && e.message) || e).slice(0, 120) });
   }
 };
+module.exports.eveningRound = eveningRound;

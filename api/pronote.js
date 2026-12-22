@@ -49,19 +49,22 @@ exports.handler = async (event) => {
     return json(401, { error: "Pronote a refusé la connexion. Si ton établissement passe par l’ENT (MonLycée.net…), tes identifiants ENT ne marchent pas ici : utilise le QR code.", detail });
   }
 
-  const notes = [], devoirs = [];
+  const notes = [], devoirs = [], periodes = [];
   try {
     const tab = session.userResource && session.userResource.tabs && session.userResource.tabs.get(198); // onglet Notes
     const periods = tab ? (tab.periods && tab.periods.length ? tab.periods : (tab.defaultPeriod ? [tab.defaultPeriod] : [])) : [];
     const seen = new Set();
-    for (const p of periods.slice(0, 4)) {
+    const tri = periods.filter((p) => /trimestre/i.test(p.name || "")), sem = periods.filter((p) => /semestre/i.test(p.name || ""));
+    const use = (tri.length ? tri : sem.length ? sem : periods.slice(0, 4)).slice(0, 4);
+    for (const p of use) periodes.push({ nom: p.name, moyennes: [], generale: null, actuelle: !!(tab.defaultPeriod && tab.defaultPeriod.id === p.id), debut: iso(p.startDate), fin: iso(p.endDate) });
+    for (const p of use) {
       let ov; try { ov = await pn.gradesOverview(session, p); } catch (e) { continue; }
       for (const g of (ov && ov.grades) || []) {
         if (!g || !g.value || g.value.kind !== 0 || !g.outOf || !g.outOf.points) continue;
         const v = Math.round((g.value.points / g.outOf.points) * 20 * 100) / 100;
         const d = iso(g.date); const s = (g.subject && g.subject.name) || "";
         const k = s + "|" + d + "|" + v; if (seen.has(k)) continue; seen.add(k);
-        notes.push({ s, v, c: g.coefficient || 1, d, t: strip(g.comment || "") || "Note", sur: g.outOf.points });
+        notes.push({ s, v, c: g.coefficient || 1, d, t: strip(g.comment || "") || "Note", sur: g.outOf.points, p: p.name });
       }
     }
   } catch (e) { /* notes indisponibles : on continue */ }
@@ -76,7 +79,7 @@ exports.handler = async (event) => {
     refresh: { url: refresh.url, username: refresh.username, token: refresh.token, kind: refresh.kind },
     demo: !!(session.information && session.information.demo),
     name: (session.user && session.user.name) || (session.userResource && session.userResource.name) || "",
-    notes, devoirs,
+    notes, devoirs, periodes,
   });
 };
 

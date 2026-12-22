@@ -374,6 +374,23 @@ body.game .hello svg{width:64px;height:64px}
 .cropv{position:relative;width:260px;height:260px;margin:0 auto;overflow:hidden;border-radius:20px;background:#111;touch-action:none;cursor:grab}
 .cropv img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;-webkit-user-select:none;pointer-events:none}
 .cropr{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.5);pointer-events:none;outline:2px solid rgba(255,255,255,.8);outline-offset:-2px}
+.pperw{margin:4px 0 12px}.perseg{display:flex;gap:6px;margin:4px 0 12px}.perseg button{flex:1;border:0;border-radius:14px;padding:9px 4px 8px;background:rgba(255,255,255,.18);color:#fff;font:700 14px var(--fd);line-height:1.1}.perseg button small{display:block;font:600 10.5px var(--fd);opacity:.8;margin-top:2px}.perseg button.on{background:#fff;color:#1d1640;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.pempty{background:rgba(255,255,255,.16);color:#fff;border-radius:14px;padding:10px 12px;margin:0;font-size:14px}
+.phead{display:flex;gap:14px;align-items:center;margin:8px 0 6px;color:#fff}.phead h1{margin:0;font:800 26px var(--fd);color:#fff}.phead p{margin:2px 0 0;font-size:13.5px;opacity:.85}.phead .pstat{display:inline-block;margin-top:6px;opacity:1;background:rgba(0,0,0,.2);padding:3px 10px;border-radius:10px;font-weight:700}.phead .pstat.ok{background:#2F9E44}
+.pav{width:64px;height:64px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;object-fit:cover;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.pseg button{font-size:13px}
+.pbig{font:800 19px var(--fd);margin:2px 0 8px}
+.pdv{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #EEEAF6}.pdv p{margin:2px 0 0;font-size:14px;color:var(--mu)}
+.ptag{flex:none;font:800 11.5px var(--fd);padding:4px 8px;border-radius:8px;background:#FFF1E6;color:#C2410C;white-space:nowrap}.ptag.ok{background:#E6F7EA;color:#2F7A3A}
+.pwhen{font:700 12.5px var(--fd);color:var(--mu);white-space:nowrap}
+.palert{display:block;width:100%;text-align:left}.palert small{display:block;color:var(--mu);margin-top:2px}
+.pavg{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.pavg p.small{max-width:45%;text-align:right;margin:0}
+.pmat{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid #EEEAF6}.pmat small{display:block;color:var(--mu);font-size:12.5px}.pmat>b{font:800 20px var(--fd)}
+.pprog{display:flex;flex-direction:column;gap:5px;padding:8px 0;border-top:1px solid #EEEAF6}.pprog small{color:var(--mu);margin-left:6px;font-size:12.5px}.pprog i{display:block;height:8px;border-radius:5px;background:#EEEAF6;overflow:hidden}.pprog u{display:block;height:100%;background:#7C3AED;border-radius:5px}
+.pal{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #EEEAF6}.pal small{display:block;color:var(--mu);font-size:13px;margin-top:2px}
+.bravo{text-align:center}.bravo h2{font:800 28px var(--fd);margin:4px 0 8px;color:#1d1640}.bravo .b1{font-weight:700;margin:0 0 8px}.bravo .b2{margin:0 0 8px;color:#3b3360}.bravo .b3{font:800 17px var(--fd);color:#7C3AED;margin:0 0 14px}.bravod{display:flex;justify-content:center;margin-top:-6px}
+.pal>span{flex:1;min-width:0;display:block;line-height:1.3}.pal>span b{display:block}.pal .sw{flex:none}
+.pal{padding:12px 10px;margin-top:8px}
 </style></head><body class="t-home"><main id="app"></main>
 <script>
 /* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
@@ -3540,7 +3557,7 @@ async function parentLinkView(back){back=back||(()=>profilo('par'));
  if(!r||!r.ok){view('prof',`<button class="back" id="bk">← Retour</button><h1 class="wh">👪 Relier un parent</h1><div class="card">${coach((r&&r.error)||'Impossible de créer le code pour le moment.')}</div>`);$('bk').onclick=back;return}
  view('prof',`<button class="back" id="bk">← Retour</button><h1 class="wh">👪 Relier un parent</h1>
  <div class="card" style="text-align:center"><p class="mu" style="margin-top:0">Ton parent installe Cogito sur son téléphone, choisit <b>« Je suis parent »</b> et tape ce code :</p><div class="pcodebig">${esc(r.code)}</div><p class="small mu">Valable 30 minutes, une seule fois.</p></div>
- <div class="card"><p class="small" style="margin-top:0">Il verra, sans rien pouvoir modifier : ton temps de révision, tes séances, tes devoirs, tes moyennes et les chapitres vus. S’il active les alertes, il est prévenu quand tu ouvres ou quittes Cogito et quand tu termines une séance. Il ne voit pas tes messages ni tes corrections.</p>${r.parents?`<p class="small">👪 ${r.parents} téléphone${r.parents>1?'s':''} parent relié${r.parents>1?'s':''}.</p><button class="b3d white sm" id="unl">Retirer l’accès des parents</button>`:''}</div>
+ <div class="card"><p class="small" style="margin-top:0">Il verra, sans rien pouvoir modifier : ton temps de révision, tes séances, tes devoirs, tes moyennes et les chapitres vus. S’il active les alertes, il est prévenu quand tu as une nouvelle note, la veille de tes devoirs (vers 19 h), et s’il le choisit quand tu ouvres ou quittes Cogito. Il ne voit pas tes messages ni tes corrections.</p>${r.parents?`<p class="small">👪 ${r.parents} téléphone${r.parents>1?'s':''} parent relié${r.parents>1?'s':''}.</p><button class="b3d white sm" id="unl">Retirer l’accès des parents</button>`:''}</div>
  <button class="b3d glassb" id="pin">🔒 Réglages de blocage (code parent)</button>`);
  $('bk').onclick=back;$('pin').onclick=()=>{PARENT_OK=false;_parentsOld()};if($('unl'))$('unl').onclick=async()=>{if(!(await ask('Retirer l’accès à tous les téléphones parents reliés ?','Retirer')))return;await accCall({mode:'punlink',token:ACC.token});S.parN=0;save();toast('Accès retiré');parentLinkView(back)}}
 /* l’onglet « Parents » du suivi devient « Relier un parent » ; l’ancien espace à code reste pour les réglages de blocage */
@@ -3894,5 +3911,122 @@ function meet(){theme('home');buildBg();const T=$('tabs');if(T)T.remove();const 
 /* ----- démarrage ----- */
 function migrate(){if(!S)return;const d=newState();for(const x in d)if(S[x]===undefined)S[x]=d[x];if(S.rv&&S.rv.n==='Reviso')S.rv.n='Nova';S.mats=S.mats.filter(m=>m!=='Grand oral');S.mats.forEach(m=>{const o=S.moy[m];if(o&&o.v!=null&&o.v0==null)o.v0=o.v});(S.cours||[]).forEach(fixCours);save()}
 function boot(){buildBg();if(!S)return meet();migrate();setPetStages();home();setTimeout(()=>{try{if(S.tourDone&&!document.querySelector('.ov'))petIntro()}catch(e){}},900);if(!S.tourDone)setTimeout(()=>tour(()=>{home();setTimeout(spot,700)}),400);if(S.pronote&&S.pronote.token&&Date.now()-(S.pronote.last||0)>6*3600e3)pnSync(true).then(c=>{if(c&&TAB==='home'&&!RUN&&!document.querySelector('.ov'))home()})}
+
+/* ===== Trimestres : on ne voit que les notes et moyennes de la période choisie (par défaut celle en cours) ===== */
+function schoolYear(){const d=new Date();return d.getMonth()>=7?d.getFullYear():d.getFullYear()-1}
+/* dates par défaut si Pronote ne les donne pas (le serveur envoie les vraies dates du lycée) */
+function defPeriods(){const y=schoolYear();return[{n:'Trimestre 1',d0:y+'-09-01',d1:y+'-11-30',a:{},g:null},{n:'Trimestre 2',d0:y+'-12-01',d1:(y+1)+'-03-08',a:{},g:null},{n:'Trimestre 3',d0:(y+1)+'-03-09',d1:(y+1)+'-07-14',a:{},g:null}]}
+function perList(st){st=st||S;const off=st.pnPeriods||[];const dated=off.filter(p=>p.d0&&p.d1);if(dated.length)return dated.slice().sort((a,b)=>a.d0<b.d0?-1:1);
+ const df=defPeriods();if(off.length&&!off.some(o=>df.some(p=>norm(p.n)===norm(o.n))))return off;
+ return df.map(p=>{const o=off.find(x=>norm(x.n)===norm(p.n));return o?Object.assign({},o,{d0:p.d0,d1:p.d1}):p})}
+function curPer(st){const ps=perList(st),t=day();if(!ps.length)return null;if(!ps[0].d0)return ps.find(p=>p.cur)||ps[ps.length-1];
+ return ps.find(p=>p.d0<=t&&t<=p.d1)||ps.find(p=>p.d0>t)||ps[ps.length-1]}
+function selPer(st){st=st||S;const ps=perList(st),c=curPer(st);if(!c)return null;
+ if(st.pnPerMan&&st.pnPerManCur===c.n){const m=ps.find(p=>p.n===st.pnPerMan);if(m)return m}return c}
+function inPer(n,p,st){if(!p)return true;if(n.p&&p.n&&norm(n.p)===norm(p.n))return true;if(n.p&&perList(st).some(x=>norm(x.n)===norm(n.p)))return false;return !p.d0||(n.d>=p.d0&&n.d<=p.d1)}
+const perShort=n=>{const m=String(n||'').match(/(trimestre|semestre)\s*(\d)/i);return m?(m[2]==='1'?'1er':m[2]+'e')+' '+m[1].toLowerCase():String(n||'')};
+/* Pronote : dates des trimestres, période de chaque note, et alerte « nouvelle note » pour les parents */
+{const _ap=applyPronote;applyPronote=function(r){const before=new Set((S.notes||[]).map(n=>n.s+'|'+n.d+'|'+n.v));const first=!S.pnNoteInit;const c=_ap.apply(this,arguments);try{
+ if(Array.isArray(r.periodes)&&r.periodes.length){S.pnPeriods=r.periodes.map(p=>{const old=(S.pnPeriods||[]).find(x=>x.n===p.nom)||{};const a={};(p.moyennes||[]).forEach(m=>{const s=mapSubj(m.s);if(s&&typeof m.v==='number')a[s]={v:m.v,cl:m.classe}});return{n:p.nom,a:Object.keys(a).length?a:(old.a||{}),g:typeof p.generale==='number'?p.generale:(old.g!=null?old.g:null),cur:!!p.actuelle,d0:p.debut||old.d0||'',d1:p.fin||old.d1||''}})}
+ (r.notes||[]).forEach(n=>{if(!n.p)return;const s=mapSubj(n.s);const x=S.notes.find(y=>y.s===s&&y.d===n.d&&Math.abs(y.v-n.v)<.01);if(x)x.p=n.p});
+ const fresh=S.notes.filter(n=>n.src==='pronote'&&!before.has(n.s+'|'+n.d+'|'+n.v)&&daysSince(n.d)<=21);
+ if(!first&&fresh.length&&typeof pevt==='function')pevt('note',{det:fresh.slice(0,4).map(n=>`${n.s} : ${f1(n.v)}/20`).join(' · ')+(fresh.length>4?` (+${fresh.length-4})`:''),n:fresh.length});
+ S.pnNoteInit=1;const p=selPer();if(p)S.pnPerSel=p.n;save()}catch(e){}return c}}
+/* pendant l’affichage, S.notes ne contient que les notes de la période choisie (la sauvegarde garde toujours tout) */
+let PERSWAP=null;
+{const _sv=save;save=function(){if(PERSWAP){const f=S.notes;S.notes=PERSWAP;try{return _sv.apply(this,arguments)}finally{S.notes=f}}return _sv.apply(this,arguments)}}
+function withPer(fn){return function(){if(PERSWAP)return fn.apply(this,arguments);const p=selPer();if(!p)return fn.apply(this,arguments);if((S.pnPeriods||[]).some(x=>x.n===p.n))S.pnPerSel=p.n;else S.pnPerSel=null;
+ PERSWAP=S.notes;S.notes=PERSWAP.filter(n=>inPer(n,p));try{return fn.apply(this,arguments)}finally{S.notes=PERSWAP;PERSWAP=null}}}
+{const _avg=avgOf;avgOf=function(s,upTo){if(PERSWAP&&!upTo){const p=(S.pnPeriods||[]).find(x=>x.n===S.pnPerSel);if(p&&p.a&&p.a[s])return p.a[s].v;if(!S.notes.some(n=>n.s===s))return null}return _avg.apply(this,arguments)}}
+{const _gen=genAvg;genAvg=function(upTo){if(PERSWAP&&!upTo){const p=(S.pnPeriods||[]).find(x=>x.n===S.pnPerSel);if(p&&p.g!=null)return p.g}return _gen.apply(this,arguments)}}
+mats=withPer(mats);subj=withPer(subj);
+{const _pf=withPer(profilo);profilo=function(sec){const r=_pf.apply(this,arguments);try{if((sec||'suivi')==='suivi'){const old=$('pper');if(old)old.remove();const ps=perList(),sp=selPer(),cp=curPer();if(ps.length>1&&sp){
+ const n=(S.notes||[]).filter(x=>inPer(x,sp)).length;const d=document.createElement('div');d.id='pper';d.className='pperw';
+ d.innerHTML=`<div class="perseg">${ps.map(p=>`<button class="${p.n===sp.n?'on':''}" data-per="${esc(p.n)}">${esc(perShort(p.n))}${cp&&p.n===cp.n?'<small>en cours</small>':''}</button>`).join('')}</div>${n?'':`<p class="pempty">Pas encore de note au ${esc(perShort(sp.n))}. Elles s’afficheront ici dès qu’elles seront sur Pronote.</p>`}`;
+ const seg=A.querySelector('.seg');(seg||A.firstChild).after(d);d.querySelectorAll('[data-per]').forEach(b=>b.onclick=()=>{const c=curPer();if(b.dataset.per===c.n){S.pnPerMan=null}else{S.pnPerMan=b.dataset.per;S.pnPerManCur=c.n}save();snd('sel');profilo('suivi')})}}}catch(e){}return r}}
+/* ===== Espace parent, version complète : Aujourd’hui · Notes · Activité · Alertes ===== */
+let PSEG='jour';
+const PPREF=()=>Object.assign({note:1,eve:1,act:1},(PAR&&PAR.prefs)||{});
+parentHome=async function(pre){theme('home');const T=$('tabs');if(T)T.remove();RUN=null;
+ if(!pre&&!PAR.cache){A.innerHTML=`<div class="meet">${perso(110,{cls:'float2'})}<h2 class="ttl">Je récupère le suivi…</h2><div class="dots"><i></i><i></i><i></i></div></div>`}
+ let C=null;if(!pre&&PAR.cache){try{C=await unpack(PAR.cache)}catch(e){}if(C)parentDraw(C,PAR.ct,true)}
+ const r=pre||await accCall({mode:'pview',ptoken:PAR.ptoken});
+ if(r&&r.unlinked){PAR=null;parSave();toastL(r.error||'Accès retiré.');return meet()}
+ let N=null;try{N=r&&r.ok?await unpack(r.data):null}catch(e){N=null}
+ if(N){PAR.cache=r.data;PAR.ct=r.t;parSave();C=N}
+ if(!C){A.innerHTML=`<div class="meet"><p class="logo big">Cogito</p><div class="card">${coach(r&&r.ok?'Le compte de votre enfant ne contient pas encore de données. Demandez-lui d’ouvrir Cogito une fois avec internet.':'Impossible de joindre le serveur pour le moment.')}<button class="b3d gold" id="rt">Réessayer</button><button class="linkb" id="unl">Délier ce téléphone</button></div></div>`;$('rt').onclick=()=>parentHome();$('unl').onclick=parUnlink;return}
+ PAR.nom=C.nom;parSave();parentDraw(C,PAR.ct,!N)};
+function parentDraw(C,ct,stale){const nom=esc(C.nom||'votre enfant'),t0=day(),tm=day(Date.now()+864e5),act=C.act||{};
+ const ago=ct?(()=>{const m=Math.round((Date.now()-ct)/60000);return m<2?'à l’instant':m<60?`il y a ${m} min`:m<1440?`à ${new Date(ct).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}`:`le ${new Date(ct).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}`})():'';
+ const av=C.ph&&/^data:image\/jpeg;base64,/.test(C.ph)?`<img class="pav" src="${C.ph}" alt="">`:`<span class="pav">${perso(58,{st:stage(C.xp||0),c:C.rv&&C.rv.c,skin:C.rv&&C.rv.skin,pet:C.rv&&C.rv.pet,mood:C.pose||'happy'})}</span>`;
+ const today=Math.round((act[t0]||0)/60);
+ const head=`<div class="topbar"><span class="logo">Cogito</span><span class="chips"><span class="chipw">Espace parent</span></span></div>
+ <div class="phead">${av}<div><h1>${nom}</h1><p>${esc(NIV[C.niv]||'')}${ago?` · mis à jour ${ago}`:''}${stale?' · hors ligne':''}</p><p class="pstat ${today?'ok':''}">${today?`A révisé ${today} min aujourd’hui`:'Pas encore révisé aujourd’hui'}</p></div></div>
+ <div class="seg pseg">${[['jour','Aujourd’hui'],['notes','Notes'],['act','Activité'],['al','Alertes']].map(([k,l])=>`<button data-pseg="${k}" class="${PSEG===k?'on':''}">${l}</button>`).join('')}</div>`;
+ let body='';
+ if(PSEG==='jour'){
+  const dv=(C.devoirs||[]).filter(d=>d&&d.d>=t0).sort((a,b)=>a.d<b.d?-1:1);const dTm=dv.filter(d=>d.d===tm),dWk=dv.filter(d=>d.d>tm&&-daysSince(d.d)<=7);
+  const ctl=[...(C.cours||[]).filter(c=>c.d&&/^\d{4}-/.test(c.d)&&c.d>=t0&&!c.res).map(c=>({s:c.s,t:c.t,d:c.d})),...dv.filter(d=>d.ctrl).map(d=>({s:d.s,t:d.t,d:d.d}))].sort((a,b)=>a.d<b.d?-1:1).slice(0,5);
+  const left=dTm.filter(d=>!d.done).length;
+  const row=d=>`<div class="pdv"><span class="ptag ${d.done?'ok':'todo'}">${d.done?'Fait':'À faire'}</span><div><b>${esc(d.s)}</b><p>${esc(String(d.t).slice(0,140))}</p></div></div>`;
+  body+=`<div class="card"><p class="lab2">Pour demain</p>${dTm.length?`<p class="pbig">${left?`${left} devoir${left>1?'s':''} pas encore coché${left>1?'s':''}`:'Tout est coché comme fait'}</p>${dTm.map(row).join('')}<p class="small mu" style="margin:8px 0 0">« Fait » veut dire que ${nom} l’a coché dans Cogito. Un coup d’œil à son cahier reste la meilleure vérification.</p>`:`<p class="pbig">Rien à rendre demain</p><p class="small mu" style="margin:4px 0 0">D’après Pronote, synchronisé à la dernière ouverture de Cogito.</p>`}</div>`;
+  if(ctl.length)body+=`<div class="card"><p class="lab2">Contrôles à venir</p>${ctl.map(c=>`<div class="crow"><span class="nm2"><b>${esc(c.s)}</b><small class="mu" style="display:block">${esc(String(c.t).slice(0,70))}</small></span><span class="pwhen">${countdown(c.d)}</span></div>`).join('')}</div>`;
+  if(dWk.length)body+=`<div class="card"><p class="lab2">Cette semaine</p>${dWk.slice(0,8).map(d=>`<div class="crow"><span class="nm2"><b>${esc(d.s)}</b> <small class="mu">${esc(String(d.t).slice(0,60))}</small></span><span class="pwhen">${d.done?'fait':countdown(d.d)}</span></div>`).join('')}</div>`;
+  const w=[];for(let i=6;i>=0;i--){const d=day(Date.now()-i*864e5);w.push(Math.round((act[d]||0)/60))}const hv=(C.hist||[]).filter(x=>daysSince(x.d)<7&&x.val).length;
+  body+=`<div class="pkpi"><div><b>${w.reduce((a,b)=>a+b,0)}</b><small>min cette semaine</small></div><div><b>${hv}</b><small>séances validées</small></div><div><b>${pStreak(C)}</b><small>jours d’affilée</small></div></div>`;
+  if(!PAR.notif)body+=`<button class="card tap palert" id="pgoal"><b>Recevoir les alertes</b><small>Nouvelle note, devoirs du lendemain à 19 h, séances.</small></button>`}
+ else if(PSEG==='notes'){
+  const ps=perList(C),cp=curPer(C),sp=(PAR.per&&ps.find(p=>p.n===PAR.per))||cp;const ns=(C.notes||[]).filter(n=>inPer(n,sp,C)).sort((a,b)=>a.d<b.d?1:-1);
+  const off=sp&&sp.a?sp.a:{};const avg=s=>{if(off[s])return off[s].v;const x=ns.filter(n=>n.s===s);if(!x.length)return null;let a=0,k=0;x.forEach(n=>{a+=n.v*(n.c||1);k+=(n.c||1)});return a/k};
+  const mats=(C.mats||[]).filter(s=>avg(s)!=null||ns.some(n=>n.s===s));const vals=mats.map(avg).filter(x=>x!=null);const g=sp&&sp.g!=null?sp.g:vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null;
+  const col=v=>v>=14?'var(--okd,#2F9E44)':v>=10?'#B7791F':'#E03131';
+  body+=`${ps.length>1?`<div class="perseg">${ps.map(p=>`<button class="${sp&&p.n===sp.n?'on':''}" data-pper="${esc(p.n)}">${esc(perShort(p.n))}${cp&&p.n===cp.n?'<small>en cours</small>':''}</button>`).join('')}</div>`:''}
+  <div class="card pavg"><div><p class="lab2">Moyenne générale${sp?` · ${esc(perShort(sp.n))}`:''}</p><p class="gbig">${g!=null?f1(g):'—'}<small>/20</small></p></div><p class="small mu">${off&&Object.keys(off).length?'Moyennes officielles de Pronote.':ns.length?'Calculée à partir des notes reçues.':'Pas encore de note sur cette période.'}</p></div>
+  ${mats.length?`<div class="card"><p class="lab2">Par matière</p>${mats.map(s=>{const v=avg(s),cl=off[s]&&off[s].cl,n=ns.filter(x=>x.s===s).length;return `<div class="pmat"><span><b>${esc(s)}</b><small>${n} note${n>1?'s':''}${cl!=null?` · classe ${f1(cl)}`:''}</small></span><b style="color:${v!=null?col(v):'var(--mu)'}">${v!=null?f1(v):'—'}</b></div>`}).join('')}</div>`:''}
+  <div class="card"><p class="lab2">Dernières notes</p>${ns.length?ns.slice(0,15).map(n=>`<div class="crow"><span class="nm2"><b>${esc(n.s)}</b> <small class="mu">${esc(n.t&&n.t!=='Note'?String(n.t).slice(0,40)+' · ':'')}${dfr(n.d)}</small></span><b style="color:${col(n.v)}">${f1(n.v)}</b></div>`).join(''):`<p class="small mu">Aucune note au ${esc(perShort(sp?sp.n:''))} pour l’instant. Vous serez prévenu dès qu’une note arrive, si les alertes sont activées.</p>`}</div>`}
+ else if(PSEG==='act'){
+  const w=[];for(let i=6;i>=0;i--){const d=day(Date.now()-i*864e5);w.push([d,Math.round((act[d]||0)/60)])}const mx=Math.max(10,...w.map(x=>x[1]));
+  const hist=(C.hist||[]).filter(x=>daysSince(x.d)<7),sor=(C.sor||[]).filter(x=>Date.now()-x.t<7*864e5);const dt=t=>new Date(t).toLocaleString('fr-FR',{weekday:'short',hour:'2-digit',minute:'2-digit'});
+  body+=`<div class="card"><p class="lab2">Temps de révision · 7 jours</p><div class="pbars">${w.map(([d,m])=>`<div><i style="height:${Math.round(m/mx*100)}%"></i><b>${m||''}</b><small>${['D','L','M','M','J','V','S'][new Date(d+'T12:00').getDay()]}</small></div>`).join('')}</div><p class="small mu" style="margin:6px 0 0">Seul le temps passé à répondre compte, pas le temps où l’appli reste ouverte.</p></div>
+  <div class="card"><p class="lab2">Séances de la semaine</p>${hist.length?hist.slice(-8).reverse().map(x=>`<div class="crow"><span class="nm2"><b>${esc(x.s)}</b> <small class="mu">${x.t?dt(x.t):dfr(x.d)}</small></span><span class="ptag ${x.val?'ok':'todo'}">${Math.max(1,Math.round((x.sec||0)/60))} min${x.n?` · ${Math.round((x.ok||0)/x.n*100)} %`:''}</span></div>`).join(''):'<p class="small mu">Aucune séance cette semaine.</p>'}
+  <p class="small ${sor.length?'':'okt'}" style="margin:8px 0 0">${sor.length?`${sor.length} sortie${sor.length>1?'s':''} de l’appli pendant une séance.`:'Aucune sortie de l’appli pendant les séances.'}</p></div>
+  <div class="card"><p class="lab2">Avancement du programme</p>${(C.mats||[]).map(s=>{const chs=typeof chaps==='function'?chaps(s,C.niv):[];if(!chs.length)return '';const v=chs.filter(c=>{const o=(C.chap||{})[s+'|'+c.t];return o&&o.vu}).length;return `<div class="pprog"><span><b>${esc(s)}</b><small>${v}/${chs.length} chapitres vus en classe</small></span><i><u style="width:${Math.round(v/chs.length*100)}%"></u></i></div>`}).join('')}</div>
+  <div class="card"><p class="lab2">Concentration</p><p class="small" style="margin-top:0">${C.lockForce?'Blocage des autres applis demandé à chaque séance.':'Le blocage des autres applis n’est pas obligatoire.'}</p><p class="small mu" style="margin:0">Pour l’imposer sur iPhone : Réglages → Accessibilité → Accès guidé, avec un code que vous gardez.</p></div>`}
+ else{const P=PPREF();const sw=(k,t,d)=>`<div class="pal"><span><b>${t}</b><small>${d}</small></span><button class="sw ${PAR.notif&&P[k]?'on':''}" data-pp="${k}" role="switch" aria-checked="${!!(PAR.notif&&P[k])}" aria-label="${t}"><i></i></button></div>`;
+  body+=`<div class="card">${PAR.notif?'':`<p style="margin-top:0">Activez les alertes pour être prévenu sur ce téléphone, sans ouvrir l’appli.</p><button class="b3d gold" id="pnon">Activer les alertes</button>`}
+  ${sw('note','Nouvelle note','Dès qu’une note arrive sur Pronote, avec la matière et la note.')}
+  ${sw('eve','Devoirs du lendemain','Vers 19 h, la veille : ce qui est à rendre, et si c’est coché comme fait.')}
+  ${sw('act','Activité dans Cogito','Quand '+nom+' ouvre ou quitte l’appli, ou termine une séance.')}
+  <p class="small mu" style="margin:10px 0 0">Les notes et devoirs arrivent quand le téléphone de ${nom} synchronise Pronote, c’est-à-dire à chaque ouverture de Cogito.</p></div>
+  ${PAR.notif?'<button class="linkb" id="pnoff" style="display:block;margin:0 auto 10px;color:#fff">Couper toutes les alertes</button>':''}
+  <button class="b3d glassb" id="unl">Délier ce téléphone</button>`}
+ view('home',head+body+`<button class="b3d glassb" id="pref" style="margin-top:6px">Actualiser</button><p class="wh2 small" style="text-align:center">Lecture seule. Les chiffres viennent de l’activité réelle dans l’appli.</p>`);const tb=$('tabs');if(tb)tb.remove();
+ A.querySelectorAll('[data-pseg]').forEach(b=>b.onclick=()=>{PSEG=b.dataset.pseg;snd('sel');parentDraw(C,ct,stale)});
+ A.querySelectorAll('[data-pper]').forEach(b=>b.onclick=()=>{const c=curPer(C);PAR.per=b.dataset.pper===(c&&c.n)?null:b.dataset.pper;parSave();snd('sel');parentDraw(C,ct,stale)});
+ A.querySelectorAll('[data-pp]').forEach(b=>b.onclick=async()=>{if(!PAR.notif)return parNotifOn();const P=PPREF();P[b.dataset.pp]=P[b.dataset.pp]?0:1;PAR.prefs=P;parSave();snd('sel');parentDraw(C,ct,stale);await parPrefSync()});
+ if($('pgoal'))$('pgoal').onclick=()=>{PSEG='al';parentDraw(C,ct,stale)};if($('pnon'))$('pnon').onclick=()=>parNotifOn();if($('pnoff'))$('pnoff').onclick=()=>parNotifOff();
+ if($('unl'))$('unl').onclick=parUnlink;$('pref').onclick=()=>{snd('tap');parentHome()}}
+function pStreak(C){const act=C.act||{};let st=0;for(let i=0;i<400;i++){const d=day(Date.now()-i*864e5);if((C.xpd||{})[d]||(act[d]||0)>=60)st++;else if(i>0)break}return st}
+async function parPrefSync(){try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(!sub)return;const r=await accCall({mode:'psub',ptoken:PAR.ptoken,endpoint:sub.endpoint,prefs:PPREF()});if(!r||!r.ok)toastL((r&&r.error)||'Réglage non enregistré, réessayez.')}catch(e){}}
+/* à l’activation, on envoie aussi les préférences */
+{const _on=parNotifOn;parNotifOn=async function(){await _on.apply(this,arguments);if(PAR&&PAR.notif){await parPrefSync();PSEG='al';parentHome()}}}
+/* ===== Après une bonne séance : le dragon félicite et envoie l’élève se reposer ===== */
+const BRAVO={
+ top:['{d} vient d’assister à une séance de haut niveau. Il est encore sous le choc.','Ton cerveau vient de faire {m} minutes de pompes. Respect.','{m} minutes de vrai travail, {p} % de réussite. Là, c’est du sérieux.','Franchement, même moi je suis fatigué rien qu’à te regarder bosser.','Séance validée. Tes profs ne le savent pas encore, mais ils vont le sentir.','Tu viens de gagner {x} ✦. Je les range dans le coffre, personne n’y touche.'],
+ jour:['Maintenant, va prendre l’air. Un foot, un tour dehors, tes potes : tu l’as mérité.','Ferme l’appli et va voir tes potes. Je garde tes fiches au chaud.','Va taper un foot ou faire un tour. Ton cerveau range tout pendant que tu te détends.','Pause méritée. Va jouer, sortir, respirer : je surveille tes révisions.'],
+ soir:['Ce soir, un film ou un épisode : tu l’as bien mérité. (Un épisode. Pas toute la saison.)','Va jouer avec tes potes ou regarde un film, tu as fait le job aujourd’hui.','Appelle un pote, lance un film, fais ce que tu veux : tu as assuré.'],
+ nuit:['Au lit maintenant. Pendant que tu dors, ton cerveau range tout ce que tu viens d’apprendre.','Il est tard : va dormir. Un cerveau reposé retient mieux, c’est la meilleure révision gratuite.'],
+ we:['C’est le week-end : sors, vois tes potes, joue, profite. Tu as fait ta part.'],
+ bye:{jour:'À plus tard !',soir:'À demain !',nuit:'Bonne nuit, à demain !',we:'Bon week-end, à plus !'}};
+function bravoPop(r,cfg){const h=new Date().getHours(),wd=new Date().getDay(),k=h>=22||h<6?'nuit':h>=19?'soir':(wd===0||wd===6)&&h>=12?'we':'jour';
+ const pick=a=>a[Math.floor(Math.random()*a.length)];const m=Math.max(1,Math.round((r.sec||0)/60)),fill=t=>t.replace('{d}',esc(S.rv.n||'Nova')).replace('{m}',m).replace('{p}',Math.round((r.pc||0)*100)).replace('{x}',Math.max(0,(S.xp||0)-(r.xp0||0)));
+ const o=overlay(`<div class="box pop bravo"><div class="bravod">${perso(130,{st:stage(S.xp),c:S.rv.c,skin:S.rv.skin,pet:S.rv.pet,mood:pick(['cheer','cool','wink']),cls:'float2'})}</div>
+ <h2>Bravo ${esc(S.nom||'')} !</h2><p class="b1">${fill(pick(BRAVO.top))}</p><p class="b2">${fill(pick(BRAVO[k]))}</p><p class="b3">${BRAVO.bye[k]}</p>
+ <button class="b3d gold" id="brok">Merci ${esc(S.rv.n||'Nova')}</button><button class="linkb" id="brc" style="display:block;margin:8px auto 0;color:var(--mu)">Je continue encore un peu</button></div>`);
+ snd('win');confetti(60);o.querySelector('#brok').onclick=()=>{o.remove();snd('tap');home()};o.querySelector('#brc').onclick=()=>o.remove()}
+{const _r=resScreen;resScreen=function(r,cfg){const out=_r.apply(this,arguments);try{
+ const good=r&&r.pc>=.6&&((r.tot||(r.det||[]).length||0)>=6||(r.sec||0)>=480);const ok=!S.bravoT||Date.now()-S.bravoT>75*60e3;
+ if(good&&ok){S.bravoT=Date.now();save();setTimeout(()=>{if(!document.querySelector('.ov'))bravoPop(r,cfg||{})},1800)}}catch(e){}return out}}
+/* lancement : toujours en dernier, après toutes les extensions */
 boot();
 </script></body></html>

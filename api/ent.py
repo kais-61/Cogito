@@ -147,12 +147,28 @@ def ent_candidates(host):
     return found
 
 
+def note_periods(client):
+    """Les trimestres (ou à défaut les semestres) de l'année, dans l'ordre."""
+    try:
+        ps = list(client.periods or [])
+    except Exception:
+        return []
+    tri = [p for p in ps if re.search(r"trimestre", p.name or "", re.I)]
+    sem = [p for p in ps if re.search(r"semestre", p.name or "", re.I)]
+    out = tri or sem or ps[:4]
+    try:
+        out.sort(key=lambda p: p.start)
+    except Exception:
+        pass
+    return out[:4]
+
+
 def collect(client):
     """Notes (périodes) et devoirs des 3 prochaines semaines, au format de Cogito."""
     import datetime
     notes, devoirs, seen = [], [], set()
     try:
-        for per in (client.periods or [])[:4]:
+        for per in note_periods(client):
             try:
                 gs = per.grades
             except Exception:
@@ -176,7 +192,7 @@ def collect(client):
                     c = float(str(g.coefficient).replace(",", "."))
                 except Exception:
                     c = 1
-                notes.append({"s": s, "v": val, "c": c or 1, "d": d, "t": (getattr(g, "comment", "") or "Note")[:120], "sur": sur})
+                notes.append({"s": s, "v": val, "c": c or 1, "d": d, "t": (getattr(g, "comment", "") or "Note")[:120], "sur": sur, "p": per.name})
     except Exception:
         pass
     try:
@@ -220,15 +236,14 @@ def extras(client):
         except Exception:
             pass
         out["periodes"] = []
-        for per in (client.periods or [])[:6]:
+        for per in note_periods(client):
             try:
                 moy, gen = per_data(per)
             except Exception:
-                continue
-            if not moy and gen is None:
-                continue
+                moy, gen = [], None
             is_cur = bool(cur is not None and per.id == cur.id)
-            out["periodes"].append({"nom": per.name, "moyennes": moy, "generale": gen, "actuelle": is_cur})
+            dd = lambda x: x.date().isoformat() if hasattr(x, "date") else (x.isoformat() if x else "")
+            out["periodes"].append({"nom": per.name, "moyennes": moy, "generale": gen, "actuelle": is_cur, "debut": dd(getattr(per, "start", None)), "fin": dd(getattr(per, "end", None))})
             if is_cur:
                 out["moyennes"], out["generale"], out["periode"] = moy, gen, per.name
         if not out["moyennes"] and out["periodes"]:
