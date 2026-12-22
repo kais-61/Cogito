@@ -397,6 +397,14 @@ body.game .hello svg{width:64px;height:64px}
 .pasc{background:#fff;border-radius:18px;padding:12px 14px;margin:12px 0;text-align:left;box-shadow:0 5px 0 rgba(0,0,0,.12);color:var(--tx);width:100%;max-width:420px}.meet .pasc{margin:18px auto 0}.pash{font:800 13px var(--fd);color:#7C3AED;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pasb{background:#FFC61A;color:#3b2a00;border-radius:8px;padding:1px 6px;font-size:11.5px}.pasc p{margin:6px 0 0}.pasq{font-weight:700}.paso{display:flex;flex-direction:column;gap:6px;margin-top:8px}.paso button{border:0;border-radius:12px;background:#F1EEFA;padding:10px;font:700 14px var(--fd);text-align:left;color:var(--tx)}.paso button.ok{background:#D3F9D8;color:#1b5e20}.paso button.ko{background:#FFE3E3;color:#a61e1e}.paso button.off{opacity:.5}.pasr{font-size:14px;color:var(--mu)}
 .pasg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.pasch{border:0;border-radius:14px;padding:8px 11px;background:rgba(255,255,255,.9);font:700 13.5px var(--fd);color:#1d1640;display:flex;gap:5px;align-items:center;box-shadow:0 3px 0 rgba(0,0,0,.12)}.pasch.on{background:#FFC61A}.box .pasch{background:#F1EEFA;box-shadow:none}.box .pasch.on{background:#FFC61A}.card .pasch{background:#F1EEFA;box-shadow:none}.card .pasch.on{background:#FFC61A}
 .padv .padi{padding:8px 0;border-top:1px solid #EEEAF6}.padv .padi p{margin:2px 0 0;font-size:14px;color:#3b3360}.padt{margin-top:8px;background:#F1EEFA;border-radius:12px;padding:10px 12px}.padt p{margin:2px 0 0;font-size:14px}
+.padv{padding:10px 12px;border-radius:12px;margin-top:8px;background:#F4F1FB;border-left:4px solid #7C3AED}.padv p{margin:3px 0 0;font-size:14px;color:#3b3360}.padv.warn{background:#FFF4E6;border-color:#E8590C}.padv.help{background:#FFF0F3;border-color:#D6336C}.padv.good{background:#EBFBEE;border-color:#2F9E44}
+.evog{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.evc{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 2px 8px;border-radius:14px;background:#F6F4FC;min-width:0}.evc.cur{background:#FFF7DA;box-shadow:inset 0 0 0 2px #FFC61A}.evc b{font:800 11.5px var(--fd);line-height:1.15;color:#1d1640;margin-top:2px}.evc small{font-size:10.5px;color:var(--mu)}.evc .evp{position:relative;height:62px;display:flex;align-items:flex-end;justify-content:center}.evc .evp span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 22px var(--fd);color:#fff}
+.rv.sil{filter:brightness(0) opacity(.22)}.rv.sil *{animation:none!important}
+.pmood{display:flex;align-items:center;gap:8px;margin:4px 0 8px}.pmood span{color:#fff;font:800 12px var(--fd);padding:3px 9px;border-radius:9px;flex:none}.pmood small{color:var(--mu);font-size:13px}
+.pethung{display:flex;align-items:center;gap:10px}.pethung small{display:block;color:var(--mu)}
+.pasc{background:#fff;border-radius:18px;padding:12px 14px;margin:14px 0 6px;text-align:left;box-shadow:0 4px 0 rgba(0,0,0,.12);color:#1d1640;width:100%}.pash{font:800 13px var(--fd);color:#7C3AED}.pasb{background:#FFC61A;color:#3b2a00;border-radius:8px;padding:1px 7px;margin-left:4px}.pasc p{margin:6px 0}.pasq{font-weight:700}
+.paso{display:grid;gap:6px}.paso button{border:2px solid #E5E1EF;background:#F8F7FC;border-radius:12px;padding:9px 10px;font:600 14.5px var(--fd);text-align:left;color:#1d1640}.paso button.ok{border-color:#2F9E44;background:#EBFBEE}.paso button.ko{border-color:#E03131;background:#FFF0F0}.paso button.off{opacity:.55}.pasr{font-size:14px;min-height:0}
+.pasg{display:flex;flex-wrap:wrap;gap:6px}.pasch{border:2px solid #E5E1EF;background:#fff;border-radius:999px;padding:6px 11px;font:700 13.5px var(--fd);color:#1d1640;display:flex;gap:5px;align-items:center}.pasch.on{border-color:#7C3AED;background:#EFE8FF}
 </style></head><body class="t-home"><main id="app"></main>
 <script>
 /* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
@@ -3930,14 +3938,14 @@ function meet(){theme('home');buildBg();const T=$('tabs');if(T)T.remove();const 
  ()=>({say:'Bienvenue sur Cogito. Je vais te suivre toute l’année. Comment tu t’appelles ?',body:`<input type="text" id="i" maxlength="24" placeholder="Ton prénom" value="${esc(D.nom)}" autocomplete="given-name">`,go:()=>{D.nom=$('i').value.trim();return D.nom?true:'Écris ton prénom'}}),
  ()=>({say:`Enchanté ${esc(D.nom)}. Tu es en quelle classe ?`,body:`<div class="lvb">${Object.entries(NIV).map(([v,l])=>`<button class="b3d ${D.niv==v?'gold':'glassb'}" data-v="${v}" style="margin:0">${l}</button>`).join('')}</div>`,pre:()=>A.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{D.niv=b.dataset.v;D.mats=defMats(D.niv);snd('sel');k++;draw()}),nobtn:true}),
  ()=>({say:'Tes matières. Touche pour ajouter ou enlever.',body:`<div class="row wrap" style="justify-content:center">${allForLevel(D.niv).map(m=>`<button class="chip ${D.mats.includes(m)?'on':''}" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>`,pre:()=>A.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const m=b.dataset.m;D.mats=D.mats.includes(m)?D.mats.filter(x=>x!==m):[...D.mats,m];b.classList.toggle('on');snd('sel')}),go:()=>D.mats.length?true:'Choisis au moins une matière'}),
- ()=>({say:'Et en dehors des cours, tu kiffes quoi ? Coche ce que tu veux, ton dragon t’en parlera parfois.',body:pasChips(D.pas),pre:()=>pasWireChips(A,D.pas),go:()=>true,label:'Continuer'}),
+ ()=>({say:'Et en dehors des cours, tu kiffes quoi ? Coche ce que tu veux : je te poserai parfois une question dessus, avec des ✦ à gagner.',body:pasChips(D.pas),pre:()=>pasWireChips(A,D.pas),go:()=>true,label:'Continuer'}),
  window.COGITO_SERVER?null:()=>({say:'Tes moyennes actuelles, à peu près. C’est pour suivre ta progression. Tu peux passer.',body:`<div class="card" style="text-align:left">${D.mats.map(m=>`<div class="crow"><span class="nm2">${esc(m)}</span><input type="number" min="0" max="20" step="0.5" inputmode="decimal" data-m="${esc(m)}" value="${D.moy[m]??''}" placeholder="/20" style="width:90px;margin:0"></div>`).join('')}</div>`,go:()=>{A.querySelectorAll('input[data-m]').forEach(i=>{const v=parseFloat(String(i.value).replace(',','.'));if(!isNaN(v)&&v>=0&&v<=20)D.moy[i.dataset.m]=v;else delete D.moy[i.dataset.m]});return true},label:'Continuer'}),
  ()=>({say:'Dernière chose : voici ton bébé dragon. Il grandit à chaque bonne réponse, jusqu’à devenir un dragon mythique. Choisis sa couleur et donne-lui un nom.',body:`<div class="row wrap" style="justify-content:center;margin-bottom:8px">${PAL.slice(0,4).map((p,i)=>`<button class="pal ${D.c==i?'on':''}" data-c="${i}" aria-label="${p[0]}"><span style="background:radial-gradient(circle at 35% 30%,#fff,${p[1]} 30%,${p[2]})"></span>${p[0]}</button>`).join('')}</div><input type="text" id="i" maxlength="16" value="${esc(D.rn)}" placeholder="Son nom" aria-label="Nom de ton dragon">`,pre:()=>{A.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{D.rn=$('i').value;D.c=+b.dataset.c;snd('sel');draw()});A.querySelectorAll('[data-pet]').forEach(b=>b.onclick=()=>{D.rn=$('i').value;D.pet=b.dataset.pet;snd('sel');draw()})},go:()=>{D.pet='d';D.rn=$('i').value.trim();if(!D.rn)return 'Donne-lui un nom : il va t’accompagner toute l’année.';return true},label:'C’est lui !'})].filter(Boolean);
  function draw(){const s=steps[k]();A.innerHTML=`<div class="meet"><p class="logo big">Cogito</p><div class="mp">${k===steps.length-1?perso(130,{st:1,c:D.c,pet:'d',mood:'cheer'}):birthDot(110)}</div><div class="say">${s.say}</div><div id="bd">${s.body}</div><p id="er" style="color:#FCA5A5;min-height:22px;margin:6px 0"></p>${s.nobtn?'':`<button class="b3d gold" id="nx">${s.label||'Continuer'}</button>`}${k?'<button class="back" id="pv" style="align-self:center">← Retour</button>':''}<div class="pdots">${steps.map((_,i)=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div></div>`;
   s.pre&&s.pre();if($('i')&&k!==steps.length-1)$('i').focus();if($('pv'))$('pv').onclick=()=>{k--;draw()};
   if($('nx'))$('nx').onclick=()=>{const r=s.go();if(r!==true){$('er').textContent=r;snd('ko');return}snd('tap');if(k<steps.length-1){k++;draw()}else born()};
   if($('i'))$('i').onkeydown=e=>{if(e.key==='Enter'&&$('nx'))$('nx').click()}}
- function born(){S=newState({nom:D.nom,niv:D.niv||'T',mats:D.mats,rv:{n:D.rn,c:D.c,pet:D.pet}});S.passions=D.pas.slice();S.pasAsk=1;S.petIntro=1;setPetStages();D.mats.forEach(m=>{S.moy[m]=D.moy[m]!=null?{v0:D.moy[m]}:{}});save();
+ function born(){S=newState({nom:D.nom,niv:D.niv||'T',mats:D.mats,rv:{n:D.rn,c:D.c,pet:D.pet}});S.passions=D.pas.slice();S.pasAsk=1;S.t0=day();S.petIntro=1;setPetStages();D.mats.forEach(m=>{S.moy[m]=D.moy[m]!=null?{v0:D.moy[m]}:{}});save();
   A.innerHTML=`<div class="meet"><div class="birth">${birthDot(160)}</div></div>`;snd('evo');
   setTimeout(()=>{confetti(70);A.innerHTML=`<div class="meet"><p class="logo big">Cogito</p>${perso(190,{mood:'cheer',cls:'pop'})}<div class="say">Salut ${esc(D.nom)}, moi c’est ${esc(D.rn)} ✨</div><p class="wh2" style="font-size:18px">Je suis une étincelle. Avec tes bonnes réponses, je deviendrai flamme, étoile, comète, soleil… et supernova.</p><button class="b3d gold" id="gogo">Découvrir Cogito</button></div>`;$('gogo').onclick=()=>{snd('tap');connectStep(()=>parentStep(()=>tour(()=>{home();setTimeout(spot,700)})))}},1700)}
  draw()}
@@ -3982,6 +3990,17 @@ mats=withPer(mats);subj=withPer(subj);
  const seg=A.querySelector('.seg');(seg||A.firstChild).after(d);d.querySelectorAll('[data-per]').forEach(b=>b.onclick=()=>{const c=curPer();if(b.dataset.per===c.n){S.pnPerMan=null}else{S.pnPerMan=b.dataset.per;S.pnPerManCur=c.n}save();snd('sel');profilo('suivi')})}}}catch(e){}return r}}
 /* données Pronote d’avant la mise à jour (sans dates de trimestre) : on resynchronise une fois pour avoir les vraies dates */
 {const _b=boot;boot=function(){const r=_b.apply(this,arguments);try{if(S&&!PAR&&window.COGITO_SERVER&&S.pronote&&S.pronote.token&&S.pronote.src!=='ed'&&!(S.pnPeriods||[]).some(p=>p.d0)&&S.pnDatesTry!==day()){S.pnDatesTry=day();save();setTimeout(()=>pnSync(true).then(()=>{if(TAB==='prof'&&!RUN)profilo('suivi');else if(TAB==='mats'&&!RUN)mats()}),1500)}}catch(e){}return r}}
+/* sans les vraies dates du lycée, les notes de début décembre pouvaient tomber dans le 2e trimestre :
+   on resynchronise Pronote une fois pour récupérer les dates officielles et la période de chaque note */
+{const _b=boot;boot=function(){const r=_b.apply(this,arguments);try{if(S&&!PAR&&window.COGITO_SERVER&&S.pronote&&S.pronote.token&&!(S.pnPeriods||[]).some(p=>p.d0)&&S.pnDatesTry!==day()){S.pnDatesTry=day();save();
+ setTimeout(()=>pnSync(true).then(()=>{if(TAB==='prof'&&!RUN&&!document.querySelector('.ov'))profilo('suivi');else if(TAB==='mats'&&!RUN)mats()}),1500)}}catch(e){}return r}}
+/* une note sans période connue n’est comptée dans un trimestre que si on connaît les dates officielles,
+   sinon on ne la met que dans le trimestre où elle est sûre (pas dans les 15 premiers jours d’un trimestre) */
+{const _ip=inPer;inPer=function(n,p,st){const T=st||S;if(p&&!n.p&&!(T.pnPeriods||[]).some(x=>x.d0)){const ps=perList(T);const k=ps.findIndex(x=>x.d0&&n.d>=x.d0&&n.d<=x.d1);if(k<0)return _ip(n,p,st);
+ let e=ps[k];if(k>0){const lim=new Date(e.d0+'T12:00');lim.setDate(lim.getDate()+15);if(n.d<lim.toISOString().slice(0,10))e=ps[k-1]}return e.n===p.n}return _ip(n,p,st)}}
+/* tous les devoirs pour demain sont faits, et au moins un a été envoyé dans Cogito : on prévient les parents */
+{const _sv2=save;save=function(){const r=_sv2.apply(this,arguments);try{if(S&&!PAR&&!PERSWAP&&S.parN){const tm=day(Date.now()+864e5),dv=(S.devoirs||[]).filter(d=>d.d===tm&&!d.ctrl);
+ if(dv.length&&dv.every(d=>d.done)&&dv.some(d=>S.devCor&&S.devCor[d.id])&&S.allDoneSent!==tm){S.allDoneSent=tm;_sv2.apply(this,arguments);pevt('alldone',{n:dv.length})}}}catch(e){}return r}}
 /* ===== Espace parent, version complète : Aujourd’hui · Notes · Activité · Alertes ===== */
 let PSEG='jour';
 const PPREF=()=>Object.assign({note:1,eve:1,act:1},(PAR&&PAR.prefs)||{});
@@ -4008,6 +4027,7 @@ function parentDraw(C,ct,stale){const nom=esc(C.nom||'votre enfant'),t0=day(),tm
   const left=dTm.filter(d=>!d.done).length;
   const row=d=>`<div class="pdv"><span class="ptag ${d.done?'ok':'todo'}">${d.done?'Fait':'À faire'}</span><div><b>${esc(d.s)}</b><p>${esc(String(d.t).slice(0,140))}</p></div></div>`;
   body+=`<div class="card"><p class="lab2">Pour demain</p>${dTm.length?`<p class="pbig">${left?`${left} devoir${left>1?'s':''} pas encore coché${left>1?'s':''}`:'Tout est coché comme fait'}</p>${dTm.map(row).join('')}<p class="small mu" style="margin:8px 0 0">« Fait » veut dire que ${nom} l’a coché dans Cogito. Un coup d’œil à son cahier reste la meilleure vérification.</p>`:`<p class="pbig">Rien à rendre demain</p><p class="small mu" style="margin:4px 0 0">D’après Pronote, synchronisé à la dernière ouverture de Cogito.</p>`}</div>`;
+  body+=parAdviceCard(C);
   if(ctl.length)body+=`<div class="card"><p class="lab2">Contrôles à venir</p>${ctl.map(c=>`<div class="crow"><span class="nm2"><b>${esc(c.s)}</b><small class="mu" style="display:block">${esc(String(c.t).slice(0,70))}</small></span><span class="pwhen">${countdown(c.d)}</span></div>`).join('')}</div>`;
   if(dWk.length)body+=`<div class="card"><p class="lab2">Cette semaine</p>${dWk.slice(0,8).map(d=>`<div class="crow"><span class="nm2"><b>${esc(d.s)}</b> <small class="mu">${esc(String(d.t).slice(0,60))}</small></span><span class="pwhen">${d.done?'fait':countdown(d.d)}</span></div>`).join('')}</div>`;
   const w=[];for(let i=6;i>=0;i--){const d=day(Date.now()-i*864e5);w.push(Math.round((act[d]||0)/60))}const hv=(C.hist||[]).filter(x=>daysSince(x.d)<7&&x.val).length;
@@ -4065,6 +4085,23 @@ function adviceCard(C){const A2=parentAdvice(C),nom=esc(C.nom||'votre enfant');
  ${A2.tut?`<div class="padt"><b>Penser à un soutien ?</b><p>Quand plusieurs matières décrochent, ou une moyenne sous 8, un coup de pouce extérieur aide souvent : un prof particulier, un étudiant, ou le soutien proposé par le lycée. Le professeur principal peut vous conseiller.</p></div>`:''}
  <p class="small mu" style="margin:8px 0 0">D’après ses notes et son travail dans Cogito. Ce sont des pistes, pas un diagnostic.</p></div>`}
 {const _pd=parentDraw;parentDraw=function(C,ct,stale){const r=_pd.apply(this,arguments);try{if(PSEG==='jour'||PSEG==='notes'){const h=adviceCard(C);const k=A.querySelector('.pkpi')||A.querySelector('.pavg');if(k)k.insertAdjacentHTML(PSEG==='jour'?'afterend':'afterend',h)}}catch(e){}return r}}
+/* conseils aux parents, calculés à partir des notes, des erreurs et du temps de révision */
+function parAdvice(C){const nom=esc(C.nom||'votre enfant'),out=[];try{
+ const ps=perList(C),cp=curPer(C);let ns=(C.notes||[]).filter(n=>inPer(n,cp,C)),off=cp&&cp.a?cp.a:{};if(!ns.length&&!Object.keys(off).length){ns=C.notes||[];off={}}
+ const avg=s=>{if(off[s])return off[s].v;const x=ns.filter(n=>n.s===s);if(!x.length)return null;let a=0,k=0;x.forEach(n=>{a+=n.v*(n.c||1);k+=(n.c||1)});return a/k};
+ const M=(C.mats||[]).map(s=>({s,v:avg(s),cl:off[s]&&off[s].cl,last:(C.notes||[]).filter(n=>n.s===s).sort((a,b)=>a.d<b.d?-1:1).slice(-3)})).filter(x=>x.v!=null);
+ const weak=M.filter(x=>x.v<10||(x.cl!=null&&x.v<x.cl-1.5)).sort((a,b)=>a.v-b.v).slice(0,2);
+ weak.forEach(x=>out.push({k:'warn',t:`Mettre l’accent sur ${esc(x.s)}`,d:`${f1(x.v)}/20${x.cl!=null?`, la classe est à ${f1(x.cl)}`:''}. 15 minutes par jour dans Cogito sur le chapitre en cours, c’est déjà beaucoup.`}));
+ const tut=M.find(x=>(x.v<8&&x.last.length>=2)||(x.last.length>=3&&x.last.every(n=>n.v<10)));
+ if(tut)out.push({k:'help',t:`Un soutien en ${esc(tut.s)} ?`,d:`Les notes restent basses. Un coup de pouce régulier peut vraiment aider : professeur particulier, aide aux devoirs du lycée, ou un proche à l’aise dans la matière.`});
+ const fa={};(C.fautes||[]).filter(f=>!f.t||Date.now()-f.t<30*864e5).forEach(f=>{fa[f.s]=(fa[f.s]||0)+1});const fe=Object.entries(fa).filter(([s,n])=>n>=5&&!weak.some(w=>w.s===s)).sort((a,b)=>b[1]-a[1])[0];
+ if(fe)out.push({k:'tip',t:`Des erreurs qui reviennent en ${esc(fe[0])}`,d:`Demandez à ${nom} de vous réexpliquer une notion : expliquer à quelqu’un, c’est la meilleure révision.`});
+ const act=C.act||{};let m=0;for(let i=0;i<7;i++)m+=Math.round((act[day(Date.now()-i*864e5)]||0)/60);
+ if(m<30)out.push({k:'tip',t:'Peu de révision cette semaine',d:`${m} min en 7 jours. Un créneau court et fixe marche mieux qu’une longue séance : par exemple 20 minutes chaque jour à la même heure.`});
+ else if(m>=120)out.push({k:'good',t:'Grosse semaine de travail',d:`${m} min de révision en 7 jours. Dites-lui que vous l’avez remarqué : ça compte.`});
+ const strong=M.filter(x=>x.v>=15).sort((a,b)=>b.v-a.v)[0];if(strong)out.push({k:'good',t:`Point fort : ${esc(strong.s)}`,d:`${f1(strong.v)}/20. À encourager !`});
+ }catch(e){}return out.slice(0,4)}
+function parAdviceCard(C){const a=parAdvice(C);if(!a.length)return '';return `<div class="card"><p class="lab2">Nos conseils</p>${a.map(x=>`<div class="padv ${x.k}"><b>${x.t}</b><p>${x.d}</p></div>`).join('')}<p class="small mu" style="margin:8px 0 0">Conseils automatiques, calculés à partir des notes et du travail dans Cogito.</p></div>`}
 /* ===== Après une bonne séance : le dragon félicite et envoie l’élève se reposer ===== */
 const BRAVO={
  top:['{d} vient d’assister à une séance de haut niveau. Il est encore sous le choc.','Ton cerveau vient de faire {m} minutes de pompes. Respect.','{m} minutes de vrai travail, {p} % de réussite. Là, c’est du sérieux.','Franchement, même moi je suis fatigué rien qu’à te regarder bosser.','Séance validée. Tes profs ne le savent pas encore, mais ils vont le sentir.','Tu viens de gagner {x} ✦. Je les range dans le coffre, personne n’y touche.'],
@@ -4125,40 +4162,43 @@ function pasAsk(done){const sel=(S.passions||[]).slice();const o=overlay(`<div c
  pasWireChips(o,sel);o.querySelector('#pasok').onclick=()=>{S.passions=sel;save();o.remove();snd('ok');done&&done()};o.querySelector('#pasno').onclick=()=>{o.remove();done&&done()}}
 /* réglages : modifier ses passions */
 {const _pf=profilo;profilo=function(sec){const r=_pf.apply(this,arguments);try{if(sec==='reg'&&!$('pasreg')){const d=document.createElement('div');d.id='pasreg';d.className='card';const sel=(S.passions||[]).slice();d.innerHTML=`<p class="lab2">Mes passions</p><p class="small mu" style="margin:0 0 8px">${esc(S.rv.n||'Nova')} te pose des questions bonus dessus.</p>${pasChips(sel)}`;const c=A.querySelectorAll('.card')[1]||A.querySelector('.card');(c||A.lastChild).after(d);pasWireChips(d,sel);d.addEventListener('click',()=>{S.passions=sel;save()})}}catch(e){}return r}}
-/* ===== Le dragon de compagnie : humeur, notifications à sa voix, lien d’invitation de ligue ===== */
-/* tout le monde passe au dragon */
-{const _m=migrate;migrate=function(){const r=_m.apply(this,arguments);try{if(S&&S.rv&&S.rv.pet!=='d'){S.rv.pet='d';save()}setPetStages()}catch(e){}return r}}
-/* humeur : il est content quand tu viens, il s’ennuie quand tu disparais */
-function petGap(){const act=S.act||{},xd=S.xpd||{};for(let i=0;i<60;i++){const d=day(Date.now()-i*864e5);if((act[d]||0)>=60||xd[d])return i}return 60}
-function petMood(){if(!(S.hist||[]).length&&!Object.keys(S.xpd||{}).length)return{m:'cheer',t:'Tout excité',c:'ok',say:'J’ai hâte de faire notre première séance ensemble !'};const g=petGap();return g===0?{m:'cheer',t:'Rassasié',c:'ok',say:'On a bien bossé aujourd’hui. Je suis au top.'}:g===1?{m:'happy',t:'En forme',c:'ok',say:'Une petite séance aujourd’hui et je grandis encore.'}:g<=3?{m:'sad',t:'A faim de savoir',c:'mid',say:`Ça fait ${g} jours… J’ai faim de savoir. On révise 10 minutes ?`}:{m:'sad',t:'Affamé',c:'ko',say:`${g>=60?'Ça fait longtemps':`${g} jours sans toi`}… Je perds mes forces. Reviens, même 10 minutes.`}}
-{const _pc=petCard;petCard=function(){let h=_pc.apply(this,arguments);try{const M=petMood();h=h.replace('<div class="ybar"',`<div class="pmood ${M.c}"><b>Humeur : ${M.t}</b><span>« ${esc(M.say)} »</span></div><div class="ybar"`)}catch(e){}return h}}
-/* sur l’accueil, s’il a faim, il le dit */
-{const _h=home;home=function(){const r=_h.apply(this,arguments);try{const M=petMood();if(M.c!=='ok'&&!$('pethungry')){const d=document.createElement('button');d.id='pethungry';d.className='card tap pethb';d.innerHTML=`${perso(54,{mood:'sad'})}<span><b>${esc(S.rv.n||'Ton dragon')} ${M.c==='ko'?'est affamé':'a faim'}</b><small>${esc(M.say)}</small></span>`;const t=A.querySelector('.topbar');(t||A.firstChild).after(d);d.onclick=()=>{snd('tap');const s=(typeof recommend==='function'&&recommend())||S.mats[0];try{startCards(typeof s==='string'?s:(s&&s.s)||S.mats[0])}catch(e){subj(S.mats[0])}}}}catch(e){}return r}}
-/* les notifications sont envoyées par le dragon, avec son nom */
-{const _np=notifPlan;notifPlan=function(){const out=_np.apply(this,arguments);try{const N=S.rv.n||'Ton dragon';return out.map(x=>{let t=x.title,b=x.body;
- if(/série de (\d+)|va s’éteindre|flamme t’attend/.test(t)){const n=(t.match(/(\d+)/)||[])[1];t=`${N} : « Notre série${n?` de ${n} jour${n>1?'s':''}`:''} va s’éteindre ! »`;b='Viens réviser 10 minutes avec moi ce soir, je t’attends.'}
- else if(/Garde ta série/.test(t)){t=`${N} t’attend pour la suite`;b='Une séance aujourd’hui et je deviens encore plus fort.'}
- else if(/Contrôle de (.+) demain/.test(t)){const s=t.match(/Contrôle de (.+) demain/)[1];t=`${N} : « Contrôle de ${s} demain ! »`;b='On s’entraîne ensemble ce soir ? '+b}
- else if(/Contrôle de (.+) dans 3 jours/.test(t)){const s=t.match(/Contrôle de (.+) dans 3 jours/)[1];t=`${N} : « Contrôle de ${s} dans 3 jours »`;b='On commence aujourd’hui, comme ça pas de stress.'}
- else if(/pour demain/.test(t)){t=`${N} : « ${t.replace(/^\S+\s/,'')} »`;b='Tu l’as fait ? Montre-le moi dans Cogito.'}
- else if(/lumière s’impatiente/.test(t)){t=`${N} s’ennuie sans toi`;b='Ça fait 2 jours… J’ai faim de savoir. Une petite séance ?'}
- else if(/On reprend/.test(t)){t=`${N} est affamé`;b='5 jours sans toi. Reviens, même 10 minutes : je grandis grâce à toi.'}
+/* ===== Le dragon au centre : plus de « Lumière », un nom, une humeur, des notifs à sa voix ; lien de ligue ===== */
+{const _m=migrate;migrate=function(){const r=_m.apply(this,arguments);try{if(S&&!S.t0){const ds=Object.keys(S.act||{}).concat(Object.keys(S.xpd||{})).sort();S.t0=ds[0]||day();save()}if(S&&S.rv&&S.rv.pet!=='d'){S.rv.pet='d';save()}setPetStages()}catch(e){}return r}}
+/* humeur : il est content quand tu révises, il a faim quand tu l’oublies */
+function petMood(){const act=S.act||{};let d=0;const age=S.t0?Math.max(0,Math.round(daysSince(S.t0))):30;for(;d<30;d++){const k=day(Date.now()-d*864e5);if((act[k]||0)>=60||(S.xpd||{})[k])break}d=Math.min(d,age);
+ if(d===0)return{k:'happy',t:'Rassasié',s:'Il a bien mangé aujourd’hui (des bonnes réponses, son plat préféré).',c:'#2F9E44'};
+ if(d===1)return{k:'happy',t:'Content',s:'Une petite séance aujourd’hui et il reste en pleine forme.',c:'#1C7ED6'};
+ if(d<=3)return{k:'sad',t:'A faim',s:`Ça fait ${d} jours. Il t’attend devant l’appli.`,c:'#E8590C'};
+ return{k:'sad',t:'Affamé',s:`${d>=30?'Plus de 30':d} jours sans toi. Il perd ses forces, reviens vite.`,c:'#E03131'}}
+{const _pc=petCard;petCard=function(){let h=_pc.apply(this,arguments);try{const M=petMood();h=h.replace('<div class="ybar"',`<div class="pmood"><span style="background:${M.c}">${M.t}</span><small>${M.s}</small></div><div class="ybar"`)}catch(e){}return h}}
+/* sur l’accueil, le dragon montre son humeur */
+{const _h=home;home=function(){const r=_h.apply(this,arguments);try{const M=petMood();if(M.k==='sad'&&!$('pethung')){const h=A.querySelector('.hello')||A.querySelector('h1');if(h){const d=document.createElement('div');d.id='pethung';d.className='card pethung';d.innerHTML=`${perso(58,{mood:'sad'})}<div><b>${esc(S.rv.n)} a faim de savoir</b><small>${esc(M.s)}</small></div>`;h.after(d);d.onclick=()=>{snd('tap');if(typeof startCards==='function')try{return startCards(S.mats[0])}catch(e){}}}}}catch(e){}return r}}
+/* les notifications parlent avec la voix du dragon */
+{const _np=notifPlan;notifPlan=function(){const out=_np.apply(this,arguments);try{const N=(S.rv&&S.rv.n)||'Ton dragon';return out.map(x=>{let t=x.title||'',b=x.body||'';
+ if(/série de (\d+)/.test(t)&&/s’éteindre/.test(t)){const n=t.match(/(\d+)/)[1];t=`${N} : « Notre série de ${n} jours va s’éteindre ! »`;b='Viens réviser 10 minutes avec moi ce soir. Je t’attends.'}
+ else if(/Ta flamme/.test(t)){t=`${N} t’attend`;b='10 minutes ce soir, et je grandis encore un peu.'}
+ else if(/Garde ta série/.test(t)){t=`${N} : « On continue la série ? »`;b='Je suis en forme grâce à toi. Une petite séance aujourd’hui ?'}
+ else if(/Contrôle de (.+) demain/.test(t)){const s=t.match(/Contrôle de (.+) demain/)[1];t=`${N} : « Contrôle de ${s} demain ! »`;b=b.replace(/^Tu es prêt/,'D’après moi, tu es prêt')+' On s’entraîne ensemble ?'}
+ else if(/dans 3 jours/.test(t)){t=`${N} : « ${t} »`}
+ else if(/devoirs? (de .+ )?pour demain/.test(t)){t=`${N} : « ${t.replace(/^📚 /,'')} »`;b='Montre-moi quand c’est fait, je te donne des ✦.'}
+ else if(/lumière s’impatiente/.test(t)){t=`${N} s’ennuie sans toi`;b='Ça fait 2 jours… J’ai faim de savoir. Une petite séance pour me nourrir ?'}
+ else if(/On reprend/.test(t)){t=`${N} a très faim`;b='5 jours sans toi. Reviens, même 10 minutes : je grandis grâce à toi.'}
  return Object.assign({},x,{title:t,body:b})})}catch(e){return out}}}
-/* ===== Ligue : le lien d’invitation fait vraiment rejoindre ===== */
+/* ===== Ligue : un vrai lien d’invitation ===== */
 (()=>{try{const u=new URL(location.href);const c=(u.searchParams.get('ligue')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===6){localStorage.setItem('cogito_lgpend',c);u.searchParams.delete('ligue');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}}catch(e){}})();
-async function lgPending(){let c=null;try{c=localStorage.getItem('cogito_lgpend')}catch(e){}if(!c||!S||PAR||RUN)return;try{localStorage.removeItem('cogito_lgpend')}catch(e){}
- if((S.leagues||[]).includes(c))return openLeague(home);
- if((S.leagues||[]).length&&!(await ask(`Tu es déjà dans une ligue. La quitter pour rejoindre celle de ton pote (${c}) ?`,'Rejoindre')))return;
- loading('Je te fais entrer dans la ligue…');if((S.leagues||[]).length){try{await lgCall({mode:'leave',code:S.leagues[0]})}catch(e){}S.leagues=[]}
- const r=await lgCall({mode:'join',code:c});if(r&&r.ok){LG.err='';LG.boards=[r.board];S.leagues=[r.board.code];save();snd('win');confetti(60);toastL('Tu as rejoint la ligue de ton pote !');leagueView(home)}else{LG.err=(r&&r.error)||'Impossible de rejoindre cette ligue.';leagueView(home);setTimeout(()=>{if($('lgcode'))$('lgcode').value=c},50)}}
-let LGPB=false;{const _h=home;home=function(){const r=_h.apply(this,arguments);try{if(!LGPB&&S&&S.tourDone&&localStorage.getItem('cogito_lgpend')){LGPB=true;setTimeout(()=>{LGPB=false;if(!document.querySelector('.ov')&&TAB==='home')lgPending()},700)}}catch(e){}return r}}
-const lgLink=c=>`${location.origin}/app.html?ligue=${c}`;
-{const _lv=leagueView;leagueView=function(back){const r=_lv.apply(this,arguments);try{const B=(LG.boards||[])[0];if(B&&$('lginv')){$('lginv').onclick=async()=>{const url=lgLink(B.code),txt=`Rejoins ma ligue sur Cogito ! Touche le lien, ou tape le code ${B.code} dans Suivi → Ligue.`;
-  try{if(navigator.share){await navigator.share({title:'Ma ligue Cogito',text:txt,url});return}}catch(e){if(e&&e.name==='AbortError')return}
-  try{await navigator.clipboard.writeText(txt+'\n'+url);toast('Lien copié : colle-le à ton pote')}catch(e){toastL('Ton code : '+B.code)}}}
-  /* rejoindre une autre ligue avec un code, même si on en a déjà une */
-  if(B&&!$('lgsw')){const d=document.createElement('div');d.id='lgsw';d.className='card';d.innerHTML=`<p class="lab2">Un pote t’a donné un code ?</p><div class="row"><input type="text" id="lgcode2" maxlength="6" placeholder="EX : K7PM2Q" autocapitalize="characters" style="flex:1;margin:0;text-transform:uppercase"><button class="b3d blue sm" id="lgj2" style="width:auto;margin:0 0 0 8px">Rejoindre</button></div>`;const lb=A.querySelector('.lgb');(lb||A.lastChild).after(d);
-   $('lgj2').onclick=()=>{const c=$('lgcode2').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6){toast('Le code fait 6 caractères');return}try{localStorage.setItem('cogito_lgpend',c)}catch(e){}lgPending()}}}catch(e){}return r}}
+let LGPEND_BUSY=false;
+async function lgPending(){let c=null;try{c=localStorage.getItem('cogito_lgpend')}catch(e){}if(!c||!S||PAR||LGPEND_BUSY)return;LGPEND_BUSY=true;try{localStorage.removeItem('cogito_lgpend')}catch(e){}
+ try{if((S.leagues||[]).includes(c)){await openLeague(home);return}
+  if((S.leagues||[]).length){if(!(await ask(`Un pote t’invite dans sa ligue (code ${c}). Quitter ta ligue actuelle pour la rejoindre ?`,'Rejoindre')))return;await lgCall({mode:'leave',code:S.leagues[0]});S.leagues=[];LG.boards=null}
+  loading('Je te fais entrer dans la ligue…');const r=await lgCall({mode:'join',code:c});
+  if(r&&r.ok){LG.err='';LG.boards=[r.board];S.leagues=[r.board.code];save();snd('win');confetti(60);toastL('Tu es dans la ligue !');leagueView(home)}else{toastL((r&&r.error)||'Impossible de rejoindre la ligue.');leagueView(home);const i=$('lgcode');if(i)i.value=c}}
+ finally{LGPEND_BUSY=false}}
+{const _h=home;home=function(){const r=_h.apply(this,arguments);try{if(localStorage.getItem('cogito_lgpend'))setTimeout(lgPending,400)}catch(e){}return r}}
+{const _lv=leagueView;leagueView=function(back){const r=_lv.apply(this,arguments);try{const B=(LG.boards||[])[0];if(B&&$('lginv')){$('lginv').onclick=async()=>{const url=`${location.origin}/app.html?ligue=${B.code}`,text=`Rejoins ma ligue Cogito ! Touche le lien, ou tape le code ${B.code} dans Suivi → Ligue.`;
+  try{if(navigator.share){await navigator.share({title:'Ma ligue Cogito',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+'\n'+url);toast('Lien copié : colle-le à ton pote')}catch(e){toastL('Code de ta ligue : '+B.code)}}}
+ if(B&&!$('lgjoin2')){const d=document.createElement('div');d.id='lgjoin2';d.className='card';d.innerHTML=`<p class="lab2" style="margin-top:0">Un pote t’a envoyé un code ?</p><div class="row"><input type="text" id="lgcode2" maxlength="6" placeholder="EX : K7PM2Q" autocapitalize="characters" style="flex:1;margin:0;text-transform:uppercase"><button class="b3d blue sm" id="lgj2" style="width:auto;margin:0 0 0 8px">Rejoindre</button></div>`;const q=$('lgq');(q?q.closest('.card')||q:A.lastChild).after(d);
+  $('lgj2').onclick=()=>{const c=$('lgcode2').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==6){toast('Le code fait 6 caractères');return}try{localStorage.setItem('cogito_lgpend',c)}catch(e){}lgPending()}}}catch(e){}return r}}
 /* lancement : toujours en dernier, après toutes les extensions */
 boot();
 </script></body></html>

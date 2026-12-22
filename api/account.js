@@ -69,7 +69,7 @@ async function eveningRound(host, test) {
     let title, body;
     if (ctlS.length) { title = `📝 Demain, ${nom} a un contrôle de ${ctlS.slice(0, 2).join(" et ")}`; body = (todo.length ? `Et ${todo.length} devoir${todo.length > 1 ? "s" : ""} à rendre. ` : "") + `Avez-vous vu avec ${nom} où en sont ses révisions ? Il reste ce soir pour s'entraîner dans Cogito.`; }
     else if (todo.length) { title = `📘 Pour demain, ${nom} a ${todo.length} devoir${todo.length > 1 ? "s" : ""}`; body = cut(todo.slice(0, 3).map((d) => `${d.s} : ${cut(d.t, 50)}`).join(" · "), 150) + ` — avez-vous vérifié que c'est fait ?`; }
-    else { title = `✅ ${nom} a fini ses devoirs pour demain`; body = `Les ${dv.length} devoir${dv.length > 1 ? "s sont cochés" : " est coché"} comme faits dans Cogito.`; }
+    else { if (await redis(["EXISTS", "cogito:pev:" + hid + ":alldone"])) continue; title = `✅ ${nom} a fini ses devoirs pour demain`; body = `Les ${dv.length} devoir${dv.length > 1 ? "s sont cochés" : " est coché"} comme faits dans Cogito.`; }
     const msg = { title, body, tag: "cogito-par-eve", url: "/app.html" };
     for (const pid of pids) { try { if (!(await prefOk(pid, "eve"))) continue; if (await PUSH.sendTo(pid, msg, host, 20)) sent++; } catch (e) {} }
   }
@@ -187,15 +187,15 @@ module.exports = async (req, res) => {
       return send(res, 200, { ok: true, code: code.slice(0, 4) + "-" + code.slice(4), parents: n || 0 });
     }
     if (mode === "pevent") {
-      const k = String(b.k || ""); if (!["open", "leave", "quit", "done", "note"].includes(k)) return send(res, 400, { error: "Événement inconnu" });
+      const k = String(b.k || ""); if (!["open", "leave", "quit", "done", "note", "alldone"].includes(k)) return send(res, 400, { error: "Événement inconnu" });
       const pids = (await redis(["SMEMBERS", "cogito:parpush:" + hid])) || [];
       if (!pids.length || !PUSH) return send(res, 200, { ok: true, sent: 0 });
-      const gap = { open: 2400, leave: 600, quit: 300, done: 60, note: 20 }[k];
+      const gap = { open: 2400, leave: 600, quit: 300, done: 60, note: 20, alldone: 43200 }[k];
       const okk = await redis(["SET", "cogito:pev:" + hid + ":" + k, "1", "NX", "EX", String(gap)]); if (!okk) return send(res, 200, { ok: true, sent: 0, throttled: true });
       const nom = String(b.nom || "Votre enfant").slice(0, 24), min = Math.max(0, Math.min(600, Math.round(Number(b.min) || 0))), det = String(b.det || "").slice(0, 80);
-      const msg = { open: { title: `📚 ${nom} a ouvert Cogito`, body: det || "Une séance de révision commence peut-être." }, leave: { title: `👋 ${nom} a quitté Cogito`, body: (min ? `Après ${min} min dans l’appli.` : "") + (det ? " " + det : "") }, quit: { title: `⚠️ ${nom} a quitté une séance en cours`, body: det || "Il est sorti de l’appli pendant une séance de révision." }, done: { title: `✅ ${nom} a terminé une séance`, body: det || "Séance validée." }, note: { title: (Number(b.n) > 1 ? `📝 ${Math.min(30, Number(b.n))} nouvelles notes pour ${nom}` : `📝 Nouvelle note pour ${nom}`), body: det || "Une nouvelle note est arrivée sur Pronote." } }[k];
+      const msg = { open: { title: `📚 ${nom} a ouvert Cogito`, body: det || "Une séance de révision commence peut-être." }, leave: { title: `👋 ${nom} a quitté Cogito`, body: (min ? `Après ${min} min dans l’appli.` : "") + (det ? " " + det : "") }, quit: { title: `⚠️ ${nom} a quitté une séance en cours`, body: det || "Il est sorti de l’appli pendant une séance de révision." }, done: { title: `✅ ${nom} a terminé une séance`, body: det || "Séance validée." }, alldone: { title: `🌟 ${nom} a fait tous ses devoirs pour demain`, body: `Tout est fait et envoyé dans Cogito. Vous pouvez souffler : ${nom} travaille très bien, vous pouvez être fiers.` }, note: { title: (Number(b.n) > 1 ? `📝 ${Math.min(30, Number(b.n))} nouvelles notes pour ${nom}` : `📝 Nouvelle note pour ${nom}`), body: det || "Une nouvelle note est arrivée sur Pronote." } }[k];
       msg.tag = "cogito-par-" + k; msg.url = "/app.html";
-      const want = k === "note" ? "note" : "act";
+      const want = k === "note" ? "note" : k === "alldone" ? "eve" : "act";
       let sent = 0; for (const pid of pids) { try { if (!(await prefOk(pid, want))) continue; if (await PUSH.sendTo(pid, msg, host, 20)) sent++; } catch (e) {} }
       return send(res, 200, { ok: true, sent });
     }
