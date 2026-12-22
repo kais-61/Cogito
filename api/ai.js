@@ -7,6 +7,10 @@ const CF_MODEL = process.env.CF_MODEL || "@cf/openai/gpt-oss-120b";
 const CF_VISION = process.env.CF_VISION_MODEL || CF_MODEL;
 const HAS_CLAUDE = !!process.env.ANTHROPIC_API_KEY, HAS_CF = !!(CF_ID && CF_TOK);
 const AI_ORDER = String(process.env.AI_ORDER || "claude").toLowerCase();
+// Budget mensuel Claude, en dollars (30 € ≈ 32 $). Au-delà, Claude est en pause jusqu'au 1er du mois suivant.
+const BUDGET = Number(process.env.AI_MONTHLY_USD || 32);
+const P_IN = Number(process.env.AI_PRICE_IN || 0.10), P_OUT = Number(process.env.AI_PRICE_OUT || 0.50); // $ par million de tokens
+const PLUS_URL = process.env.PLUS_URL || ""; // lien de paiement Cogito+ (ex. Stripe Payment Link), vide = « bientôt »
 // Demandes « critiques » : corriger, noter, juger la réponse d'un élève. Jamais confiées à l'IA de secours.
 const CRIT = /(corrig|correction|\bnote\b|\/ ?20|barème|bareme|évalue|copie de l|copie corrigée|réponse de l’élève|réponse de l'élève|l’élève a répondu|a répondu|rédaction de l|juge|vrai ou faux|trompé|tu as répondu|qcm|"i"\s*:|bonne réponse|corrigé|fiche de révision)/i;
 const hits = new Map();
@@ -63,9 +67,9 @@ exports.handler = async (event) => {
   // et jamais pour corriger ou juger un élève, ni pour lire une photo.
   const crit = !!input.crit || imgs.length > 0 || CRIT.test(prompt);
   const order = crit ? ["claude"] : AI_ORDER === "free" ? ["cf", "claude"] : ["claude", "cf"];
-  let lastErr = "L’IA de Cogito fait une pause : elle revient demain. Tout le reste marche sans elle.", cut = false;
+  let lastErr = "L’IA de Cogito fait une pause : elle revient demain. Tout le reste marche sans elle.", cut = false, pause = false;
   for (const p of order) {
-    if (p === "claude" && (!HAS_CLAUDE || (await isDown("claude")))) continue;
+    if (p === "claude" && (!HAS_CLAUDE || (await isDown("claude")) || (await overBudget()))) { if (HAS_CLAUDE && (await overBudget())) pause = true; continue; }
     if (p === "cf" && (!HAS_CF || (await isDown("cf")))) continue;
     const r = p === "claude" ? await callClaude(text, imgs) : await callCF(text, imgs);
     if (!r.ok) { lastErr = r.err || lastErr; continue; }
@@ -75,7 +79,8 @@ exports.handler = async (event) => {
     lastErr = "Réponse IA illisible"; cut = cut || r.cut;
   }
   if (crit && lastErr.startsWith("L’IA")) lastErr = "La correction par l’IA est en pause. Utilise l’autocorrection avec le corrigé : c’est fiable.";
-  return json(502, { error: lastErr, cut, crit });
+  if (pause) lastErr = "L’IA de Cogito a atteint son budget du mois : elle revient le 1er. Tout le reste marche sans elle.";
+  return json(502, { error: lastErr, cut, crit, pause });
 };
 
 /* ---------- fournisseurs ---------- */
@@ -99,6 +104,7 @@ async function callClaude(text, imgs) {
       if (/credit|billing|balance/i.test(msg) || r.status === 401 || r.status === 403) await setDown("claude", 6 * 3600);
       return { ok: false, err: "Erreur IA" };
     }
+    const u = data.usage || {}; await addCost(((u.input_tokens || 0) + (u.cache_creation_input_tokens || 0)) * P_IN / 1e6 + (u.cache_read_input_tokens || 0) * P_IN * 0.1 / 1e6 + (u.output_tokens || 0) * P_OUT / 1e6);
     return { ok: true, text: (data.content || []).filter((c) => c.type === "text").map((c) => c.text).join("").trim(), cut: data.stop_reason === "max_tokens" };
   } catch (e) { return { ok: false, err: "Service IA injoignable" }; }
 }
@@ -124,6 +130,20 @@ async function callCF(text, imgs) {
   } catch (e) { return { ok: false, err: "Service IA injoignable" }; }
 }
 const secsToMidnightUTC = () => { const n = new Date(); return Math.max(60, Math.round((Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1) - n) / 1000)); };
+const month = () => new Date().toISOString().slice(0, 7);
+let costMem = { m: "", v: 0, t: 0 };
+async function monthCost() {
+  if (costMem.m === month() && Date.now() - costMem.t < 30000) return costMem.v;
+  let v = costMem.m === month() ? costMem.v : 0;
+  if (RURL && RTOK) { try { const r = await fetch(RURL + "/get/cogito:aicost:" + month(), { headers: { Authorization: "Bearer " + RTOK } }); const j = await r.json(); v = Number(j && j.result) || 0; } catch (e) {} }
+  costMem = { m: month(), v, t: Date.now() }; return v;
+}
+async function overBudget() { return BUDGET > 0 && (await monthCost()) >= BUDGET; }
+async function addCost(usd) {
+  if (!(usd > 0)) return; if (costMem.m !== month()) costMem = { m: month(), v: 0, t: 0 }; costMem.v += usd;
+  if (!RURL || !RTOK) return;
+  try { await fetch(RURL + "/pipeline", { method: "POST", headers: { Authorization: "Bearer " + RTOK, "Content-Type": "application/json" }, body: JSON.stringify([["INCRBYFLOAT", "cogito:aicost:" + month(), usd.toFixed(6)], ["EXPIRE", "cogito:aicost:" + month(), "5356800"]]) }); } catch (e) {}
+}
 const downMem = {};
 async function isDown(p) {
   if (downMem[p] && downMem[p] > Date.now()) return true;
@@ -142,7 +162,7 @@ const __handler = exports.handler;
 // ----- Garde-fous de dépense : quota par élève et par jour, plafond global par jour -----
 const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || (Object.entries(process.env).find(([k]) => /(KV_REST_API_URL|REDIS_REST_URL)$/.test(k)) || [])[1];
 const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || (Object.entries(process.env).find(([k]) => /(KV_REST_API_TOKEN|REDIS_REST_TOKEN)$/.test(k) && !/READ_ONLY/.test(k)) || [])[1];
-const PER_DAY = Number(process.env.AI_PER_DAY || 40);      // demandes IA par élève et par jour
+const PER_DAY = Number(process.env.AI_PER_DAY || 15);      // demandes IA par élève et par jour
 const ALL_DAY = Number(process.env.AI_ALL_DAY || 1500);    // demandes IA par jour pour tout le site
 const memQ = new Map();
 async function incr(key) {
@@ -151,6 +171,7 @@ async function incr(key) {
   const j = await r.json(); return Number(j[0] && j[0].result) || 0;
 }
 module.exports = async (req, res) => {
+  if (req.method === "POST" && req.query && req.query.interest) { try { if (RURL && RTOK) await fetch(RURL + "/pipeline", { method: "POST", headers: { Authorization: "Bearer " + RTOK, "Content-Type": "application/json" }, body: JSON.stringify([["INCR", "cogito:plusint"]]) }); } catch (e) {} return res.status(200).json({ ok: true }); }
   if (req.method === "POST") {
     try {
       const day = new Date().toISOString().slice(0, 10);
@@ -158,12 +179,14 @@ module.exports = async (req, res) => {
       const ip = String(req.headers["x-forwarded-for"] || "?").split(",")[0].trim();
       const who = dev || "ip:" + ip;
       const n = await incr(`cogito:q:${who}:${day}`);
-      if (n > PER_DAY * (dev ? 1 : 3)) { res.setHeader("Content-Type", "application/json"); return res.status(429).send(JSON.stringify({ error: `Tu as utilisé toutes tes aides IA d’aujourd’hui (${PER_DAY}). Reviens demain, tout le reste de Cogito marche sans limite !`, quota: true })); }
+      if (n > PER_DAY * (dev ? 1 : 3)) { res.setHeader("Content-Type", "application/json"); res.setHeader("X-Cogito-Left", "0"); return res.status(429).send(JSON.stringify({ error: `Tu as utilisé tes ${PER_DAY} aides IA d’aujourd’hui. Elles reviennent demain, et tout le reste de Cogito marche sans limite !`, quota: true, plus: true, per: PER_DAY, url: PLUS_URL })); }
+      res.setHeader("X-Cogito-Left", String(Math.max(0, PER_DAY * (dev ? 1 : 3) - n)));
       const all = await incr(`cogito:qall:${day}`);
       if (all > ALL_DAY) { res.setHeader("Content-Type", "application/json"); return res.status(429).send(JSON.stringify({ error: "L’IA de Cogito est très demandée aujourd’hui : elle revient demain.", quota: true })); }
     } catch (e) { /* en cas de souci de comptage, on laisse passer */ }
   }
-  if (req.method === "GET" && req.query && req.query.ping) { res.setHeader("Cache-Control", "no-store"); return res.status(200).json({ ready: HAS_CLAUDE || HAS_CF, claude: HAS_CLAUDE, gratuit: HAS_CF, model: MODEL }); }
+  if (req.method === "GET" && req.query && req.query.ping) { res.setHeader("Cache-Control", "no-store"); let pause = false; try { pause = HAS_CLAUDE && (await overBudget()); } catch (e) {}
+    return res.status(200).json({ ready: HAS_CLAUDE || HAS_CF, claude: HAS_CLAUDE && !pause, gratuit: HAS_CF, pause, model: MODEL, per: PER_DAY, plus: PLUS_URL }); }
   const body = typeof req.body === "string" ? req.body : JSON.stringify(req.body || {});
   const r = await __handler({ httpMethod: req.method, headers: req.headers, body });
   res.status(r.statusCode);

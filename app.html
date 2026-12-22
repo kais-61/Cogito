@@ -419,6 +419,8 @@ body.game .hello svg{width:64px;height:64px}
 .tuto .tdot{flex:none;width:10px;height:10px;border-radius:50%;background:#7C3AED}.tuto .tvm.ok .tdot{background:#2F9E44}.tuto .tvm.bad .tdot{background:#E03131}
 .tuto .tbar{display:block;height:8px;border-radius:5px;background:#EEEAF6;overflow:hidden;margin:6px 0 4px}.tuto .tbar u{display:block;height:100%;background:#F59F00}
 .tuto h1{font-size:25px}.tuto p{font-size:16.5px}
+.plusp{text-align:center}.plusp h2{font:800 22px var(--fd);color:#1d1640;margin:6px 0}.plusp .pl1{color:#3b3360;margin:0 0 12px}
+.plusc{text-align:left;background:linear-gradient(135deg,#FFF7DA,#F3E8FF);border:2px solid #FFC61A;border-radius:18px;padding:12px 14px;margin:0 0 12px}.plusc b{font:800 18px var(--fd);color:#7C3AED}.plusc ul{margin:6px 0 0;padding-left:18px;color:#1d1640;font-size:14.5px}.plusc li{margin:3px 0}
 </style></head><body class="t-home"><main id="app"></main>
 <script>
 /* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
@@ -426,7 +428,8 @@ body.game .hello svg{width:64px;height:64px}
 var call=async function(prompt,opts){opts=opts||{};var imgs=[];
 for(var b of (opts.images||[])){imgs.push(await new Promise(function(r){var f=new FileReader();f.onload=function(){r(f.result)};f.readAsDataURL(b)}))}
 var res=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json','X-Cogito-Device':(typeof devUUID==='function'?devUUID():'')},body:JSON.stringify({prompt:String(prompt),images:imgs,json:!!opts.json})});
-if(!res.ok){var j={};try{j=await res.json()}catch(e){}window.AI_LASTERR=(j.error||('Erreur '+res.status))+(j.detail?' ('+j.detail+')':'');if(/Clé IA non configurée/.test(j.error||''))READY=false;throw new Error(window.AI_LASTERR)}
+var left=res.headers.get('X-Cogito-Left');if(left!==null)window.AI_LEFT=+left;
+if(!res.ok){var j={};try{j=await res.json()}catch(e){}if(j.quota){window.AI_QUOTA=j;try{window.dispatchEvent(new CustomEvent('cogito-quota',{detail:j}))}catch(e){}}window.AI_LASTERR=(j.error||('Erreur '+res.status))+(j.detail?' ('+j.detail+')':'');if(/Clé IA non configurée/.test(j.error||''))READY=false;throw new Error(window.AI_LASTERR)}
 window.AI_LASTERR='';return res.json()};
 var s=async function(p,o){var r=await call(p,o);return {text:r.text}};
 s.json=async function(p,o){o=Object.assign({},o,{json:true});var r=await call(p,o);if(r.json===undefined)throw new Error('json');return r.json};
@@ -4327,6 +4330,15 @@ tour=function(done){tuto('eleve',done)};
  if(!PAR.tuto&&!document.querySelector('.tour'))setTimeout(()=>{if(!document.querySelector('.tour'))tuto('parent')},500)}}catch(e){}return r}}
 /* élève : bouton dans Suivi → Réglages */
 {const _pf=profilo;profilo=function(sec){const r=_pf.apply(this,arguments);try{if(sec==='reg'&&!$('rtuto')){const rt=$('rt');if(rt)rt.textContent='Revoir le didacticiel'}}catch(e){}return r}}
+/* ===== Aides IA du jour épuisées : on le dit gentiment et on présente Cogito+ ===== */
+function plusPop(d){d=d||{};if(typeof PAR!=='undefined'&&PAR)return;if(!S||S.plusDay===day()||document.querySelector('.plusp'))return;S.plusDay=day();save();
+ const N=esc(S.rv&&S.rv.n||'Nova');const o=overlay(`<div class="box pop plusp">${perso(96,{mood:'wink'})}<h2>Tes ${d.per||15} aides IA du jour sont utilisées</h2><p class="pl1">Bravo, tu as bien bossé avec ${N} ! Elles reviennent demain. Tout le reste de Cogito (cours, fiches, exercices, corrigés, programme de révision) marche sans limite.</p>
+ <div class="plusc"><b>Cogito+</b><ul><li>Aides IA sans limite : tuteur, explications, corrections</li><li>Corrections de copies en photo, autant que tu veux</li><li>Priorité quand l’IA est très demandée</li></ul></div>
+ ${d.url?`<button class="b3d gold" id="plgo">Découvrir Cogito+</button>`:`<button class="b3d gold" id="plint">Prévenez-moi quand Cogito+ sort</button>`}<button class="linkb" id="plno" style="display:block;margin:8px auto 0;color:var(--mu)">Continuer sans IA</button></div>`);
+ const go=o.querySelector('#plgo');if(go)go.onclick=()=>{try{window.open(d.url,'_blank','noopener')}catch(e){location.href=d.url}};
+ const it=o.querySelector('#plint');if(it)it.onclick=async()=>{it.disabled=true;try{if(!S.plusInt){await fetch('/api/ai?interest=1',{method:'POST'});S.plusInt=1;save()}}catch(e){}toastL('C’est noté : tu seras parmi les premiers prévenus.');o.remove()};
+ o.querySelector('#plno').onclick=()=>o.remove()}
+window.addEventListener('cogito-quota',e=>{try{setTimeout(()=>plusPop(e.detail),400)}catch(x){}});
 /* lancement : toujours en dernier, après toutes les extensions */
 boot();
 </script></body></html>
