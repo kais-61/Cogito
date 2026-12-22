@@ -64,12 +64,23 @@ async function eveningRound(host, test) {
     const nom = cut(S.nom || "Votre enfant", 24);
     const dv = (S.devoirs || []).filter((d) => d && d.d === tm);
     const ctl = (S.cours || []).filter((c) => c && c.d === tm && !c.res);
+    // évaluations dans 3 jours (alerte « eval »)
+    const j3 = nextDay(nextDay(tm));
+    const ev3 = [...(S.cours || []).filter((c) => c && c.d === j3 && !c.res).map((c) => { const pl = (c.plan || []).filter((k) => k.type !== "flash"); return { s: c.s, r: pl.length ? Math.round(pl.filter((k) => k.done).length / pl.length * 100) : null }; }), ...(S.devoirs || []).filter((d) => d && d.ctrl && d.d === j3).map((d) => ({ s: d.s, r: null }))];
+    const ev3u = ev3.filter((x, i) => ev3.findIndex((y) => y.s === x.s) === i);
+    if (ev3u.length) {
+      const m3 = { title: `📅 Dans 3 jours : évaluation de ${ev3u.slice(0, 2).map((x) => x.s).join(" et ")}`, body: ev3u[0].r != null ? (ev3u[0].r >= 70 ? `${nom} a déjà fait ${ev3u[0].r} % de son programme de révision dans Cogito. Bien parti !` : ev3u[0].r > 0 ? `${nom} a fait ${ev3u[0].r} % de son programme de révision dans Cogito. Il reste 3 jours pour finir.` : `${nom} n'a pas encore commencé son programme de révision dans Cogito. C'est le bon moment.`) : `C'est le bon moment pour que ${nom} commence à réviser. Il peut créer son programme de révision dans Cogito.`, tag: "cogito-par-eval", url: "/app.html" };
+      for (const pid of pids) { try { if (!(await prefOk(pid, "eval"))) continue; if (await PUSH.sendTo(pid, m3, host, 20)) sent++; } catch (e) {} }
+    }
     if (!dv.length && !ctl.length) continue; kids++;
+    const first = (S.edt || []).filter((l) => l && l.d === tm && !l.annule).sort((a, b) => (a.h0 < b.h0 ? -1 : 1))[0];
+    const firstTxt = first ? ` Premier cours demain à ${String(first.h0).replace(":", "h")}.` : "";
     const todo = dv.filter((d) => !d.done), ctlS = [...new Set(ctl.map((c) => c.s).concat(dv.filter((d) => d.ctrl).map((d) => d.s)))];
     let title, body;
     if (ctlS.length) { title = `📝 Demain, ${nom} a un contrôle de ${ctlS.slice(0, 2).join(" et ")}`; body = (todo.length ? `Et ${todo.length} devoir${todo.length > 1 ? "s" : ""} à rendre. ` : "") + `Avez-vous vu avec ${nom} où en sont ses révisions ? Il reste ce soir pour s'entraîner dans Cogito.`; }
     else if (todo.length) { title = `📘 Pour demain, ${nom} a ${todo.length} devoir${todo.length > 1 ? "s" : ""}`; body = cut(todo.slice(0, 3).map((d) => `${d.s} : ${cut(d.t, 50)}`).join(" · "), 150) + ` — avez-vous vérifié que c'est fait ?`; }
     else { if (await redis(["EXISTS", "cogito:pev:" + hid + ":alldone"])) continue; title = `✅ ${nom} a fini ses devoirs pour demain`; body = `Les ${dv.length} devoir${dv.length > 1 ? "s sont cochés" : " est coché"} comme faits dans Cogito.`; }
+    if (firstTxt && body.length < 150) body += firstTxt;
     const msg = { title, body, tag: "cogito-par-eve", url: "/app.html" };
     for (const pid of pids) { try { if (!(await prefOk(pid, "eve"))) continue; if (await PUSH.sendTo(pid, msg, host, 20)) sent++; } catch (e) {} }
   }
@@ -142,7 +153,7 @@ module.exports = async (req, res) => {
       if (b.off) { await redis(["SREM", "cogito:parpush:" + phid, pid]); if (!(await redis(["SCARD", "cogito:parpush:" + phid]))) await redis(["SREM", "cogito:parhids", phid]); }
       else { await redis(["SADD", "cogito:parpush:" + phid, pid]); await redis(["SADD", "cogito:parhids", phid]); }
       const pr = b.prefs && typeof b.prefs === "object" ? b.prefs : null;
-      if (pr) await redis(["HSET", "cogito:parpref", pid, JSON.stringify({ act: pr.act ? 1 : 0, note: pr.note ? 1 : 0, eve: pr.eve ? 1 : 0 })]);
+      if (pr) await redis(["HSET", "cogito:parpref", pid, JSON.stringify({ act: pr.act ? 1 : 0, note: pr.note ? 1 : 0, eve: pr.eve ? 1 : 0, eval: pr.eval === 0 ? 0 : 1 })]);
       await redis(["HSET", "cogito:parpid", ptok, pid]);
       return send(res, 200, { ok: true });
     }
