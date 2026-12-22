@@ -1,6 +1,12 @@
 // Fonction serveur de Cogito : appelle l'IA avec ta clé secrète (jamais visible dans le site).
 const MODEL = process.env.MODEL || "claude-haiku-5-5";
 const MAX_PER_MIN = 12;
+// IA gratuite de secours : Cloudflare Workers AI (10 000 « neurons » gratuits par jour, sans carte bancaire)
+const CF_ID = process.env.CF_ACCOUNT_ID, CF_TOK = process.env.CF_API_TOKEN;
+const CF_MODEL = process.env.CF_MODEL || "@cf/google/gemma-4-26b-a4b-it";
+const CF_VISION = process.env.CF_VISION_MODEL || CF_MODEL;
+const HAS_CLAUDE = !!process.env.ANTHROPIC_API_KEY, HAS_CF = !!(CF_ID && CF_TOK);
+const AI_ORDER = String(process.env.AI_ORDER || "free").toLowerCase();
 const hits = new Map();
 
 const SYSTEM = "Tu es l’assistant pédagogique de Cogito, une application de révision utilisée par des élèves de la 3ème à la terminale, souvent mineurs. " +
@@ -35,7 +41,7 @@ exports.handler = async (event) => {
   recent.push(now);
   hits.set(ip, recent);
 
-  if (!process.env.ANTHROPIC_API_KEY) return json(500, { error: "Clé IA non configurée" });
+  if (!HAS_CLAUDE && !HAS_CF) return json(500, { error: "Clé IA non configurée" });
 
   let input;
   try { input = JSON.parse(event.body || "{}"); } catch (e) { return json(400, { error: "Requête invalide" }); }
@@ -43,42 +49,87 @@ exports.handler = async (event) => {
   const images = Array.isArray(input.images) ? input.images.slice(0, 4) : [];
   if (!prompt) return json(400, { error: "Demande vide" });
 
-  const content = [];
+  const imgs = [];
   for (const d of images) {
     const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(d));
     if (!m || m[2].length > 2500000) return json(400, { error: "Image invalide ou trop lourde" });
-    content.push({ type: "image", source: { type: "base64", media_type: m[1], data: m[2] } });
+    imgs.push({ mt: m[1], b64: m[2], url: String(d) });
   }
-  content.push({
-    type: "text",
-    text: input.json
-      ? prompt + "\n\nRéponds uniquement par un objet JSON valide, sans aucun texte autour ni balises."
-      : prompt,
-  });
+  const text = input.json ? prompt + "\n\nRéponds uniquement par un objet JSON valide, sans aucun texte autour ni balises." : prompt;
+  // Ordre : texte → IA gratuite (Cloudflare) d'abord, puis Claude ; photos → Claude d'abord. AI_ORDER=claude inverse pour le texte.
+  const order = imgs.length || AI_ORDER === "claude" ? ["claude", "cf"] : ["cf", "claude"];
+  let lastErr = "L’IA de Cogito fait une pause : elle revient demain. Tout le reste marche sans elle.", cut = false;
+  for (const p of order) {
+    if (p === "claude" && (!HAS_CLAUDE || (await isDown("claude")))) continue;
+    if (p === "cf" && (!HAS_CF || (await isDown("cf")))) continue;
+    const r = p === "claude" ? await callClaude(text, imgs) : await callCF(text, imgs);
+    if (!r.ok) { lastErr = r.err || lastErr; continue; }
+    if (!input.json) return json(200, { text: r.text, via: p });
+    const obj = parseJson(r.text);
+    if (obj) return json(200, { json: obj, text: r.text, via: p });
+    lastErr = "Réponse IA illisible"; cut = cut || r.cut;
+  }
+  return json(502, { error: lastErr, cut });
+};
 
+/* ---------- fournisseurs ---------- */
+function parseJson(text) {
+  const cleaned = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  try { return JSON.parse(cleaned); } catch (e1) { const m = cleaned.match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : null; } catch (e2) { return null; } }
+}
+async function callClaude(text, imgs) {
   try {
+    const content = imgs.map((x) => ({ type: "image", source: { type: "base64", media_type: x.mt, data: x.b64 } }));
+    content.push({ type: "text", text });
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-api-key": process.env.ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-      },
+      headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({ model: MODEL, max_tokens: 6000, system: SYSTEM, messages: [{ role: "user", content }] }),
     });
-    const data = await r.json();
-    if (!r.ok) return json(502, { error: "Erreur IA", detail: (data.error && data.error.message) || r.status });
-    const text = (data.content || []).filter((c) => c.type === "text").map((c) => c.text).join("").trim();
-    if (!input.json) return json(200, { text });
-    try {
-      const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
-      let obj; try { obj = JSON.parse(cleaned); } catch (e1) { const m = cleaned.match(/\{[\s\S]*\}/); obj = JSON.parse(m ? m[0] : cleaned); }
-      return json(200, { json: obj, text });
-    } catch (e) { return json(502, { error: "Réponse IA illisible", cut: data.stop_reason === "max_tokens" }); }
-  } catch (e) {
-    return json(502, { error: "Service IA injoignable" });
-  }
-};
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const msg = String((data.error && data.error.message) || r.status);
+      // crédit épuisé ou clé refusée : on passe à l'IA gratuite pendant 6 h sans réessayer Claude
+      if (/credit|billing|balance/i.test(msg) || r.status === 401 || r.status === 403) await setDown("claude", 6 * 3600);
+      return { ok: false, err: "Erreur IA" };
+    }
+    return { ok: true, text: (data.content || []).filter((c) => c.type === "text").map((c) => c.text).join("").trim(), cut: data.stop_reason === "max_tokens" };
+  } catch (e) { return { ok: false, err: "Service IA injoignable" }; }
+}
+async function callCF(text, imgs) {
+  try {
+    const user = imgs.length ? [{ type: "text", text }, ...imgs.slice(0, 2).map((x) => ({ type: "image_url", image_url: { url: x.url } }))] : text;
+    const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${CF_ID}/ai/v1/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json", Authorization: "Bearer " + CF_TOK },
+      body: JSON.stringify({ model: imgs.length ? CF_VISION : CF_MODEL, max_tokens: 3000, messages: [{ role: "system", content: SYSTEM }, { role: "user", content: user }] }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || data.success === false) {
+      const msg = JSON.stringify(data.errors || data.error || "").slice(0, 300);
+      // quota gratuit du jour épuisé : on n'essaie plus Cloudflare jusqu'à minuit UTC
+      if (r.status === 429 || /neuron|allocation|quota|limit/i.test(msg)) await setDown("cf", secsToMidnightUTC());
+      return { ok: false, err: "Erreur IA" };
+    }
+    const c = (data.choices && data.choices[0]) || (data.result && data.result.choices && data.result.choices[0]);
+    const t = (c && c.message && c.message.content) || (data.result && data.result.response) || "";
+    if (!String(t).trim()) return { ok: false, err: "Erreur IA" };
+    return { ok: true, text: String(t).trim(), cut: !!(c && c.finish_reason === "length") };
+  } catch (e) { return { ok: false, err: "Service IA injoignable" }; }
+}
+const secsToMidnightUTC = () => { const n = new Date(); return Math.max(60, Math.round((Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1) - n) / 1000)); };
+const downMem = {};
+async function isDown(p) {
+  if (downMem[p] && downMem[p] > Date.now()) return true;
+  if (!RURL || !RTOK) return false;
+  try { const r = await fetch(RURL + "/get/cogito:aidown:" + p, { headers: { Authorization: "Bearer " + RTOK } }); const j = await r.json(); if (j && j.result) { downMem[p] = Date.now() + 60000; return true; } } catch (e) {}
+  return false;
+}
+async function setDown(p, secs) {
+  downMem[p] = Date.now() + secs * 1000;
+  if (!RURL || !RTOK) return;
+  try { await fetch(RURL + "/pipeline", { method: "POST", headers: { Authorization: "Bearer " + RTOK, "Content-Type": "application/json" }, body: JSON.stringify([["SET", "cogito:aidown:" + p, "1", "EX", String(secs)]]) }); } catch (e) {}
+}
 
 // ----- Adaptateur Vercel -----
 const __handler = exports.handler;
@@ -106,7 +157,7 @@ module.exports = async (req, res) => {
       if (all > ALL_DAY) { res.setHeader("Content-Type", "application/json"); return res.status(429).send(JSON.stringify({ error: "L’IA de Cogito est très demandée aujourd’hui : elle revient demain.", quota: true })); }
     } catch (e) { /* en cas de souci de comptage, on laisse passer */ }
   }
-  if (req.method === "GET" && req.query && req.query.ping) { res.setHeader("Cache-Control", "no-store"); return res.status(200).json({ ready: !!process.env.ANTHROPIC_API_KEY, model: MODEL }); }
+  if (req.method === "GET" && req.query && req.query.ping) { res.setHeader("Cache-Control", "no-store"); return res.status(200).json({ ready: HAS_CLAUDE || HAS_CF, claude: HAS_CLAUDE, gratuit: HAS_CF, model: MODEL }); }
   const body = typeof req.body === "string" ? req.body : JSON.stringify(req.body || {});
   const r = await __handler({ httpMethod: req.method, headers: req.headers, body });
   res.status(r.statusCode);
