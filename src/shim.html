@@ -1,0 +1,17 @@
+<script>
+/* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
+(function(){if(window.claude)return;window.COGITO_SERVER=true;window.AI_LASTERR='';
+var call=async function(prompt,opts){opts=opts||{};var imgs=[];
+for(var b of (opts.images||[])){imgs.push(await new Promise(function(r){var f=new FileReader();f.onload=function(){r(f.result)};f.readAsDataURL(b)}))}
+var res=await fetch('/.netlify/functions/ai',{method:'POST',headers:{'Content-Type':'application/json','X-Cogito-Device':(typeof devUUID==='function'?devUUID():''),'X-Cogito-Plus':(window.COGITO_PLUSREF||'')},body:JSON.stringify({prompt:String(prompt),images:imgs,json:!!opts.json})});
+var left=res.headers.get('X-Cogito-Left');if(left!==null)window.AI_LEFT=+left;
+if(!res.ok){var j={};try{j=await res.json()}catch(e){}if(j.quota){window.AI_QUOTA=j;try{window.dispatchEvent(new CustomEvent('cogito-quota',{detail:j}))}catch(e){}}window.AI_LASTERR=(j.error||('Erreur '+res.status))+(j.detail?' ('+j.detail+')':'');if(/Clé IA non configurée/.test(j.error||''))READY=false;throw new Error(window.AI_LASTERR)}
+window.AI_LASTERR='';return res.json()};
+var s=async function(p,o){var r=await call(p,o);return {text:r.text}};
+s.json=async function(p,o){o=Object.assign({},o,{json:true});var r=await call(p,o);if(r.json===undefined)throw new Error('json');return r.json};
+s.limits=async function(){await ready();return {images:PRO!==false}};
+/* l'IA n'est proposée que si la clé est bien installée sur le serveur */
+var READY=null,ASKED=0,PRO=null;
+async function ready(){if(READY!==null&&Date.now()-ASKED<60000)return READY;ASKED=Date.now();try{var r=await fetch('/.netlify/functions/ai?ping=1',{cache:'no-store'});var j=await r.json();READY=!!j.ready;PRO=j.claude===undefined?READY:!!j.claude;window.AI_PRO=PRO}catch(e){READY=READY===null?false:READY}return READY}
+window.claude={use:async function(n){if(n!=='sample')return null;return (await ready())?s:null}};})();
+</script>

@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+src/index.html
+node_modules/
+tests/out/

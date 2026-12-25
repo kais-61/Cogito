@@ -1,0 +1,36 @@
+/* ===== Contrôles : découpage du cours, faits marquants, programme jour par jour ===== */
+function extractFacts(txt){const s=txt.replace(/\n+/g,' ').split(/(?<=[.!?])\s+/).map(x=>x.trim()).filter(x=>x.length>=35&&x.length<=190);const good=s.filter(x=>/\d|\best\b|\bsont\b|:|signifie|désigne|permet/.test(x));return shuf(good.length>=3?good:s).slice(0,8)}
+function localNotions(txt){const lines=txt.split(/\n/).map(l=>l.trim()).filter(Boolean);const isHead=l=>l.length>2&&l.length<70&&!/[.;,]$/.test(l)&&(/^([IVX]+|[A-H]|\d+|[a-h])\s*[.)–-]\s*/.test(l)||(l===l.toUpperCase()&&/[A-ZÀ-Ý]{3}/.test(l)));
+ let secs=[],cur={t:'',b:[]};lines.forEach(l=>{if(isHead(l)){if(cur.b.length)secs.push(cur);cur={t:l.replace(/^([IVX]+|[A-H]|\d+|[a-h])\s*[.)–-]\s*/,''),b:[]}}else cur.b.push(l)});if(cur.b.length)secs.push(cur);
+ secs=secs.filter(x=>x.b.join(' ').length>60);
+ if(secs.length<2){const st=txt.replace(/\n+/g,' ').split(/(?<=[.!?])\s+/).filter(x=>x.trim());const per=Math.max(3,Math.ceil(st.length/4));secs=[];for(let i=0;i<st.length;i+=per)secs.push({t:'',b:st.slice(i,i+per)})}
+ return secs.slice(0,6).map((x,i)=>{const body=x.b.join(' ');const t=(x.t||('Partie '+(i+1)+' · '+body.split(/\s+/).slice(0,4).join(' ')+'…')).slice(0,60);return{t,r:body.split(/(?<=[.!?])\s+/).slice(0,2).join(' ').slice(0,320),cards:localCards(x.b.join('\n')).slice(0,6)}}).filter(n=>n.cards.length||n.r)}
+function buildPlan(c){const N=c.pack.notions.length;const dated=c.d&&/^\d{4}-/.test(c.d);let D=dated?Math.max(1,-daysSince(c.d)):5;D=Math.min(D,14);
+ const seq=[];c.pack.notions.forEach((n,i)=>{seq.push({type:'learn',n:i,label:'Apprendre : '+n.t});if(i%2===1&&i<N-1)seq.push({type:'seance',label:'Séance guidée'})});
+ seq.push({type:'seance',label:'Séance guidée : rédaction'});seq.push({type:'test',label:'Test blanc'});seq.push({type:'errors',label:'Corriger mes erreurs'});if(D>=5)seq.push({type:'test',label:'Test blanc n°2'});
+ const plan=seq.map((t,i)=>Object.assign({},t,{id:'t'+i,d:day(Date.now()+Math.min(D-1,Math.floor(i*D/seq.length))*864e5),done:false}));
+ if(dated)plan.push({type:'flash',id:'tJ',label:'Flash 5 min avant le contrôle',d:c.d,done:false});return plan}
+function fixCours(c){if(!c.pack.notions||!c.pack.notions.length)c.pack.notions=[{t:c.t,r:c.pack.fiche||c.txt.slice(0,300),cards:(c.pack.cards||[]).slice()}];if(!c.pack.cards||!c.pack.cards.length)c.pack.cards=c.pack.notions.flatMap(n=>n.cards);if(!c.plan)c.plan=buildPlan(c);if(!c.pack.facts)c.pack.facts=extractFacts(c.txt)}
+function readiness(c){const pl=c.plan.filter(k=>k.type!=='flash'),dn=pl.filter(k=>k.done).length/Math.max(1,pl.length);const t=S.tests.filter(x=>x.ref===c.id).slice(-1)[0];const cs=coursCards(c),m=cs.length?cs.filter(x=>(S.cards[cid(x)]||{}).b>=2).length/cs.length:0;return Math.round(100*(dn*.45+(t?t.est/20:0)*.4+m*.15))}
+const TICON={learn:'📖',seance:'🎯',test:'📝',errors:'🔁',flash:'⚡'};
+const countdown=d=>{const n=-daysSince(d);return n<0?'passé':n===0?'aujourd’hui':n===1?'demain':'dans '+n+' j'};
+const jour=d=>{const x=new Date(d+'T12:00:00');return ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'][x.getDay()]+' '+dfr(d)};
+function ring(p,sz=64,c='#FFC83D'){const r=sz/2-6,C=2*Math.PI*r;return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}" class="ring" aria-label="${p} %"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="rgba(127,127,160,.22)" stroke-width="7"/><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p/100)}" transform="rotate(-90 ${sz/2} ${sz/2})"/><text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-size="${sz/4.2}" font-weight="700" fill="currentColor">${p}%</text></svg>`}
+/* ===== Notes et suivi ===== */
+function avgOf(s,upTo){const ns=S.notes.filter(n=>n.s===s&&(!upTo||n.d<=upTo));if(ns.length){let a=0,w=0;ns.forEach(n=>{a+=n.v*(n.c||1);w+=(n.c||1)});return a/w}const m=S.moy[s];return m&&m.v0!=null?m.v0:(m&&m.v!=null?m.v:null)}
+function genAvg(upTo){const v=S.mats.map(s=>avgOf(s,upTo)).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+function spark(vals,w=120,h=34,c='#7C5CFF'){if(vals.length<2)return '';const p=vals.map((v,i)=>[(i/(vals.length-1))*(w-6)+3,h-3-(v/20)*(h-6)]);return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${p.map(x=>x.map(y=>y.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${p[p.length-1][0]}" cy="${p[p.length-1][1]}" r="4" fill="${c}"/></svg>`}
+function rate(s){const h=S.hist.filter(x=>x.s===s&&x.n);const n=h.reduce((a,b)=>a+b.n,0);return n>=5?h.reduce((a,b)=>a+b.ok,0)/n:null}
+function weakChap(s){let w=null;Object.entries(S.chs).forEach(([k,o])=>{if(!k.startsWith(s+'|')||o.n<4)return;const r=o.ok/o.n;if(!w||r<w.r)w={t:k.slice(s.length+1),r}});return w&&w.r<.7?w:null}
+function insights(){const out=[];
+ (S.cours||[]).forEach(c=>{if(c.res||!c.d||!/^\d{4}-/.test(c.d))return;const n=-daysSince(c.d);if(n<0||n>7||!c.plan)return;const p=readiness(c);out.push({p:10-n+(100-p)/20,i:'⏰',t:`Contrôle de ${c.s} ${countdown(c.d)} : tu es prêt à ${p} %.`,a:'Continuer mon programme',f:()=>coursView(c.id)})});
+ S.mats.forEach(s=>{const ns=S.notes.filter(n=>n.s===s).sort((a,b)=>a.d<b.d?-1:1),r=rate(s),av=avgOf(s),wc=weakChap(s),fa=S.fautes.filter(f=>f.s===s).length;
+  if(ns.length>=2){const d=ns[ns.length-1].v-ns[0].v;if(d>=1.5)out.push({p:3,i:'📈',t:`En ${s}, tes notes montent : +${f1(d)} points depuis le ${dfr(ns[0].d)}. Continue comme ça.`});else if(d<=-1.5)out.push({p:7,i:'📉',t:`En ${s}, tes notes baissent (${f1(d)}). On reprend les bases ensemble.`,a:'Séance guidée',f:()=>launcher(s,'guidee')})}
+  if(r!=null&&av!=null&&r>=.7&&av<11)out.push({p:8,i:'✍️',t:`En ${s}, tu connais ton cours (${Math.round(r*100)} % de bonnes réponses) mais ta moyenne est à ${f1(av)} : c’est la rédaction qu’il faut entraîner.`,a:'Séance guidée',f:()=>launcher(s,'guidee')});
+  else if(r!=null&&r<.5)out.push({p:7,i:'🧱',t:`En ${s}, seulement ${Math.round(r*100)} % de bonnes réponses : revois les bases avec les cartes, un peu chaque jour.`,a:'Cartes rapides',f:()=>startCards(s)});
+  if(wc)out.push({p:6,i:'🎯',t:`Ton chapitre le plus fragile en ${s} : « ${wc.t} » (${Math.round(wc.r*100)} %).`,a:'Le travailler',f:()=>guidedGo(s,30,[wc.t])});
+  if(fa>=4)out.push({p:5,i:'🔁',t:`${fa} erreurs en attente en ${s}. Les corriger maintenant, c’est des points gagnés au prochain contrôle.`,a:'Corriger',f:()=>fautesRun(s)});
+  if(!S.hist.some(h=>h.s===s)&&!S.notes.some(n=>n.s===s))out.push({p:2,i:'👀',t:`Tu n’as encore rien fait en ${s}. Une séance de 30 min pour démarrer ?`,a:'Démarrer',f:()=>launcher(s,'guidee')})});
+ const ad=[];for(let i=0;i<7;i++)if((S.act[day(Date.now()-i*864e5)]||0)>=300)ad.push(i);if(S.hist.length>3&&ad.length<=2)out.push({p:6,i:'📅',t:`Tu as révisé ${ad.length} jour${ad.length>1?'s':''} sur les 7 derniers. 20 minutes chaque jour valent mieux qu’une grosse séance.`});
+ if(!S.notes.length)out.push({p:4,i:'📝',t:'Ajoute tes notes : je pourrai suivre ta progression et adapter tes missions.',a:'Ajouter une note',f:()=>addNote()});
+ return out.sort((a,b)=>b.p-a.p)}
