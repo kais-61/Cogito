@@ -13,13 +13,14 @@ const BUDGET = Number(process.env.AI_MONTHLY_USD || 50);
 const MODEL_PRO = process.env.MODEL_PRO === "off" ? "" : (process.env.MODEL_PRO || "claude-sonnet-5-6");
 const PRO_IN = Number(process.env.AI_PRO_PRICE_IN || 2), PRO_OUT = Number(process.env.AI_PRO_PRICE_OUT || 10);
 const PRO_PER_DAY = Number(process.env.AI_PRO_PER_DAY || 4);
+const PRO_PER_DAY_PLUS = Number(process.env.AI_PRO_PER_DAY_PLUS || 20); // corrections détaillées par jour avec Cogito Pro
 const PRO_SHARE = Number(process.env.AI_PRO_SHARE || 0.6); // Sonnet seulement tant que moins de 60 % du budget du mois est dépensé
 let CUR_WHO = "";
 const P_IN = Number(process.env.AI_PRICE_IN || 0.10), P_OUT = Number(process.env.AI_PRICE_OUT || 0.50); // $ par million de tokens
 const PLUS_URL = process.env.PLUS_URL || "";
 const PLUS_PRICE = process.env.PLUS_PRICE || ""; // ex. « 2,99 € par mois », affiché dans l’appli
 const PER_DAY_PLUS = Number(process.env.AI_PER_DAY_PLUS || 150);
-let PLUSMOD = null; try { PLUSMOD = require("./plus.js"); } catch (e) {} // lien de paiement Cogito+ (ex. Stripe Payment Link), vide = « bientôt »
+let PLUSMOD = null; try { PLUSMOD = require("./plus.js"); } catch (e) {} // lien de paiement Cogito Pro (ex. Stripe Payment Link), vide = « bientôt »
 // Demandes « critiques » : corriger, noter, juger la réponse d'un élève. Jamais confiées à l'IA de secours.
 const CRIT = /(corrig|correction|\bnote\b|\/ ?20|barème|bareme|évalue|copie de l|copie corrigée|réponse de l’élève|réponse de l'élève|l’élève a répondu|a répondu|rédaction de l|juge|vrai ou faux|trompé|tu as répondu|qcm|"i"\s*:|bonne réponse|corrigé|fiche de révision)/i;
 const hits = new Map();
@@ -81,7 +82,7 @@ exports.handler = async (event) => {
   // copie à corriger (photo ou texte) : modèle « pro » si le quota et le budget le permettent
   const corr = /(tu es correcteur|corrige la copie|corrige le devoir|je corrige|barème|bareme)/i.test(prompt) || (imgs.length > 0 && /corrig/i.test(prompt));
   let model = MODEL;
-  if (corr && MODEL_PRO && HAS_CLAUDE) { try { if ((await monthCost()) < BUDGET * PRO_SHARE && (await incr(`cogito:pro:${CUR_WHO || ip}:${new Date().toISOString().slice(0, 10)}`)) <= PRO_PER_DAY) model = MODEL_PRO; } catch (e) {} }
+  if (corr && MODEL_PRO && HAS_CLAUDE) { try { if ((await monthCost()) < BUDGET * PRO_SHARE && (await incr(`cogito:pro:${CUR_WHO || ip}:${new Date().toISOString().slice(0, 10)}`)) <= (CUR_PLUS ? PRO_PER_DAY_PLUS : PRO_PER_DAY)) model = MODEL_PRO; } catch (e) {} }
   let lastErr = "L’IA de Cogito fait une pause : elle revient demain. Tout le reste marche sans elle.", cut = false, pause = false;
   for (const p of order) {
     if (p === "claude" && (!HAS_CLAUDE || (await isDown("claude")) || (await overBudget()))) { if (HAS_CLAUDE) pause = (await overBudget()) || pause; continue; }
@@ -156,7 +157,7 @@ async function monthCost() {
   costMem = { m: month(), v, t: Date.now() }; return v;
 }
 const HARD = Number(process.env.AI_HARD_USD || 60);
-let dayMem = { d: "", v: 0, t: 0 }; const today = () => new Date().toISOString().slice(0, 10); // plafond absolu, même pour Cogito+
+let dayMem = { d: "", v: 0, t: 0 }; const today = () => new Date().toISOString().slice(0, 10); // plafond absolu, même pour Cogito Pro
 let CUR_PLUS = false;
 async function dayCost() {
   if (dayMem.d === today() && Date.now() - dayMem.t < 30000) return dayMem.v;
@@ -236,14 +237,14 @@ module.exports = async (req, res) => {
       req.cogitoPlus = plus;
       const lim = plus ? PER_DAY_PLUS : PER_DAY;
       const n = await incr(`cogito:q:${who}:${day}`);
-      if (n > lim * (dev ? 1 : 3)) { res.setHeader("Content-Type", "application/json"); res.setHeader("X-Cogito-Left", "0"); return res.status(429).send(JSON.stringify({ error: `Tu as utilisé tes ${lim} aides IA d’aujourd’hui. Elles reviennent demain, et tout le reste de Cogito marche sans limite !`, quota: true, plus: !plus, per: lim, url: PLUS_URL, price: PLUS_PRICE })); }
+      if (n > lim * (dev ? 1 : 3)) { res.setHeader("Content-Type", "application/json"); res.setHeader("X-Cogito-Left", "0"); return res.status(429).send(JSON.stringify({ error: `Tu as utilisé tes ${lim} aides IA d’aujourd’hui. Elles reviennent demain, et tout le reste de Cogito marche sans limite !`, quota: true, plus: !plus, per: lim, perPlus: PER_DAY_PLUS, corrPlus: PRO_PER_DAY_PLUS, url: PLUS_URL, price: PLUS_PRICE })); }
       res.setHeader("X-Cogito-Left", String(Math.max(0, lim * (dev ? 1 : 3) - n)));
       const all = await incr(`cogito:qall:${day}`);
-      if (all > ALL_DAY) { res.setHeader("Content-Type", "application/json"); return res.status(429).send(JSON.stringify({ error: "L’IA de Cogito est très demandée aujourd’hui : elle revient demain.", quota: true })); }
+      if (all > ALL_DAY && !plus) { res.setHeader("Content-Type", "application/json"); return res.status(429).send(JSON.stringify({ error: "L’IA de Cogito est très demandée aujourd’hui : elle revient demain.", quota: true })); }
     } catch (e) { /* en cas de souci de comptage, on laisse passer */ }
   }
   if (req.method === "GET" && req.query && req.query.ping) { res.setHeader("Cache-Control", "no-store"); let pause = false; try { pause = HAS_CLAUDE && (await overBudget()); } catch (e) {}
-    return res.status(200).json({ ready: HAS_CLAUDE || HAS_CF, claude: HAS_CLAUDE && !pause, gratuit: HAS_CF, pause, model: MODEL, per: PER_DAY, plus: PLUS_URL, price: PLUS_PRICE, plusOpen: !!(PLUS_URL && process.env.STRIPE_SECRET_KEY) }); }
+    return res.status(200).json({ ready: HAS_CLAUDE || HAS_CF, claude: HAS_CLAUDE && !pause, gratuit: HAS_CF, pause, model: MODEL, per: PER_DAY, perPlus: PER_DAY_PLUS, corrPlus: PRO_PER_DAY_PLUS, plus: PLUS_URL, price: PLUS_PRICE, plusOpen: !!(PLUS_URL && process.env.STRIPE_SECRET_KEY) }); }
   const body = typeof req.body === "string" ? req.body : JSON.stringify(req.body || {});
   const r = await __handler({ httpMethod: req.method, headers: Object.assign({}, req.headers, { "x-cogito-isplus": req.cogitoPlus ? "1" : "" }), body });
   res.status(r.statusCode);

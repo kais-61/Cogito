@@ -1,4 +1,4 @@
-// Cogito+ : vérifie un paiement Stripe (lien de paiement), sans webhook.
+// Cogito Pro : vérifie un paiement Stripe (lien de paiement), sans webhook.
 // Réglages Vercel : STRIPE_SECRET_KEY (clé restreinte en lecture : Checkout Sessions + Subscriptions), PLUS_URL (lien de paiement).
 // Chaque élève a un code secret (ref) envoyé au lien de paiement comme client_reference_id.
 const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || (Object.entries(process.env).find(([k]) => /(KV_REST_API_URL|REDIS_REST_URL)$/.test(k)) || [])[1];
@@ -30,7 +30,7 @@ function subRights(sub) {
   return { sub: sub.id, until: (end ? end * 1000 : Date.now() + 31 * 864e5) + 2 * 864e5 }; // 2 jours de marge pour le renouvellement
 }
 async function save(ref, R) { await redis(["SET", "cogito:plus:" + ref, JSON.stringify(R), "EX", String(Math.max(3600, Math.round((R.until - Date.now()) / 1000) + 40 * 86400))]); await redis(["SADD", "cogito:plusrefs", ref]); }
-// Exporté pour ai.js : l'élève a-t-il Cogito+ en ce moment ? (renouvellement vérifié auprès de Stripe si besoin)
+// Exporté pour ai.js : l'élève a-t-il Cogito Pro en ce moment ? (renouvellement vérifié auprès de Stripe si besoin)
 async function isPlus(ref) {
   if (!okRef(ref)) return false;
   const raw = await redis(["GET", "cogito:plus:" + ref]); if (!raw) return false;
@@ -49,7 +49,7 @@ module.exports = async (req, res) => {
   if (!okRef(ref)) return send(400, { error: "Code élève invalide" });
   try {
     if (b.mode === "status") { const raw = await redis(["GET", "cogito:plus:" + ref]); const p = await isPlus(ref); let until = 0; try { until = JSON.parse(raw || "{}").until || 0; } catch (e) {} return send(200, { ok: true, plus: p, until }); }
-    if (!SK) return send(200, { ok: false, error: "Cogito+ n’est pas encore ouvert." });
+    if (!SK) return send(200, { ok: false, error: "Cogito Pro n’est pas encore ouvert." });
     // 1) retour direct du paiement sur ce téléphone : ?plus={CHECKOUT_SESSION_ID}
     if (b.session && /^cs_[A-Za-z0-9_]+$/.test(b.session)) {
       const s = await stripe("checkout/sessions/" + b.session);
