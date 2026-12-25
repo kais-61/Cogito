@@ -68,7 +68,7 @@ module.exports = async (req, res) => {
     cmds.push(["PFCOUNT", ...d30.map((d) => P + "dau:" + d)]);
     const c30 = []; for (let i = 44; i >= 30; i--) c30.push(dstr(Date.now() - i * 864e5));
     c30.forEach((d) => cmds.push(["PFCOUNT", P + "ret:" + d + ":0"], ["PFCOUNT", P + "ret:" + d + ":30"]));
-    cmds.push(["GET", "cogito:st:accounts"]);
+    cmds.push(["GET", "cogito:st:accounts"], ["GET", "cogito:plusint"]);
     days.forEach((d) => cmds.push(["GET", "cogito:qall:" + d]));
     cmds.push(["GET", "cogito:aicost:" + new Date().toISOString().slice(0, 7)]);
     if (full) cmds.push(["LRANGE", P + "avis", "0", "99"]);
@@ -82,7 +82,7 @@ module.exports = async (req, res) => {
     out.actifs7j = num();
     out.actifs30j = num();
     let a30 = 0, b30 = 0; c30.forEach(() => { a30 += num(); b30 += num(); }); out.retJ30 = a30 ? Math.round((b30 / a30) * 100) : null;
-    out.comptes = num();
+    out.comptes = num(); out.interetPro = num();
     const ia = days.map(() => num()); out.jours.forEach((x, k) => { x.ia = ia[k]; });
     const cost = Number(r[i++]) || 0; out.coutIA = full ? Math.round(cost * 100) / 100 : null;
     const ret = (k) => { const ok = out.retention.filter((x) => x.cohorte > 0 && (k === 1 ? x.d < days[13] : x.d <= days[6])); const a = ok.reduce((s, x) => s + x.cohorte, 0), b = ok.reduce((s, x) => s + x[k === 1 ? "j1" : "j7"], 0); return a ? Math.round((b / a) * 100) : null; };
