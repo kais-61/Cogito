@@ -54,15 +54,15 @@ small,.mu{color:var(--mu)}
 <tr><td><b>Limite d’usage de l’IA</b></td><td>Un identifiant aléatoire de l’appareil et un compteur par jour, pour éviter les abus.</td><td>Quelques jours.</td></tr>
 </table>
 
-<h2>Pronote, ENT et École Directe</h2>
+<h2>Pronote et École Directe</h2>
 <ul>
-<li>Ton identifiant et ton mot de passe transitent une seule fois par notre serveur pour ouvrir la connexion, puis sont oubliés. <span class="ok">Ils ne sont jamais enregistrés.</span></li>
-<li>Seul un jeton de connexion est gardé, <b>sur ton téléphone uniquement</b>. Il n’est pas inclus dans la sauvegarde de ton compte.</li>
-<li>Ces connexions ne sont pas officielles : Cogito n’est affilié ni à Index Éducation (Pronote), ni à Aplim (École Directe), ni à ton ENT.</li>
+<li><span class="ok">Cogito ne te demande jamais ton mot de passe Pronote, ENT ou École Directe.</span></li>
+<li><b>QR code Pronote</b> (facultatif) : tu génères toi-même un QR code dans Pronote. Il passe une fois par notre serveur pour ouvrir la connexion. Seul un jeton de connexion est gardé, <b>sur ton téléphone uniquement</b>, et il n’est pas inclus dans la sauvegarde de ton compte. Cette connexion n’est pas officielle : Cogito n’est affilié ni à Index Éducation (Pronote) ni à Aplim (École Directe).</li>
+<li><b>Lien iCal de Pronote</b> (facultatif) : notre serveur lit ton emploi du temps à partir du lien que tu colles, sans le conserver. Le lien reste sur ton téléphone.</li>
+<li><b>Captures d’écran</b> : elles sont lues par l’IA pour en extraire tes devoirs et tes notes, puis ne sont pas conservées.</li>
 </ul>
-
 <h2>L’intelligence artificielle</h2>
-<p>Quand tu demandes une correction, une fiche complète ou l’aide de Nova pour tes devoirs, le texte ou la photo concernés sont envoyés au modèle Claude d’Anthropic, qui génère la réponse. Selon les conditions d’Anthropic pour son API, ces contenus ne servent pas à entraîner ses modèles. N’envoie pas de photo contenant des informations personnelles (visages, adresses, documents d’identité). L’IA peut se tromper : compare toujours avec ton cours, et ton professeur reste la référence.</p><p>Si Claude n’est pas disponible, une IA de secours hébergée par Cloudflare (Workers AI) peut répondre aux demandes simples, mais jamais aux corrections, aux notes ni aux questions d’entraînement. Cloudflare s’engage à ne pas utiliser ces contenus pour entraîner des modèles d’IA, et à ne les garder que le temps de produire la réponse.</p><p>Cogito+ (facultatif) se paie par carte sur une page de Stripe, notre prestataire de paiement : Cogito ne voit et ne garde jamais les données de carte. Pour activer Cogito+, l’appli envoie seulement un code anonyme (sans nom ni e-mail) qui relie le paiement à ton appli.</p>
+<p>Quand tu demandes une correction, une fiche complète ou l’aide de Nova pour tes devoirs, le texte ou la photo concernés sont envoyés au modèle Claude d’Anthropic, qui génère la réponse. Cogito n’envoie ni ton prénom ni ton nom : seulement ta classe, ta filière et la matière. Selon les conditions d’Anthropic pour son API, ces contenus ne servent pas à entraîner ses modèles. N’envoie pas de photo contenant des informations personnelles (visages, adresses, documents d’identité). L’IA peut se tromper : compare toujours avec ton cours, et ton professeur reste la référence.</p><p>Si Claude n’est pas disponible, une IA de secours hébergée par Cloudflare (Workers AI) peut répondre aux demandes simples, mais jamais aux corrections, aux notes ni aux questions d’entraînement. Cloudflare s’engage à ne pas utiliser ces contenus pour entraîner des modèles d’IA, et à ne les garder que le temps de produire la réponse.</p><p>Cogito+ (facultatif) se paie par carte sur une page de Stripe, notre prestataire de paiement : Cogito ne voit et ne garde jamais les données de carte. Pour activer Cogito+, l’appli envoie seulement un code anonyme (sans nom ni e-mail) qui relie le paiement à ton appli.</p>
 
 <h2>Mesure d’audience et avis</h2>
 <p>Pour savoir si Cogito est utile, l’appli envoie une fois par jour un signal anonyme : un identifiant tiré au hasard sur ton téléphone (sans lien avec ton nom ni ton compte), ta classe (par exemple « 4e ») et la date de ta première ouverture. Nous comptons aussi le nombre de séances terminées. Ces données servent uniquement à produire des chiffres d’ensemble (nombre d’utilisateurs, part de ceux qui reviennent) et ne sont ni vendues ni utilisées pour de la publicité. Si tu donnes ton avis dans l’appli, ta note et ton texte sont enregistrés sans ton nom ; les adresses e-mail et numéros de téléphone écrits par erreur sont effacés automatiquement. Rien n’est envoyé en mode démo.</p>
@@ -70,7 +70,7 @@ small,.mu{color:var(--mu)}
 <p>Le site et ses fonctions tournent chez Vercel (exécution en région Europe, Paris). La base de données est un service Redis d’Upstash. Les échanges sont chiffrés (HTTPS).</p>
 
 <h2>Moins de 15 ans</h2>
-<p>En France, l’accord d’un parent est nécessaire avant 15 ans pour créer un compte ou utiliser les fonctions en ligne. Les fonctions qui restent sur le téléphone (réviser, fiches, cartes) ne demandent aucune donnée.</p>
+<p>En France, l’accord d’un parent est nécessaire avant 15 ans pour créer un compte ou utiliser les fonctions en ligne. Cogito demande l’année de naissance (gardée sur le téléphone) et, avant 15 ans, fait valider l’accord par un parent avant d’activer Nova et la sauvegarde en ligne. Le parent peut retirer cet accord à tout moment dans Réglages. Les fonctions qui restent sur le téléphone (réviser, fiches, cartes) ne demandent aucune donnée.</p><h2>Ce que voit un parent relié</h2><p>Si tu relies le téléphone d’un parent avec un code, il voit un résumé : tes notes, tes devoirs et contrôles, ton emploi du temps, ton temps de révision, tes séances et l’avancement de tes chapitres. Il ne voit pas tes cours importés, tes réponses détaillées ni tes échanges avec Nova. Tu peux retirer son accès à tout moment.</p>
 
 <h2>Tes droits</h2>
 <p>Tu peux consulter, corriger, exporter ou supprimer tes données. Le plus simple :</p>

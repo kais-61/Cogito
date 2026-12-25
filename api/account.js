@@ -14,7 +14,26 @@ async function redis(cmd) {
   const j = await r.json(); if (j.error) throw new Error(j.error); return j.result;
 }
 const send = (res, code, body) => { res.setHeader("Content-Type", "application/json; charset=utf-8"); res.setHeader("Cache-Control", "no-store"); res.status(code).send(JSON.stringify(body)); };
-const H = (s) => crypto.createHash("sha256").update("cogito-acc:" + s).digest("hex").slice(0, 40);
+const H0 = (s) => crypto.createHash("sha256").update("cogito-acc:" + s).digest("hex").slice(0, 40); // ancien format, sans clé
+// Avec COGITO_SECRET : identifiant haché avec une clé secrète (un numéro de téléphone ne peut plus être retrouvé par force brute)
+const KEYSEC = process.env.COGITO_SECRET || "";
+const H = (s) => (KEYSEC ? crypto.createHmac("sha256", KEYSEC).update("acc:" + s).digest("hex").slice(0, 40) : H0(s));
+// Chiffrement des sauvegardes (AES-256-GCM) quand COGITO_SECRET est défini ; les anciennes sauvegardes restent lisibles.
+const DKEY = KEYSEC ? crypto.createHash("sha256").update("cogito-data:" + KEYSEC).digest() : null;
+function encD(str) { if (!DKEY || typeof str !== "string") return str; const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", DKEY, iv); const ct = Buffer.concat([c.update(str, "utf8"), c.final()]); return "enc1:" + Buffer.concat([iv, c.getAuthTag(), ct]).toString("base64"); }
+function decD(str) { if (typeof str !== "string" || !str.startsWith("enc1:")) return str; if (!DKEY) return null; try { const b = Buffer.from(str.slice(5), "base64"), d = crypto.createDecipheriv("aes-256-gcm", DKEY, b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8"); } catch (e) { return null; } }
+async function getData(hid) { const x = JSON.parse((await redis(["GET", "cogito:data:" + hid])) || "null"); if (x && typeof x.d === "string") x.d = decD(x.d); return x; }
+async function setData(hid, obj) { return redis(["SET", "cogito:data:" + hid, JSON.stringify(Object.assign({}, obj, { d: encD(obj.d) }))]); }
+// Un compte créé avec l'ancien format est déplacé vers le nouveau à la première connexion.
+async function migrateHid(oldH, newH) {
+  if (!KEYSEC || oldH === newH) return;
+  await redis(["SET", "cogito:alias:" + oldH, newH]);
+  for (const k of ["acc", "data", "parents", "parpush"]) { const v = await redis(["EXISTS", "cogito:" + k + ":" + oldH]); if (v) await redis(["RENAME", "cogito:" + k + ":" + oldH, "cogito:" + k + ":" + newH]); }
+  const ts = (await redis(["SMEMBERS", "cogito:parents:" + newH])) || []; for (const t of ts) await redis(["SET", "cogito:par:" + t, newH]);
+  if (await redis(["SISMEMBER", "cogito:parhids", oldH])) { await redis(["SREM", "cogito:parhids", oldH]); await redis(["SADD", "cogito:parhids", newH]); }
+  const cur = await getData(newH); if (cur && typeof cur.d === "string" && !String(cur.d).startsWith("enc1:")) await setData(newH, cur);
+}
+async function findAcc(id) { const h = H(id); let acc = JSON.parse((await redis(["GET", "cogito:acc:" + h])) || "null"); if (!acc && KEYSEC) { const o = H0(id); const old = JSON.parse((await redis(["GET", "cogito:acc:" + o])) || "null"); if (old) { await migrateHid(o, h); acc = old; } } return { hid: h, acc }; }
 const rnd = (n) => crypto.randomBytes(n).toString("base64url");
 const scrypt = (pw, salt) => new Promise((ok, ko) => crypto.scrypt(String(pw), salt, 64, { N: 16384, r: 8, p: 1 }, (e, k) => (e ? ko(e) : ok(k.toString("hex")))));
 const same = (a, b) => { const x = Buffer.from(a, "hex"), y = Buffer.from(b, "hex"); return x.length === y.length && crypto.timingSafeEqual(x, y); };
@@ -30,7 +49,8 @@ function normId(raw) {
 }
 async function session(token) {
   if (!/^[A-Za-z0-9_-]{30,60}$/.test(String(token || ""))) return null;
-  return redis(["GET", "cogito:sess:" + token]);
+  const h = await redis(["GET", "cogito:sess:" + token]); if (!h || !KEYSEC) return h;
+  const al = await redis(["GET", "cogito:alias:" + h]); return al || h; // compte déplacé vers le nouvel identifiant
 }
 async function newSession(hid) {
   const tok = rnd(32);
@@ -44,11 +64,21 @@ async function prefOk(pid, want) {
 }
 // Lit la sauvegarde de l'élève (déjà sur le serveur) : aucune donnée en plus n'est stockée.
 function readSave(raw) {
-  try { const d = JSON.parse(raw || "null"); if (!d || typeof d.d !== "string") return null;
+  try { const d = JSON.parse(raw || "null"); if (!d || typeof d.d !== "string") return null; d.d = decD(d.d); if (typeof d.d !== "string") return null;
     if (d.d.startsWith("js:")) return JSON.parse(d.d.slice(3));
     if (d.d.startsWith("gz:")) return JSON.parse(zlib.gunzipSync(Buffer.from(d.d.slice(3), "base64")).toString("utf8"));
   } catch (e) { /* sauvegarde illisible */ }
   return null;
+}
+// Ce que voit un parent : un résumé limité (notes, devoirs, emploi du temps, temps de travail, chapitres),
+// jamais les cours importés, les réponses détaillées, les échanges avec l'IA ni les jetons de connexion.
+function parentView(raw) {
+  const S = readSave(raw); if (!S) return null;
+  const V = {}; ["v", "nom", "niv", "voie", "serie", "mats", "moy", "notes", "devoirs", "act", "xpd", "xp", "rv", "pose", "ph", "hist", "sor", "chap", "tests", "edt", "lockForce", "pnPeriods", "pnPerSel", "chs", "start", "t0", "pet"].forEach((k) => { if (S[k] !== undefined) V[k] = S[k]; });
+  V.cours = (S.cours || []).map((c) => ({ id: c.id, s: c.s, t: c.t, d: c.d, res: c.res ? { note: c.res.note } : null, plan: (c.plan || []).map((k) => ({ type: k.type, d: k.d, done: k.done })) }));
+  V.fautes = (S.fautes || []).map((f) => ({ s: f.s, t: f.t }));
+  V.devCor = {}; Object.entries(S.devCor || {}).forEach(([k, v]) => { V.devCor[k] = { t: v && v.t }; });
+  return "js:" + JSON.stringify(V);
 }
 const parisNow = () => { const f = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false }).formatToParts(new Date()); const g = (t) => (f.find((x) => x.type === t) || {}).value; return { h: Number(g("hour")), day: `${g("year")}-${g("month")}-${g("day")}` }; };
 const nextDay = (d) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10); };
@@ -109,12 +139,13 @@ module.exports = async (req, res) => {
       const n = normId(b.id); if (!n) return send(res, 400, { error: "Entre une adresse e-mail ou un numéro de portable valide." });
       const pw = String(b.password || ""); if (pw.length < 8) return send(res, 400, { error: "Ton mot de passe doit faire au moins 8 caractères." });
       if (!b.consent) return send(res, 400, { error: "Coche la case d’accord pour créer ton compte." });
+      if (b.minor && !b.parentConsent) return send(res, 400, { error: "Tu as moins de 15 ans : un parent doit d’abord donner son accord." });
       const hid = H(n.id);
-      if (await redis(["EXISTS", "cogito:acc:" + hid])) return send(res, 409, { error: "Un compte existe déjà avec cet identifiant. Connecte-toi." });
+      if ((await redis(["EXISTS", "cogito:acc:" + hid])) || (KEYSEC && (await redis(["EXISTS", "cogito:acc:" + H0(n.id)])))) return send(res, 409, { error: "Un compte existe déjà avec cet identifiant. Connecte-toi." });
       const salt = rnd(16), hash = await scrypt(pw, salt);
       const rec = rnd(9).replace(/[-_]/g, "x").slice(0, 12).toUpperCase(), rsalt = rnd(16), rhash = await scrypt(rec, rsalt);
-      await redis(["SET", "cogito:acc:" + hid, JSON.stringify({ salt, hash, rsalt, rhash, kind: n.kind, created: now })]);
-      if (typeof b.data === "string" && b.data.length <= MAX_DATA) await redis(["SET", "cogito:data:" + hid, JSON.stringify({ d: b.data, t: now, rev: 1 })]);
+      await redis(["SET", "cogito:acc:" + hid, JSON.stringify({ salt, hash, rsalt, rhash, kind: n.kind, created: now, pc: b.minor ? now : undefined })]); await redis(["INCR", "cogito:st:accounts"]);
+      if (typeof b.data === "string" && b.data.length <= MAX_DATA) await setData(hid, { d: b.data, t: now, rev: 1 });
       return send(res, 200, { ok: true, token: await newSession(hid), recovery: rec.match(/.{1,4}/g).join("-"), rev: 1, t: now });
     }
     // --- Se connecter (récupère la sauvegarde) ---
@@ -123,10 +154,10 @@ module.exports = async (req, res) => {
       const hid = H(n.id);
       const tries = await redis(["INCR", "cogito:try:" + hid]); if (tries === 1) await redis(["EXPIRE", "cogito:try:" + hid, "900"]);
       if (tries > 8) return send(res, 429, { error: "Trop d’essais. Réessaie dans 15 minutes." });
-      const acc = JSON.parse((await redis(["GET", "cogito:acc:" + hid])) || "null");
+      const { acc } = await findAcc(n.id);
       if (!acc || !same(await scrypt(String(b.password || ""), acc.salt), acc.hash)) return send(res, 401, { error: "Identifiant ou mot de passe incorrect." });
       await redis(["DEL", "cogito:try:" + hid]);
-      const data = JSON.parse((await redis(["GET", "cogito:data:" + hid])) || "null");
+      const data = await getData(hid);
       return send(res, 200, { ok: true, token: await newSession(hid), data: data ? data.d : null, rev: data ? data.rev : 0, t: data ? data.t : 0 });
     }
     // --- Mot de passe oublié : code de secours ---
@@ -135,13 +166,13 @@ module.exports = async (req, res) => {
       const hid = H(n.id);
       const tries = await redis(["INCR", "cogito:try:" + hid]); if (tries === 1) await redis(["EXPIRE", "cogito:try:" + hid, "900"]);
       if (tries > 8) return send(res, 429, { error: "Trop d’essais. Réessaie dans 15 minutes." });
-      const acc = JSON.parse((await redis(["GET", "cogito:acc:" + hid])) || "null");
+      const { acc } = await findAcc(n.id);
       const code = String(b.recovery || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
       if (!acc || !same(await scrypt(code, acc.rsalt), acc.rhash)) return send(res, 401, { error: "Code de secours incorrect." });
       const pw = String(b.password || ""); if (pw.length < 8) return send(res, 400, { error: "Ton nouveau mot de passe doit faire au moins 8 caractères." });
       acc.salt = rnd(16); acc.hash = await scrypt(pw, acc.salt);
       await redis(["SET", "cogito:acc:" + hid, JSON.stringify(acc)]); await redis(["DEL", "cogito:try:" + hid]);
-      const data = JSON.parse((await redis(["GET", "cogito:data:" + hid])) || "null");
+      const data = await getData(hid);
       return send(res, 200, { ok: true, token: await newSession(hid), data: data ? data.d : null, rev: data ? data.rev : 0, t: data ? data.t : 0 });
     }
     // --- Espace parent : le parent relie son téléphone avec un code donné par l’élève ---
@@ -173,22 +204,22 @@ module.exports = async (req, res) => {
         phid = await redis(["GET", "cogito:par:" + ptok]);
         if (!phid) return send(res, 401, { error: "Ton enfant a retiré l’accès parent.", unlinked: true });
       }
-      const data = JSON.parse((await redis(["GET", "cogito:data:" + phid])) || "null");
-      return send(res, 200, { ok: true, ptoken: ptok, data: data ? data.d : null, t: data ? data.t : 0 });
+      const rawp = await redis(["GET", "cogito:data:" + phid]); const data = JSON.parse(rawp || "null");
+      return send(res, 200, { ok: true, ptoken: ptok, data: data ? parentView(rawp) : null, t: data ? data.t : 0 });
     }
     // --- Sauvegarder / charger / se déconnecter / supprimer ---
     const hid = await session(b.token);
     if (!hid) return send(res, 401, { error: "Ta session a expiré : reconnecte-toi.", expired: true });
     if (mode === "save") {
       if (typeof b.data !== "string" || b.data.length > MAX_DATA) return send(res, 413, { error: "Sauvegarde trop lourde." });
-      const cur = JSON.parse((await redis(["GET", "cogito:data:" + hid])) || "null");
+      const cur = await getData(hid);
       if (cur && Number(b.base) < cur.rev && !b.force) return send(res, 409, { conflict: true, data: cur.d, rev: cur.rev, t: cur.t });
       const rev = (cur ? cur.rev : 0) + 1;
-      await redis(["SET", "cogito:data:" + hid, JSON.stringify({ d: b.data, t: now, rev })]);
+      await setData(hid, { d: b.data, t: now, rev });
       return send(res, 200, { ok: true, rev, t: now });
     }
     if (mode === "load") {
-      const data = JSON.parse((await redis(["GET", "cogito:data:" + hid])) || "null");
+      const data = await getData(hid);
       return send(res, 200, { ok: true, data: data ? data.d : null, rev: data ? data.rev : 0, t: data ? data.t : 0 });
     }
     if (mode === "pcode") {
@@ -222,7 +253,7 @@ module.exports = async (req, res) => {
       const acc = JSON.parse((await redis(["GET", "cogito:acc:" + hid])) || "null");
       if (!acc || !same(await scrypt(String(b.password || ""), acc.salt), acc.hash)) return send(res, 401, { error: "Mot de passe incorrect." });
       const ts = (await redis(["SMEMBERS", "cogito:parents:" + hid])) || []; for (const t of ts) await redis(["DEL", "cogito:par:" + t]); await redis(["DEL", "cogito:parents:" + hid]); await redis(["DEL", "cogito:parpush:" + hid]); await redis(["SREM", "cogito:parhids", hid]);
-      await redis(["DEL", "cogito:acc:" + hid]); await redis(["DEL", "cogito:data:" + hid]); await redis(["DEL", "cogito:sess:" + b.token]);
+      await redis(["DEL", "cogito:acc:" + hid]); await redis(["DEL", "cogito:data:" + hid]); await redis(["DECR", "cogito:st:accounts"]); await redis(["DEL", "cogito:sess:" + b.token]);
       return send(res, 200, { ok: true });
     }
     return send(res, 400, { error: "Mode inconnu" });

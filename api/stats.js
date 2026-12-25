@@ -4,6 +4,7 @@
 const RURL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || (Object.entries(process.env).find(([k]) => /(KV_REST_API_URL|REDIS_REST_URL)$/.test(k)) || [])[1];
 const RTOK = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || (Object.entries(process.env).find(([k]) => /(KV_REST_API_TOKEN|REDIS_REST_TOKEN)$/.test(k) && !/READ_ONLY/.test(k)) || [])[1];
 const KEY = process.env.STATS_KEY || "";
+const { readToken, sign } = require("./_token.js");
 const NIVS = ["6", "5", "4", "3", "2", "1", "T", "P"];
 const P = "cogito:st:";
 async function pipe(cmds) {
@@ -24,8 +25,14 @@ module.exports = async (req, res) => {
   try {
     if (req.method === "POST") {
       const b = typeof req.body === "string" ? JSON.parse(req.body || "{}") : req.body || {};
-      const id = String(b.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 40);
-      if (id.length < 8) return res.status(400).json({ ok: false });
+      // seuls les appareils munis d'un jeton signé par le serveur sont comptés (impossible de gonfler les chiffres avec un script)
+      let okOrigin = false; try { okOrigin = !!req.headers.origin && new URL(req.headers.origin).host === req.headers.host; } catch (e) {}
+      const dev = readToken(req.headers["x-cogito-token"]);
+      if (!okOrigin || !dev) return res.status(401).json({ ok: false });
+      const id = sign("st|" + dev).replace(/[^a-z0-9]/gi, "").slice(0, 24); // identifiant anonyme dérivé, sans lien avec le compte
+      const ip = String(req.headers["x-forwarded-for"] || "?").split(",")[0].trim();
+      const lim = await pipe([["INCR", P + "ipm:" + ip + ":" + Math.floor(Date.now() / 60000)], ["EXPIRE", P + "ipm:" + ip + ":" + Math.floor(Date.now() / 60000), "120"]]);
+      if (Number(lim[0] && lim[0].result) > 30) return res.status(429).json({ ok: false });
       const today = dstr(Date.now());
       const niv = NIVS.includes(String(b.niv)) ? String(b.niv) : "?";
       const cmds = [];
@@ -55,8 +62,15 @@ module.exports = async (req, res) => {
     NIVS.forEach((n) => cmds.push(["PFCOUNT", P + "niv:" + n]));
     const cohorts = days.slice(0, 13);
     cohorts.forEach((d) => cmds.push(["PFCOUNT", P + "ret:" + d + ":0"], ["PFCOUNT", P + "ret:" + d + ":1"], ["PFCOUNT", P + "ret:" + d + ":7"]));
-    // 7 jours glissants
+    // 7 et 30 jours glissants
     cmds.push(["PFCOUNT", ...days.slice(7).map((d) => P + "dau:" + d)]);
+    const d30 = []; for (let i = 29; i >= 0; i--) d30.push(dstr(Date.now() - i * 864e5));
+    cmds.push(["PFCOUNT", ...d30.map((d) => P + "dau:" + d)]);
+    const c30 = []; for (let i = 44; i >= 30; i--) c30.push(dstr(Date.now() - i * 864e5));
+    c30.forEach((d) => cmds.push(["PFCOUNT", P + "ret:" + d + ":0"], ["PFCOUNT", P + "ret:" + d + ":30"]));
+    cmds.push(["GET", "cogito:st:accounts"]);
+    days.forEach((d) => cmds.push(["GET", "cogito:qall:" + d]));
+    cmds.push(["GET", "cogito:aicost:" + new Date().toISOString().slice(0, 7)]);
     if (full) cmds.push(["LRANGE", P + "avis", "0", "99"]);
     const r = (await pipe(cmds)).map((x) => x && x.result);
     let i = 0; const num = () => Number(r[i++]) || 0;
@@ -66,6 +80,11 @@ module.exports = async (req, res) => {
     out.niveaux = {}; NIVS.forEach((n) => { out.niveaux[n] = num(); });
     out.retention = cohorts.map((d) => { const c0 = num(), c1 = num(), c7 = num(); return { d, cohorte: c0, j1: c1, j7: c7 }; });
     out.actifs7j = num();
+    out.actifs30j = num();
+    let a30 = 0, b30 = 0; c30.forEach(() => { a30 += num(); b30 += num(); }); out.retJ30 = a30 ? Math.round((b30 / a30) * 100) : null;
+    out.comptes = num();
+    const ia = days.map(() => num()); out.jours.forEach((x, k) => { x.ia = ia[k]; });
+    const cost = Number(r[i++]) || 0; out.coutIA = full ? Math.round(cost * 100) / 100 : null;
     const ret = (k) => { const ok = out.retention.filter((x) => x.cohorte > 0 && (k === 1 ? x.d < days[13] : x.d <= days[6])); const a = ok.reduce((s, x) => s + x.cohorte, 0), b = ok.reduce((s, x) => s + x[k === 1 ? "j1" : "j7"], 0); return a ? Math.round((b / a) * 100) : null; };
     out.retJ1 = ret(1); out.retJ7 = ret(7);
     if (full) out.avisTextes = (r[i] || []).map((x) => { try { return JSON.parse(x); } catch (e) { return null; } }).filter(Boolean);

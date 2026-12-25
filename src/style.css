@@ -425,3 +425,7 @@ body.game .hello svg{width:64px;height:64px}
 .avis b{display:block;font-size:15px}.avis small{display:block;opacity:.7;margin:2px 0 8px}
 .avis .stars{display:flex;gap:6px;margin:4px 0 10px}.avis .stars button{font-size:28px;line-height:1;background:none;border:0;color:rgba(30,20,70,.2);padding:2px;cursor:pointer}
 .avis .stars button.on{color:#F5A524}.avis textarea{width:100%;box-sizing:border-box;margin-bottom:10px}
+.pnopt{display:block;width:100%;text-align:left;background:rgba(124,92,255,.06);border:1.5px solid rgba(124,92,255,.22);border-radius:14px;padding:12px 14px;margin:8px 0 0;color:inherit;font:inherit;cursor:pointer}
+.pnopt b{display:block;font-size:15px}.pnopt small{display:block;opacity:.75;margin-top:2px;line-height:1.35}
+.pulse{animation:pls 1.6s ease 1}@keyframes pls{0%,100%{transform:none}30%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}

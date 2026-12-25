@@ -16,9 +16,9 @@ function lessonCard(l,big){const s=lessonSubj(l),c=COL[s]||'#8B5CF6';const dv=(S
 edtTab=function(){const t=day(),tomorrow=day(Date.now()+864e5);const L=edtList();const nx=edtNext();
  const days=[];for(let i=0;i<14&&days.length<6;i++){const d=day(Date.now()+i*864e5);const wd=new Date(d+'T12:00').getDay();if(wd!==0&&wd!==6)days.push(d)}
  S.edtSel=days.includes(S.edtSel)?S.edtSel:null;const sel=S.edtSel;const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
- const linked=S.pronote&&S.pronote.token;const stale=linked&&(!L.length||L[L.length-1].d<t);
+ const linked=(S.pronote&&S.pronote.token)||S.icalUrl;const stale=linked&&(!L.length||L[L.length-1].d<t);
  let main='';
- if(!linked)main=`<div class="card">${coach('Relie Pronote ou École Directe : ton emploi du temps s’affichera ici, avec le prochain cours en premier.')}<button class="b3d gold" id="edcon">Relier Pronote</button></div>`;
+ if(!linked)main=`<div class="card">${coach('Relie ton emploi du temps (QR code Pronote ou lien iCal) : il s’affichera ici, avec le prochain cours en premier.')}<button class="b3d gold" id="edcon">Relier Pronote</button></div>`;
  else if(sel){const ls=L.filter(x=>x.d===sel);main=`<div class="card"><p class="lab2">${sel===t?'Aujourd’hui':sel===tomorrow?'Demain':fmtD(sel)}</p>${ls.length?ls.map(l=>lessonCard(l,false)).join(''):'<p class="small mu">Pas de cours ce jour-là.</p>'}</div>`}
  else if(nx){const rest=nx.after,first=nx.l;const tmr=first.d===t?L.filter(x=>x.d===tomorrow):[];
   main=`<div class="card ednext"><p class="lab2">${nx.cur?'En ce moment':'Prochain cours'} · ${inTxt(first)}</p>${lessonCard(first,true)}</div>

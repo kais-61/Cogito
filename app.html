@@ -443,13 +443,23 @@ body.game .hello svg{width:64px;height:64px}
 .avis b{display:block;font-size:15px}.avis small{display:block;opacity:.7;margin:2px 0 8px}
 .avis .stars{display:flex;gap:6px;margin:4px 0 10px}.avis .stars button{font-size:28px;line-height:1;background:none;border:0;color:rgba(30,20,70,.2);padding:2px;cursor:pointer}
 .avis .stars button.on{color:#F5A524}.avis textarea{width:100%;box-sizing:border-box;margin-bottom:10px}
+.pnopt{display:block;width:100%;text-align:left;background:rgba(124,92,255,.06);border:1.5px solid rgba(124,92,255,.22);border-radius:14px;padding:12px 14px;margin:8px 0 0;color:inherit;font:inherit;cursor:pointer}
+.pnopt b{display:block;font-size:15px}.pnopt small{display:block;opacity:.75;margin-top:2px;line-height:1.35}
+.pulse{animation:pls 1.6s ease 1}@keyframes pls{0%,100%{transform:none}30%{transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
 </style></head><body class="t-home"><main id="app"></main>
 <script>
 /* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
 (function(){if(window.claude)return;window.COGITO_SERVER=true;window.AI_LASTERR='';
+/* jeton d'appareil signé par le serveur : sans lui, le serveur refuse les demandes d'IA */
+async function aiToken(){var t='';try{t=localStorage.getItem('cg_aitok')||''}catch(e){}if(t)return t;var dev=(typeof devUUID==='function'?devUUID():'');if(!dev){dev='d'+Math.random().toString(36).slice(2)+Date.now().toString(36)}
+try{var r=await fetch('/api/ai?hello=1&dev='+encodeURIComponent(dev),{cache:'no-store'});var j=await r.json();if(j.token){t=j.token;try{localStorage.setItem('cg_aitok',t)}catch(e){}}else if(j.error){window.AI_LASTERR=j.error}}catch(e){}return t}
+window.cogitoToken=aiToken;
 var call=async function(prompt,opts){opts=opts||{};var imgs=[];
 for(var b of (opts.images||[])){imgs.push(await new Promise(function(r){var f=new FileReader();f.onload=function(){r(f.result)};f.readAsDataURL(b)}))}
-var res=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json','X-Cogito-Device':(typeof devUUID==='function'?devUUID():''),'X-Cogito-Plus':(window.COGITO_PLUSREF||'')},body:JSON.stringify({prompt:String(prompt),images:imgs,json:!!opts.json})});
+var body=JSON.stringify({prompt:String(prompt),images:imgs,json:!!opts.json});
+var send=async function(){var t=await aiToken();return fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json','X-Cogito-Token':t,'X-Cogito-Plus':(window.COGITO_PLUSREF||'')},body:body})};
+var res=await send();if(res.status===401){try{localStorage.removeItem('cg_aitok')}catch(e){}res=await send()}
 var left=res.headers.get('X-Cogito-Left');if(left!==null)window.AI_LEFT=+left;
 if(!res.ok){var j={};try{j=await res.json()}catch(e){}if(j.quota){window.AI_QUOTA=j;try{window.dispatchEvent(new CustomEvent('cogito-quota',{detail:j}))}catch(e){}}window.AI_LASTERR=(j.error||('Erreur '+res.status))+(j.detail?' ('+j.detail+')':'');if(/Clé IA non configurée/.test(j.error||''))READY=false;throw new Error(window.AI_LASTERR)}
 window.AI_LASTERR='';return res.json()};
@@ -965,7 +975,8 @@ async function aiCan(){if(S&&S.ia===false)return false;return !!(await sampler()
 async function imgCan(){if(S&&S.ia===false)return false;const sm=await sampler();try{return !!(sm&&sm.limits&&(await sm.limits()).images)}catch(e){return false}}
 const shrink=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('x')),'image/jpeg',.85)};im.onerror=()=>rej(new Error('x'));im.src=u});
 async function aiImgJson(p,fs){const bl=await Promise.all(fs.slice(0,4).map(shrink));const t=await aiImg(p,bl,120000);const m=t&&t.match(/\{[\s\S]*\}/);if(!m)return null;try{return JSON.parse(m[0])}catch(e){return null}}
-const CTX=()=>`Élève : ${S.nom||'élève'}, niveau ${NIV[S.niv]}.`;
+/* contexte envoyé à l’IA : niveau et filière seulement, jamais le prénom */
+const CTX=()=>`Élève de ${NIV[S.niv]||'lycée'}${S.voie==='t'&&S.serie?', série '+S.serie:S.voie==='p'?', voie professionnelle':''}.`;
 const SYS='Tu es le coach de révision de l’application Cogito, bienveillant, pour un élève mineur français. Réponds toujours en français (sauf l’anglais demandé), de façon claire, courte et encourageante, sans jamais te moquer. Ne donne aucune information personnelle. Réponds UNIQUEMENT avec du JSON valide quand on te le demande.\n';
 /* ----- fichiers : photo, galerie ou fichier texte ----- */
 function pickFiles(cap,accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept=accept||'image/*';if(cap)i.setAttribute('capture','environment');i.style.display='none';i.onchange=()=>{res([...i.files]);setTimeout(()=>i.remove(),1000)};i.oncancel=()=>{res([]);i.remove()};document.body.appendChild(i);i.click()})}
@@ -1336,9 +1347,9 @@ function coursFiche(id,i){const c=S.cours.find(x=>x.id===id);if(!c)return fiches
 /* ===== Pronote : import des notes et des devoirs par capture d’écran ===== */
 const CTRL_RE=/contr[ôo]le|\bDS\b|devoir surveill|interro|évaluation|evaluation|bac blanc|\bDST\b|examen/i;
 function pronoteScreen(back,lbl){back=back||(()=>profilo('suivi'));let files=[],res=null;
- const draw=()=>{view('prof',`<button class="back" id="bk">${lbl?esc(lbl):'← Retour'}</button><h1 class="wh">Notes et devoirs</h1><p class="wh2">${window.COGITO_SERVER?'Connecte ton compte : tes notes et tes devoirs arrivent tout seuls.':'Une capture d’écran suffit : j’importe toutes tes notes et tes devoirs d’un coup.'}</p>
- ${window.COGITO_SERVER?pnBlock()+'<p class="lab2 wh2" style="margin-top:18px">Autre méthode : par capture d’écran</p>':''}
- <div class="card"><div class="howto"><p><span>1</span>Ouvre Pronote (appli ou site).</p><p><span>2</span>Va dans <b>Notes</b> puis fais une capture d’écran. Fais pareil dans <b>Travail à faire</b>.</p><p><span>3</span>Envoie-moi les captures ici.</p></div>
+ const draw=()=>{view('prof',`<button class="back" id="bk">${lbl?esc(lbl):'← Retour'}</button><h1 class="wh">Notes et devoirs</h1><p class="wh2">${window.COGITO_SERVER?'Relie Pronote ou envoie une capture : tes notes et tes devoirs arrivent tout seuls, sans jamais donner ton mot de passe.':'Une capture d’écran suffit : j’importe toutes tes notes et tes devoirs d’un coup.'}</p>
+ ${window.COGITO_SERVER?pnBlock()+'<p class="lab2 wh2" style="margin-top:18px">Par capture d’écran (Pronote ou École Directe)</p>':''}
+ <div class="card"><div class="howto"><p><span>1</span>Ouvre Pronote ou École Directe (appli ou site).</p><p><span>2</span>Va dans <b>Notes</b> puis fais une capture d’écran. Fais pareil dans <b>Travail à faire</b>.</p><p><span>3</span>Envoie-moi les captures ici.</p></div>
  <div class="row"><button class="b3d violet sm" id="pg">🖼 Mes captures</button><button class="b3d blue sm" id="pc">📷 Photo</button></div><p class="small" id="pm">${files.length?`✓ ${files.length} capture${files.length>1?'s':''} prête${files.length>1?'s':''}`:''}</p>
  <details><summary class="small">Ou colle le texte copié depuis Pronote</summary><textarea id="px" rows="4" placeholder="Colle ici"></textarea></details>
  <button class="b3d gold" id="go">Importer</button></div>${window.COGITO_SERVER?'':'<p class="wh2 small">La connexion directe à ton compte Pronote (comme Papillon) marche sur la version en ligne de Cogito.</p>'}`);if(window.COGITO_SERVER)pnWire(draw);
@@ -1346,7 +1357,7 @@ function pronoteScreen(back,lbl){back=back||(()=>profilo('suivi'));let files=[],
   $('go').onclick=async()=>{const tx=$('px').value.trim();if(!files.length&&tx.length<20){$('pm').textContent='Ajoute au moins une capture.';snd('ko');return}
    if(!(await aiCan())||(files.length&&!(await imgCan()))){$('pm').textContent='L’import demande l’IA, qui n’est pas disponible ici.';return}
    loading('Je lis ton Pronote…');const yr=new Date().getFullYear(),mats=[...new Set([...S.mats,...allForLevel(S.niv)])];
-   const P=SYS+`Voici ${files.length?'des captures':'un texte'} de Pronote d’un élève de ${NIV[S.niv]}. Aujourd’hui : ${day()}. Matières possibles : ${mats.join(' ; ')}.\nExtrait TOUTES les notes et TOUS les devoirs visibles. Pour la matière, choisis exactement un nom de la liste (ex. « SC. ECONO. & SOCIALES » = SES, « LLC ANGL. MONDE CONT. » = AMC, « HIST.GEO.GEOPOL.S.P. » = HGGSP), ou "autre". Convertis chaque note sur 20. Dates au format AAAA-MM-JJ (année ${yr} ou ${yr+1} selon le contexte scolaire).\nJSON strict : {"notes":[{"matiere":"…","note":12.5,"coef":1,"date":"AAAA-MM-JJ","titre":"…"}],"devoirs":[{"matiere":"…","pour":"AAAA-MM-JJ","texte":"…","controle":false}]}`;
+   const P=SYS+`Voici ${files.length?'des captures':'un texte'} de Pronote ou d’École Directe d’un élève de ${NIV[S.niv]}. Aujourd’hui : ${day()}. Matières possibles : ${mats.join(' ; ')}.\nExtrait TOUTES les notes et TOUS les devoirs visibles. Pour la matière, choisis exactement un nom de la liste (ex. « SC. ECONO. & SOCIALES » = SES, « LLC ANGL. MONDE CONT. » = AMC, « HIST.GEO.GEOPOL.S.P. » = HGGSP), ou "autre". Convertis chaque note sur 20. Dates au format AAAA-MM-JJ (année ${yr} ou ${yr+1} selon le contexte scolaire).\nJSON strict : {"notes":[{"matiere":"…","note":12.5,"coef":1,"date":"AAAA-MM-JJ","titre":"…"}],"devoirs":[{"matiere":"…","pour":"AAAA-MM-JJ","texte":"…","controle":false}]}`;
    const r=files.length?await aiImgJson(P,files):await aiJson(P+'\nTexte :\n"""'+tx.slice(0,8000)+'"""');
    if(!r||(!Array.isArray(r.notes)&&!Array.isArray(r.devoirs))){toast('Je n’ai pas réussi à lire ces captures. Réessaie avec une capture plus nette.');return draw()}
    res={notes:(r.notes||[]).filter(n=>n&&mats.includes(n.matiere)&&typeof n.note==='number'&&n.note>=0&&n.note<=20).map(n=>({s:n.matiere,v:n.note,c:+n.coef||1,d:/^\d{4}-\d\d-\d\d$/.test(n.date)?n.date:day(),t:String(n.titre||'Note'),on:true})),devoirs:(r.devoirs||[]).filter(d=>d&&d.texte).map(d=>({s:mats.includes(d.matiere)?d.matiere:'Autre',d:/^\d{4}-\d\d-\d\d$/.test(d.pour)?d.pour:day(),t:String(d.texte).slice(0,200),ctrl:!!d.controle||CTRL_RE.test(d.texte),on:true}))};preview()}};
@@ -3462,7 +3473,7 @@ Règles :
 - Réponds en français, en 90 mots maximum, en texte simple : pas de titres, pas de LaTeX (écris les maths comme x² + 3x = 0). Tu peux mettre un mot important entre **astérisques**.
 - Si la question n'a rien à voir avec les devoirs, ramène gentiment l'élève à son travail.`;
 function tutorDev(id){if(id==='libre'){const L=S.tutor&&S.tutor.libre;return {id:'libre',s:(L&&L.s)||'',t:'Exercice libre',free:1}}return (S.devoirs||[]).find(x=>String(x.id)===String(id))}
-function tutorPrompt(d,T,extra){const s=d.s||'matière non précisée';let ctx=`Élève de ${NIV[S.niv]||S.niv||'lycée'}${S.nom?', prénom '+S.nom:''}. Matière : ${s}.`;
+function tutorPrompt(d,T,extra){const s=d.s||'matière non précisée';let ctx=`Élève de ${NIV[S.niv]||S.niv||'lycée'}${S.voie==='t'&&S.serie?', série '+S.serie:''}. Matière : ${s}.`;
  try{const a=d.s&&avgOf(d.s);if(a!=null)ctx+=` Sa moyenne dans cette matière : ${Math.round(a*10)/10}/20${a<10?' (il a besoin d’explications très progressives)':a>=15?' (il est à l’aise, tu peux aller plus vite)':''}.`}catch(e){}
  if(!d.free)ctx+=`\nConsigne donnée par le professeur (Pronote) : « ${String(d.t).slice(0,600)} ».`;
  if(T.enonce)ctx+=`\nÉnoncé de l'exercice (lu sur sa photo) : « ${T.enonce.slice(0,2500)} ».`;
@@ -3476,7 +3487,7 @@ async function tutorAsk(d,T,img){TBUSY=true;tutorDraw(d);let r=null;
   else if(img){const bl=[await shrink(img)];r=await aiImg(tutorPrompt(d,T,'(La dernière photo de l’élève est jointe : lis ce qu’il a écrit.)'),bl,120000)}
   else{const sm=await sampler();if(sm){const o=await wait(sm(tutorPrompt(d,T)),70000);r=((o&&o.text)||'').trim()}}}catch(e){r=null}
  TBUSY=false;if(r){T.msgs.push({r:'n',t:String(r).slice(0,1500)});snd('ok',1)}else T.msgs.push({r:'n',t:window.AI_LASTERR?'Petit souci de mon côté ('+window.AI_LASTERR+'). Réessaie dans un instant.':'Je n’ai pas réussi à répondre. Réessaie dans un instant.',err:1});
- T.msgs=T.msgs.slice(-40);{let k=0;for(let i=T.msgs.length-1;i>=0;i--)if(T.msgs[i].img&&++k>2)delete T.msgs[i].img}T.at=Date.now();try{const ids=new Set((S.devoirs||[]).map(x=>String(x.id)));Object.keys(S.tutor).forEach(k=>{const u=S.tutor[k];if(k!=='libre'&&!ids.has(k)||Date.now()-(u.at||0)>30*864e5&&k!==String(d.id))delete S.tutor[k]})}catch(e){}save();if(TUT===d.id)tutorDraw(d)}
+ T.msgs=T.msgs.slice(-40);{let k=0;for(let i=T.msgs.length-1;i>=0;i--)if(T.msgs[i].img&&++k>2)delete T.msgs[i].img}T.at=Date.now();try{const ids=new Set((S.devoirs||[]).map(x=>String(x.id)));Object.keys(S.tutor).forEach(k=>{const u=S.tutor[k];if(k!=='libre'&&!k.startsWith('q:')&&!ids.has(k)||Date.now()-(u.at||0)>30*864e5&&k!==String(d.id))delete S.tutor[k]})}catch(e){}save();if(TUT===d.id)tutorDraw(d)}
 let TUT=null;
 const TCHIPS=[['q','🤔 Je ne comprends pas la consigne'],['i','💡 Donne-moi un indice'],['v','✅ Vérifie ma réponse'],['m','📐 Explique-moi la méthode'],['x','🏋️ Un exercice pour m’entraîner']];
 async function tutorView(id){const d=tutorDev(id);if(!d)return devoirsTab();TUT=d.id;S.tutor=S.tutor||{};
@@ -3528,9 +3539,9 @@ function lessonCard(l,big){const s=lessonSubj(l),c=COL[s]||'#8B5CF6';const dv=(S
 edtTab=function(){const t=day(),tomorrow=day(Date.now()+864e5);const L=edtList();const nx=edtNext();
  const days=[];for(let i=0;i<14&&days.length<6;i++){const d=day(Date.now()+i*864e5);const wd=new Date(d+'T12:00').getDay();if(wd!==0&&wd!==6)days.push(d)}
  S.edtSel=days.includes(S.edtSel)?S.edtSel:null;const sel=S.edtSel;const fmtD=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
- const linked=S.pronote&&S.pronote.token;const stale=linked&&(!L.length||L[L.length-1].d<t);
+ const linked=(S.pronote&&S.pronote.token)||S.icalUrl;const stale=linked&&(!L.length||L[L.length-1].d<t);
  let main='';
- if(!linked)main=`<div class="card">${coach('Relie Pronote ou École Directe : ton emploi du temps s’affichera ici, avec le prochain cours en premier.')}<button class="b3d gold" id="edcon">Relier Pronote</button></div>`;
+ if(!linked)main=`<div class="card">${coach('Relie ton emploi du temps (QR code Pronote ou lien iCal) : il s’affichera ici, avec le prochain cours en premier.')}<button class="b3d gold" id="edcon">Relier Pronote</button></div>`;
  else if(sel){const ls=L.filter(x=>x.d===sel);main=`<div class="card"><p class="lab2">${sel===t?'Aujourd’hui':sel===tomorrow?'Demain':fmtD(sel)}</p>${ls.length?ls.map(l=>lessonCard(l,false)).join(''):'<p class="small mu">Pas de cours ce jour-là.</p>'}</div>`}
  else if(nx){const rest=nx.after,first=nx.l;const tmr=first.d===t?L.filter(x=>x.d===tomorrow):[];
   main=`<div class="card ednext"><p class="lab2">${nx.cur?'En ce moment':'Prochain cours'} · ${inTxt(first)}</p>${lessonCard(first,true)}</div>
@@ -3698,12 +3709,12 @@ function accountView(back,startTab){back=back||(()=>profilo('reg'));if(startTab)
  <div class="card"><input type="text" id="aid" placeholder="Adresse e-mail ou numéro de portable" autocomplete="username" autocapitalize="none" autocorrect="off" inputmode="email">
  ${T==='reset'?'<input type="text" id="arec" placeholder="Code de secours (ex. ABCD-EFGH-IJKL)" autocapitalize="characters">':''}
  <input type="password" id="apw" placeholder="${T==='login'?'Mot de passe':T==='reset'?'Nouveau mot de passe (8 caractères min.)':'Choisis un mot de passe (8 caractères min.)'}" autocomplete="${T==='login'?'current-password':'new-password'}">
- ${T==='signup'?`<label class="accc"><input type="checkbox" id="acon"> <span>J’ai 15 ans ou plus, ou un parent est d’accord. J’accepte que ma progression soit sauvegardée sur les serveurs de Cogito (sans mon mot de passe Pronote). <a href="/confidentialite.html" target="_blank" rel="noopener">Ce qui est stocké</a></span></label>`:''}
+ ${T==='signup'?`<label class="accc"><input type="checkbox" id="acon"> <span>J’accepte que ma progression soit sauvegardée sur les serveurs de Cogito (sans mon mot de passe Pronote). <a href="/confidentialite.html" target="_blank" rel="noopener">Ce qui est stocké</a></span></label>`:''}
  <button class="b3d gold" id="ago">${T==='signup'?'Créer mon compte':T==='login'?'Me connecter':'Changer mon mot de passe'}</button><p class="small" id="aerr" style="color:var(--kod)"></p>
  ${T==='login'?'<p class="small mu">Tu récupères toute ta progression sur ce téléphone.</p>':''}${T==='reset'?'<p class="small mu">Le code de secours t’a été donné à la création du compte.</p>':''}</div>`);
  $('bk').onclick=back;A.querySelectorAll('[data-at]').forEach(b=>b.onclick=()=>{ACCTAB=b.dataset.at;accountView(back)});
  $('ago').onclick=async()=>{const id=$('aid').value.trim(),pw=$('apw').value;if(!id||!pw){$('aerr').textContent='Remplis les champs.';return}$('ago').disabled=true;$('ago').textContent='…';
-  let r;if(T==='signup'){if(!$('acon').checked){$('aerr').textContent='Coche la case d’accord.';$('ago').disabled=false;$('ago').textContent='Créer mon compte';return}r=await accCall({mode:'signup',id,password:pw,consent:true,data:S?await pack():null})}
+  let r;if(T==='signup'){if(!$('acon').checked){$('aerr').textContent='Coche la case d’accord.';$('ago').disabled=false;$('ago').textContent='Créer mon compte';return}if(typeof consentGate==='function'&&!(await consentGate('créer un compte en ligne'))){$('aerr').textContent='Il faut ton année de naissance et, si tu as moins de 15 ans, l’accord d’un parent.';$('ago').disabled=false;$('ago').textContent='Créer mon compte';return}r=await accCall({mode:'signup',id,password:pw,consent:true,minor:typeof isMinor15==='function'&&isMinor15(),parentConsent:!!(S&&S.pc&&S.pc.ok),data:S?await pack():null})}
   else if(T==='login')r=await accCall({mode:'login',id,password:pw});else r=await accCall({mode:'reset',id,password:pw,recovery:$('arec').value});
   $('ago').disabled=false;$('ago').textContent=T==='signup'?'Créer mon compte':T==='login'?'Me connecter':'Changer mon mot de passe';
   if(!r.ok){$('aerr').textContent=r.setup?'Les comptes seront activés très bientôt.':(r.error||'Erreur');return}
@@ -4143,7 +4154,7 @@ function bilanControle(id){const c=S.cours.find(x=>x.id===id);if(!c)return envoy
 function profilo(sec){sec=sec||'suivi';const SEC=[['suivi','Mon suivi'],['lum',S.rv.n],['par','Parents 🔒'],['reg','Réglages']];
  let h=`<div class="seg" role="tablist">${SEC.map(x=>`<button data-sec="${x[0]}" class="${x[0]===sec?'on':''}" role="tab">${esc(x[1])}</button>`).join('')}</div>`;
  if(sec==='suivi'){const g=genAvg(),ds=[...new Set(S.notes.map(n=>n.d))].sort(),series=ds.map(d=>genAvg(d)).filter(x=>x!=null),g30=genAvg(day(Date.now()-30*864e5)),ins=insights().slice(0,4),tot=Object.values(S.act).reduce((a,b)=>a+b,0),w=[];for(let i=13;i>=0;i--)w.push(Math.round((S.act[day(Date.now()-i*864e5)]||0)/60));const mx=Math.max(1,...w);
-  h+=`<div class="card gavg"><div><p class="lab2">Moyenne générale</p><p class="gbig">${g!=null?f1(g):'—'}<small>/20</small></p>${g!=null&&g30!=null&&S.notes.length>1&&Math.abs(g-g30)>=.1?`<p class="small ${g>=g30?'up':'down'}">${g>=g30?'▲':'▼'} ${f1(Math.abs(g-g30))} en 30 jours</p>`:'<p class="small mu">Ajoute tes notes pour voir ta courbe</p>'}</div>${spark(series,130,56,'#7C5CFF')}</div>
+  h+=`<div class="card gavg"><div><p class="lab2">Moyenne générale</p><p class="gbig">${g!=null?f1(g):'—'}<small>/20</small></p>${g!=null&&g30!=null&&S.notes.length>1&&Math.abs(g-g30)>=.1?`<p class="small ${g>=g30?'up':'down'}">${g>=g30?'▲':'▼'} ${f1(Math.abs(g-g30))} en 30 jours</p>`:(series.length>=2?'':'<p class="small mu">Ajoute tes notes pour voir ta courbe</p>')}</div>${spark(series,130,56,'#7C5CFF')}</div>
   <button class="b3d gold" id="pi">📲 ${S.pronote&&S.pronote.token?'Synchroniser Pronote':window.COGITO_SERVER?'Connecter mon compte Pronote':'Importer mes notes Pronote'}<small>${S.lastPronote?'Dernière mise à jour : '+dfr(S.lastPronote):window.COGITO_SERVER?'Notes et devoirs automatiques':'Une capture d’écran suffit'}</small></button><button class="linkb wl" id="an">ou saisir une note à la main</button>
   <div class="card"><p class="lab2">Ton coach a remarqué</p>${ins.map((x,i)=>`<div class="ins"><span>${x.i}</span><div><p>${esc(x.t)}</p>${x.a?`<button class="chip" data-i="${i}">${esc(x.a)} →</button>`:''}</div></div>`).join('')||'<p class="mu">Fais quelques séances et ajoute tes notes : je te dirai quoi travailler en priorité.</p>'}</div>
   <h2 class="wh">Par matière</h2>${S.mats.map(s=>{const ns=S.notes.filter(n=>n.s===s).sort((a,b)=>a.d<b.d?-1:1),av=avgOf(s),r=rate(s),wc=weakChap(s);return `<button class="card tap msub" data-s="${esc(s)}"><div class="row">${sic(s,42)}<b style="flex:1">${esc(s)}</b><span class="ft" style="font-size:24px">${av!=null?f1(av):'—'}</span></div><div class="row sp" style="margin-top:6px"><small class="mu">${ns.length} note${ns.length>1?'s':''}${r!=null?' · '+Math.round(r*100)+' % de réussite':''}${wc?' · à revoir : '+esc(wc.t):''}</small>${spark(ns.map(n=>n.v),90,28,col(s))}</div></button>`}).join('')}
@@ -4196,7 +4207,7 @@ function meet(){theme('home');buildBg();const T=$('tabs');if(T)T.remove();const 
   if($('i'))$('i').onkeydown=e=>{if(e.key==='Enter'&&$('nx'))$('nx').click()}}
  function born(){S=newState({nom:D.nom,niv:D.niv||'T',mats:D.mats,rv:{n:D.rn,c:D.c,pet:D.pet}});S.passions=D.pas.slice();S.pasAsk=1;S.t0=day();S.voie=D.voie||'g';S.serie=D.serie||'';S.petIntro=1;setPetStages();D.mats.forEach(m=>{S.moy[m]=D.moy[m]!=null?{v0:D.moy[m]}:{}});save();
   A.innerHTML=`<div class="meet"><div class="birth">${birthDot(160)}</div></div>`;snd('evo');
-  setTimeout(()=>{confetti(70);A.innerHTML=`<div class="meet"><p class="logo big">Cogito</p>${perso(190,{mood:'cheer',cls:'pop'})}<div class="say">Salut ${esc(D.nom)}, moi c’est ${esc(D.rn)} ✨</div><p class="wh2" style="font-size:18px">Je suis une étincelle. Avec tes bonnes réponses, je deviendrai flamme, étoile, comète, soleil… et supernova.</p><button class="b3d gold" id="gogo">Découvrir Cogito</button></div>`;$('gogo').onclick=()=>{snd('tap');connectStep(()=>parentStep(()=>tour(()=>{home();setTimeout(spot,700)})))}},1700)}
+  setTimeout(()=>{confetti(70);A.innerHTML=`<div class="meet"><p class="logo big">Cogito</p>${perso(190,{mood:'cheer',cls:'pop'})}<div class="say">Salut ${esc(D.nom)}, moi c’est ${esc(D.rn)} ✨</div><p class="wh2" style="font-size:18px">Je viens d’éclore. Avec tes bonnes réponses, je grandirai : dragonnet, jeune dragon, dragon de feu… jusqu’au dragon mythique.</p><button class="b3d gold" id="gogo">Découvrir Cogito</button></div>`;$('gogo').onclick=()=>{snd('tap');connectStep(()=>parentStep(()=>tour(()=>{home();setTimeout(spot,700)})))}},1700)}
  draw()}
 /* ----- démarrage ----- */
 function migrate(){if(!S)return;const d=newState();for(const x in d)if(S[x]===undefined)S[x]=d[x];if(S.rv&&S.rv.n==='Reviso')S.rv.n='Nova';S.mats=S.mats.filter(m=>m!=='Grand oral');S.mats.forEach(m=>{const o=S.moy[m];if(o&&o.v!=null&&o.v0==null)o.v0=o.v});(S.cours||[]).forEach(fixCours);save()}
@@ -4447,11 +4458,11 @@ function pasAsk(done){const sel=(S.passions||[]).slice();const o=overlay(`<div c
 function petMood(){const act=S.act||{};let d=0;const age=S.t0?Math.max(0,Math.round(daysSince(S.t0))):30;for(;d<30;d++){const k=day(Date.now()-d*864e5);if((act[k]||0)>=60||(S.xpd||{})[k])break}d=Math.min(d,age);
  if(d===0)return{k:'happy',t:'Rassasié',s:'Il a bien mangé aujourd’hui (des bonnes réponses, son plat préféré).',c:'#2F9E44'};
  if(d===1)return{k:'happy',t:'Content',s:'Une petite séance aujourd’hui et il reste en pleine forme.',c:'#1C7ED6'};
- if(d<=3)return{k:'sad',t:'A faim',s:`Ça fait ${d} jours. Il t’attend devant l’appli.`,c:'#E8590C'};
- return{k:'sad',t:'Affamé',s:`${d>=30?'Plus de 30':d} jours sans toi. Il perd ses forces, reviens vite.`,c:'#E03131'}}
+ if(d<=3)return{k:'happy',t:'Au repos',s:`Il se repose depuis ${d} jours. Une petite séance quand tu veux : il adore apprendre avec toi.`,c:'#7048E8'};
+ return{k:'happy',t:'En pause',s:'Il garde tes progrès bien au chaud. Reprends quand tu veux, même 10 minutes.',c:'#7048E8'}}
 {const _pc=petCard;petCard=function(){let h=_pc.apply(this,arguments);try{const M=petMood();h=h.replace('<div class="ybar"',`<div class="pmood"><span style="background:${M.c}">${M.t}</span><small>${M.s}</small></div><div class="ybar"`)}catch(e){}return h}}
 /* sur l’accueil, le dragon montre son humeur */
-{const _h=home;home=function(){const r=_h.apply(this,arguments);try{const M=petMood();if(M.k==='sad'&&!$('pethung')){const h=A.querySelector('.hello')||A.querySelector('h1');if(h){const d=document.createElement('div');d.id='pethung';d.className='card pethung';d.innerHTML=`${perso(58,{mood:'sad'})}<div><b>${esc(S.rv.n)} a faim de savoir</b><small>${esc(M.s)}</small></div>`;h.after(d);d.onclick=()=>{snd('tap');if(typeof startCards==='function')try{return startCards(S.mats[0])}catch(e){}}}}}catch(e){}return r}}
+{const _h=home;home=function(){const r=_h.apply(this,arguments);try{const M=petMood();if(M.k==='sad'&&!$('pethung')){const h=A.querySelector('.hello')||A.querySelector('h1');if(h){const d=document.createElement('div');d.id='pethung';d.className='card pethung';d.innerHTML=`${perso(58,{mood:'sad'})}<div><b>${esc(S.rv.n)} est prêt quand tu veux</b><small>${esc(M.s)}</small></div>`;h.after(d);d.onclick=()=>{snd('tap');if(typeof startCards==='function')try{return startCards(S.mats[0])}catch(e){}}}}}catch(e){}return r}}
 /* les notifications parlent avec la voix du dragon */
 {const _np=notifPlan;notifPlan=function(){const out=_np.apply(this,arguments);try{const N=(S.rv&&S.rv.n)||'Ton dragon';return out.map(x=>{let t=x.title||'',b=x.body||'';
  if(/série de (\d+)/.test(t)&&/s’éteindre/.test(t)){const n=t.match(/(\d+)/)[1];t=`${N} : « Notre série de ${n} jours va s’éteindre ! »`;b='Viens réviser 10 minutes avec moi ce soir. Je t’attends.'}
@@ -4460,8 +4471,8 @@ function petMood(){const act=S.act||{};let d=0;const age=S.t0?Math.max(0,Math.ro
  else if(/Contrôle de (.+) demain/.test(t)){const s=t.match(/Contrôle de (.+) demain/)[1];t=`${N} : « Contrôle de ${s} demain ! »`;b=b.replace(/^Tu es prêt/,'D’après moi, tu es prêt')+' On s’entraîne ensemble ?'}
  else if(/dans 3 jours/.test(t)){t=`${N} : « ${t} »`}
  else if(/devoirs? (de .+ )?pour demain/.test(t)){t=`${N} : « ${t.replace(/^📚 /,'')} »`;b='Montre-moi quand c’est fait, je te donne des ✦.'}
- else if(/lumière s’impatiente/.test(t)){t=`${N} s’ennuie sans toi`;b='Ça fait 2 jours… J’ai faim de savoir. Une petite séance pour me nourrir ?'}
- else if(/On reprend/.test(t)){t=`${N} a très faim`;b='5 jours sans toi. Reviens, même 10 minutes : je grandis grâce à toi.'}
+ else if(/lumière s’impatiente/.test(t)){t=`${N} : « On révise un peu ? »`;b='Quand tu veux, une petite séance de 10 minutes. Sans pression.'}
+ else if(/On reprend/.test(t)){t=`${N} t’attend tranquillement`;b='Tes progrès sont gardés. Une séance courte quand tu as un moment ?'}
  return Object.assign({},x,{title:t,body:b})})}catch(e){return out}}}
 /* ===== Ligue : un vrai lien d’invitation ===== */
 (()=>{try{const u=new URL(location.href);const c=(u.searchParams.get('ligue')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===6){localStorage.setItem('cogito_lgpend',c);u.searchParams.delete('ligue');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}}catch(e){}})();
@@ -4538,7 +4549,7 @@ function tutoSlides(kind){const N=esc((S&&S.rv&&S.rv.n)||'Nova'),E=esc((typeof P
  {w:'Onglets Notes et Activité',t:'Ses notes et son travail',p:'Les notes par trimestre avec la moyenne de la classe, le temps de révision réel, les matières travaillées et l’avancement du programme.',v:`<div class="tv">${spark([9,9.5,11,10.5,12.5,13],220,70,'#FFD45C')}</div>`},
  {w:'Onglet Alertes',t:'Prévenu au bon moment',p:'La veille à 19 h : les devoirs et évaluations du lendemain. 3 jours avant chaque évaluation. À chaque nouvelle note. Et quand tous ses devoirs sont faits, pour pouvoir le féliciter.',v:`<div class="tv">${tmk('','Pour demain, 1 devoir','Avez-vous vérifié que c’est fait ?')}${tmk('ok','Tous ses devoirs sont faits','Vous pouvez être fiers')}</div>`}];
  return[
- {w:'Bienvenue',t:`${N} grandit avec toi`,p:'Ton dragon évolue à chaque bonne réponse : mignon au début, légendaire à la fin. Il a faim quand tu l’oublies, et il t’envoie des messages.',v:`<div class="tv" style="flex-direction:row;justify-content:center;align-items:flex-end;gap:0">${[1,4,7,10].map((s,i)=>perso(i===3?92:58,{st:s,mood:i===3?'cheer':'happy'})).join('')}</div>`},
+ {w:'Bienvenue',t:`${N} grandit avec toi`,p:'Ton dragon évolue à chaque bonne réponse : mignon au début, légendaire à la fin. Il t’envoie de petits messages d’encouragement, sans jamais te mettre la pression.',v:`<div class="tv" style="flex-direction:row;justify-content:center;align-items:flex-end;gap:0">${[1,4,7,10].map((s,i)=>perso(i===3?92:58,{st:s,mood:i===3?'cheer':'happy'})).join('')}</div>`},
  {w:'Accueil',t:'Un bouton : ta prochaine étape',p:'En ouvrant Cogito, tu sais quoi faire : je choisis la bonne séance pour toi. Ton prochain cours s’affiche aussi, et parfois une question bonus sur ta passion.',v:`<div class="tv">${tmk('','Séance guidée · SES','Le chapitre en cours')}${tmk('','Prochain cours : Philo','Dans 25 min · salle A101')}</div>`},
  {w:'Onglet Matières',t:'Des cours complets, au programme',p:'Pour chaque matière : le cours, la fiche, des flashcards et des exercices type bac. Tout suit le chapitre que tu fais en classe, rien de hors sujet.',v:`<div class="tv">${tmk('','Le cours complet','Notions, définitions, auteurs')}${tmk('','Exercices type bac','Indices pas à pas')}${tmk('ok','Où j’en suis','Chapitre en cours : la mobilité')}</div>`},
  {w:'Pendant une séance',t:'Tes erreurs ne sont jamais perdues',p:'Touche « Je ne comprends pas » : je te montre ce que dit le cours sur ta réponse. Tes erreurs reviennent jusqu’à ce que tu les saches.',v:`<div class="tv">${tmk('bad','Raté la première fois','')}<div class="tvarr">2 jours plus tard</div>${tmk('ok','Erreur corrigée !','')}</div>`},
@@ -5462,7 +5473,7 @@ CAT_RULES.unshift([/sciences?\s*(et|&)?\s*techno/,'Sciences et technologie']);
  ['pashome','pethung','lgline'].forEach(id=>{const e=$(id);if(e)e.remove()});
  const nx=A.querySelector('.nextc');const rows=[$('ednl'),A.querySelector('.nctl'),$('ywhere')].filter(Boolean);
  if(rows.length&&!$('today')){const c=document.createElement('div');c.id='today';c.className='card today';c.innerHTML='<p class="lab2">Aujourd’hui</p>';rows.forEach(e=>{e.classList.add('hrow');e.classList.remove('card','glass');c.appendChild(e)});(nx||A.querySelector('.hello')||A.firstChild).after(c)}
- const hello=A.querySelector('.hello p, .hello small');if(hello&&typeof petMood==='function'){const M=petMood();if(M.k==='sad')hello.textContent=`${S.rv.n} a faim : une petite séance ?`}}catch(e){}return r}}
+ const hello=A.querySelector('.hello p, .hello small');if(hello&&typeof petMood==='function'){const M=petMood();if(M.k==='sad')hello.textContent=`${S.rv.n} est prêt pour une petite séance, quand tu veux.`}}catch(e){}return r}}
 /* Suivi : les onglets en haut, la moyenne avec Pronote dedans, un seul conseil, les matières en liste */
 {const _pf=profilo;profilo=function(sec){const r=_pf.apply(this,arguments);try{if((sec||'suivi')!=='suivi'||$('slim'))return r;
  const h1=A.querySelector('h1'),seg=A.querySelector('.seg'),yo=$('yopen');if(h1&&seg)h1.after(seg);const per=$('pper');if(per&&seg)seg.after(per);
@@ -5494,7 +5505,7 @@ function demoState(niv){niv=NIV[niv]?String(niv):'3';
  /* devoirs et contrôles à venir */
  const m0=S0.mats;S0.devoirs=[{id:101,s:m0[1]||m0[0],d:D(1),t:'Exercices 4 et 5 page 62',ctrl:false,done:false},{id:102,s:m0[0],d:D(2),t:'Apprendre la leçon et les définitions',ctrl:false,done:true},{id:103,s:m0[2]||m0[0],d:D(3),t:'Contrôle sur le chapitre en cours',ctrl:true,done:false},{id:104,s:m0[3]||m0[0],d:D(5),t:'Fiche de révision à préparer',ctrl:false,done:false}];
  /* chapitres déjà vus en classe */
- S0.mats.forEach(m=>{const cs=(typeof allChaps==='function'?allChaps(m):[]).map(c=>c.t||c[0]).filter(Boolean);const n=Math.min(cs.length,2+Math.round(rnd()*3));cs.slice(0,n).forEach((t,i)=>{S0.chap[ckey(m,t)]={vu:true,ec:i===n-1,src:'moi',d0:D(-60+i*9)}})});
+ const prevS=S;S=S0;try{S0.mats.forEach(m=>{const cs=(typeof allChaps==='function'?allChaps(m):[]).map(c=>c.t||c[0]).filter(Boolean);const n=Math.min(cs.length,2+Math.round(rnd()*3));cs.slice(0,n).forEach((t,i)=>{S0.chap[ckey(m,t)]={vu:true,ec:i===n-1,src:'moi',d0:D(-60+i*9)}})})}finally{S=prevS}
  return S0}
 (function(){let q=null;try{q=new URLSearchParams(location.search)}catch(e){}
  const on=q&&q.has('demo');
@@ -5504,14 +5515,14 @@ function demoState(niv){niv=NIV[niv]?String(niv):'3';
   if(localStorage.getItem('cg_demo')==='1'){DEMO=true;PAR=null}}catch(e){}})();
 function demoQuit(){try{const r=localStorage.getItem(KEY+'_real'),p=localStorage.getItem(PARK+'_real');r?localStorage.setItem(KEY,r):localStorage.removeItem(KEY);p?localStorage.setItem(PARK,p):localStorage.removeItem(PARK);['cg_demo',KEY+'_real',PARK+'_real'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.href=location.pathname}
 function demoBar(){if(!DEMO||document.getElementById('demobar'))return;const b=document.createElement('div');b.id='demobar';b.innerHTML=`<span>Démo · profil fictif</span><button type="button" id="demoq">Quitter</button>`;document.body.appendChild(b);document.getElementById('demoq').onclick=()=>{if(confirm('Quitter la démo ? Tu retrouves ton propre profil (ou un écran vierge).'))demoQuit()}}
-if(DEMO){const st=document.createElement('style');st.textContent='#demobar{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6px);z-index:9999;display:flex;align-items:center;gap:8px;background:#1E1446;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:6px 6px 6px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}#demobar button{background:#fff;color:#1E1446;border:0;border-radius:999px;padding:6px 10px;font:700 12px/1 system-ui,sans-serif}';document.head.appendChild(st);setTimeout(demoBar,300);
+if(DEMO){const st=document.createElement('style');st.textContent='#demobar{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:9999;display:flex;align-items:center;gap:8px;background:#1E1446;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:6px 6px 6px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}#demobar button{background:#fff;color:#1E1446;border:0;border-radius:999px;padding:6px 10px;font:700 12px/1 system-ui,sans-serif}';document.head.appendChild(st);setTimeout(demoBar,300);
  /* pas d’appels serveur liés au compte en démo */
  if(typeof lgCall==='function'){const _l=lgCall;lgCall=async function(){return {ok:false,demo:true}}}}
 /* ===== Mesure d’audience anonyme + avis =====
    Un identifiant aléatoire par appareil (aucun nom, aucune donnée scolaire), envoyé une fois par jour à l’ouverture,
    plus un compteur de séances. Sert à mesurer l’usage réel (utilisateurs actifs, rétention). Rien en mode démo. */
 function anonId(){try{let a=localStorage.getItem('cg_anon');if(!a){a=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/-/g,'');localStorage.setItem('cg_anon',a)}return a}catch(e){return ''}}
-function stSend(o){if(DEMO||!window.COGITO_SERVER)return;const id=anonId();if(!id)return;try{fetch('/api/stats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({id},o)),keepalive:true}).catch(()=>{})}catch(e){}}
+async function stSend(o){if(DEMO||!window.COGITO_SERVER||!window.cogitoToken)return;try{const t=await window.cogitoToken();if(!t)return;fetch('/api/stats',{method:'POST',headers:{'Content-Type':'application/json','X-Cogito-Token':t},body:JSON.stringify(Object.assign({id:'x'+anonId()},o)),keepalive:true}).catch(()=>{})}catch(e){}}
 function stOpen(){try{const d=day(),k='cg_stday';if(localStorage.getItem(k)===d)return;let f=localStorage.getItem('cg_first');if(!f){f=(S&&(S.t0||S.start))||d;localStorage.setItem('cg_first',f)}
  if(PAR)stSend({e:'open',f,niv:'P',parent:1});else if(S&&S.nom)stSend({e:'open',f,niv:S.niv});else return;localStorage.setItem(k,d)}catch(e){}}
 setTimeout(stOpen,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(stOpen,1500)});
@@ -5531,6 +5542,90 @@ function avisBox(where,compact){const id='av'+Math.random().toString(36).slice(2
 /* une seule fois sur l’accueil, après 4 jours d’utilisation */
 {const _h=home;home=function(){const r=_h.apply(this,arguments);try{if(!DEMO&&!PAR&&S&&!localStorage.getItem('cg_avis')){const later=localStorage.getItem('cg_avisl');const active=Object.values(S.act||{}).filter(v=>v>=120).length;
  if(active>=4&&(!later||(Date.now()-Date.parse(later))>7*864e5)&&!$('avhome')){const w=document.createElement('div');w.id='avhome';const at=$('today')||A.querySelector('.card');(at&&at.parentNode?at.parentNode:A).insertBefore(w,at?at.nextSibling:null);avisBox(w,true)}}}catch(e){}return r}}
+/* ===== Relier son emploi du temps et ses devoirs, sans jamais donner de mot de passe =====
+   Depuis décembre 2026 : plus de connexion par mot de passe ENT ou École Directe (le mot de passe d'un élève
+   ne doit pas transiter par nos serveurs, et ces accès ne sont pas autorisés par les éditeurs).
+   Restent : le QR code Pronote (expérimental, non officiel), le lien iCal officiel de Pronote, les captures d'écran. */
+let ICALI={busy:false,msg:''};
+{const _pb=pnBlock;pnBlock=function(){const p=S.pronote;
+ if(p&&p.token)return _pb.apply(this,arguments);
+ if(PNW.mode==='qr')return pnBlockQR()+`<button class="lnk wh2" id="pnback">← Autres façons de relier</button>`;
+ if(PNI.svc==='ical')return icalBlock();
+ if(PNI.svc==='ed')return `<div class="card pnw"><h2 class="pnh">École Directe</h2><p class="small">Aplim, l’éditeur d’École Directe, ne propose pas d’accès officiel aux applications comme Cogito. Pour protéger ton compte, Cogito ne te demande jamais ton mot de passe.</p><p class="small"><b>À la place :</b> fais une capture d’écran de ton cahier de textes et de tes notes dans École Directe, et envoie-la juste en dessous. Je lis les devoirs et les notes pour toi.</p><button class="lnk" id="pnback">← Autres façons de relier</button></div>`;
+ const exp=p&&!p.token?'<p class="small warn">Ta connexion a expiré : reconnecte-toi.</p>':'';const ic=S.icalUrl?`<p class="small ok">✓ Emploi du temps relié par iCal${S.icalLast?' · mis à jour '+esc(dfr(S.icalLast)):''}</p>`:'';
+ return `<div class="card pnw">${exp}${ic}<h2 class="pnh">Relie ton emploi du temps et tes devoirs</h2><p class="small mu" style="margin-top:-4px">Trois façons. Cogito ne te demande jamais ton mot de passe.</p>
+ <button class="pnopt" id="opqr"><b>Pronote · QR code</b><small>Le plus complet : notes, devoirs, emploi du temps. Connexion non officielle, qui peut cesser de marcher si Pronote change.</small></button>
+ <button class="pnopt" id="opical"><b>Emploi du temps · lien iCal de Pronote</b><small>Fonction officielle de Pronote. Emploi du temps seulement, si ton établissement l’a activée.</small></button>
+ <button class="pnopt" id="opshot"><b>Capture d’écran · Pronote ou École Directe</b><small>Tu envoies une capture de tes devoirs ou de tes notes, je les ajoute.</small></button></div>`}}
+function icalBlock(){return `<div class="card pnw"><h2 class="pnh">Lien iCal de Pronote</h2>
+ <div class="howto"><p><span>1</span>Ouvre Pronote sur le site (pas l’appli) et va dans <b>Emploi du temps</b>.</p><p><span>2</span>Touche l’icône <b>iCal</b> en haut à droite, puis copie le lien proposé.</p><p><span>3</span>Colle-le ici.</p></div>
+ <input type="url" id="icu" placeholder="https://…index-education.net/pronote/ical/…" value="${esc(S.icalUrl||'')}" autocapitalize="none" autocorrect="off">
+ <button class="b3d gold" id="icgo">${ICALI.busy?'Lecture…':'Relier mon emploi du temps'}</button>${ICALI.msg?`<p class="small">${esc(ICALI.msg)}</p>`:''}
+ <p class="small mu">Pas d’icône iCal ? Ton établissement ne l’a pas activée : utilise le QR code ou une capture d’écran.</p>${S.icalUrl?'<button class="lnk" id="icoff">Retirer le lien iCal</button>':''}<button class="lnk" id="pnback">← Autres façons de relier</button></div>`}
+async function icalFetch(url){try{const r=await fetch('/api/ical',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});return await r.json()}catch(e){return{ok:false,error:'Pas de connexion internet.'}}}
+async function icalSync(silent){if(!S.icalUrl||!window.COGITO_SERVER)return null;const r=await icalFetch(S.icalUrl);if(!r.ok){if(!silent)toastL(r.error||'Lecture impossible',7000);return null}
+ const keepPn=S.pronote&&S.pronote.token;if(!keepPn||!(S.edt||[]).length){S.edt=r.edt;}S.icalLast=day();save();return r.n}
+{const _pw=pnWire;pnWire=function(redraw){const p=S.pronote;
+ if(p&&p.token)return _pw.apply(this,arguments);
+ const back=$('pnback');if(back)back.onclick=()=>{PNW.mode='';PNI.svc='';snd('tap');redraw()};
+ if(PNW.mode==='qr')return pnWireQR(redraw);
+ if(PNI.svc==='ical'){$('icgo').onclick=async()=>{const u=$('icu').value.trim();if(!/^(https|webcal):\/\//i.test(u)){ICALI.msg='Colle le lien complet, il commence par https://';redraw();return}ICALI.busy=true;ICALI.msg='';redraw();
+   const r=await icalFetch(u);ICALI.busy=false;if(!r.ok){ICALI.msg=r.error||'Lecture impossible';snd('ko');redraw();return}S.icalUrl=u;S.edt=r.edt;S.icalLast=day();save();snd('win');ICALI.msg=`✓ ${r.n} cours importés pour les 4 prochaines semaines.`;redraw()};
+  if($('icoff'))$('icoff').onclick=()=>{S.icalUrl='';S.icalLast='';save();ICALI.msg='Lien retiré.';redraw()};return}
+ if(PNI.svc==='ed')return;
+ $('opqr').onclick=()=>{PNW.mode='qr';PNW.k=0;snd('tap');redraw()};
+ $('opical').onclick=()=>{PNI.svc='ical';snd('tap');redraw()};
+ $('opshot').onclick=()=>{const g=$('pg');if(g){g.scrollIntoView({behavior:'smooth',block:'center'});g.classList.add('pulse');setTimeout(()=>g.classList.remove('pulse'),1600)}}}}
+/* mise à jour automatique de l'emploi du temps iCal une fois par jour */
+setTimeout(()=>{try{if(S&&S.icalUrl&&S.icalLast!==day())icalSync(true)}catch(e){}},6000);
+/* ===== Accord parental pour les moins de 15 ans =====
+   En France, un mineur de moins de 15 ans ne peut consentir seul au traitement de ses données par un service en ligne :
+   l'accord d'un titulaire de l'autorité parentale est demandé. Cogito le demande avant les fonctions qui envoient des
+   données au serveur ou à l'IA (Nova, compte en ligne). Tout le reste (cours, exercices, dragon) marche sans.
+   Mesure raisonnable, à faire valider par un juriste. */
+const BY_NOW=()=>new Date().getFullYear();
+const ageOf=()=>S&&S.by?BY_NOW()-S.by:null;               // âge atteint dans l'année (approximation prudente)
+const isMinor15=()=>{const a=ageOf();return a!==null&&a<15};
+const needConsent=()=>!PAR&&!!S&&isMinor15()&&!(S.pc&&S.pc.ok);
+function askBirth(){return new Promise(res=>{const y=BY_NOW(),opts=[];for(let k=y-9;k>=y-20;k--)opts.push(k);
+ const o=overlay(`<div class="box pop"><p style="font-size:19px"><b>Ton année de naissance</b></p><p class="small mu">Elle sert seulement à savoir si l’accord d’un parent est nécessaire. Elle reste sur ton téléphone.</p>
+ <div class="row wrap" style="justify-content:center;gap:6px;margin:10px 0">${opts.map(k=>`<button class="chip" data-by="${k}">${k}</button>`).join('')}</div><button class="b3d white" id="byno">Plus tard</button></div>`);
+ o.querySelectorAll('[data-by]').forEach(b=>b.onclick=()=>{S.by=+b.dataset.by;save();o.remove();res(true)});$('byno').onclick=()=>{o.remove();res(false)}})}
+function consentScreen(why){return new Promise(res=>{const o=overlay(`<div class="box pop" style="text-align:left"><p style="font-size:19px"><b>Un parent doit donner son accord</b></p>
+ <p class="small">Tu as moins de 15 ans : pour ${esc(why||'utiliser Nova et la sauvegarde en ligne')}, la loi demande l’accord d’un parent. Montre-lui cet écran.</p>
+ <div class="card" style="margin:10px 0"><p class="small"><b>Pour le parent :</b> Cogito est une appli de révision. Avec votre accord, votre enfant peut utiliser Nova, une intelligence artificielle (Anthropic) qui reçoit ses questions et ses exercices, sans son nom, et sauvegarder sa progression sur nos serveurs. Vous pouvez retirer cet accord à tout moment dans Réglages. <a href="/confidentialite.html" target="_blank" rel="noopener">Ce qui est collecté</a>.</p>
+ <label class="accc"><input type="checkbox" id="pcok"> <span>Je suis son parent (ou son responsable légal) et j’autorise mon enfant à utiliser ces fonctions.</span></label></div>
+ <button class="b3d gold" id="pcgo">Valider l’accord</button><button class="b3d white" id="pcno">Pas maintenant</button></div>`);
+ $('pcgo').onclick=()=>{if(!$('pcok').checked){toast('Le parent doit cocher la case');return}S.pc={ok:true,d:day()};save();o.remove();snd('ok');res(true)};$('pcno').onclick=()=>{o.remove();res(false)}})}
+let CONSENT_ASKED=0;
+async function consentGate(why){if(PAR||!S)return true;if(!S.by){if(Date.now()-CONSENT_ASKED<60000)return false;CONSENT_ASKED=Date.now();if(!(await askBirth()))return false}
+ if(!needConsent())return true;if(Date.now()-CONSENT_ASKED<5000&&!S.pc)return false;CONSENT_ASKED=Date.now();return consentScreen(why)}
+/* l'IA ne part qu'avec l'accord (moins de 15 ans) */
+{const _j=aiJson;aiJson=async function(){if(!(await consentGate('utiliser Nova')))return null;return _j.apply(this,arguments)}}
+{const _i=aiImg;aiImg=async function(){if(!(await consentGate('utiliser Nova')))return null;return _i.apply(this,arguments)}}
+/* Réglages : voir et retirer l'accord */
+{const _pf=profilo;profilo=function(sec){const r=_pf.apply(this,arguments);try{if(sec==='reg'&&!$('pcreg')&&S&&S.by){const w=document.createElement('div');w.id='pcreg';w.className='card';
+ w.innerHTML=`<b>Âge et accord parental</b><p class="small mu">Né(e) en ${S.by}.${isMinor15()?(S.pc&&S.pc.ok?` Accord parental donné le ${esc(dfr(S.pc.d))}.`:' Accord parental pas encore donné : Nova et la sauvegarde en ligne sont désactivées.'):''}</p><div class="row" style="gap:8px">${isMinor15()?(S.pc&&S.pc.ok?'<button class="b3d white sm" id="pcoff">Retirer l’accord</button>':'<button class="b3d gold sm" id="pcon">Donner l’accord</button>'):''}<button class="b3d white sm" id="bych">Changer l’année</button></div>`;
+ const at=$('avreg')||$('spreg');(at&&at.parentNode?at.parentNode:A).insertBefore(w,at?at.nextSibling:null);
+ if($('pcoff'))$('pcoff').onclick=()=>{S.pc=null;save();profilo('reg')};if($('pcon'))$('pcon').onclick=async()=>{await consentScreen();profilo('reg')};$('bych').onclick=async()=>{await askBirth();profilo('reg')}}}catch(e){}return r}}
+/* ===== Matières sans chapitres : pas de page vide ===== */
+{const _s=subj;subj=function(s){const r=_s.apply(this,arguments);try{if(!allChaps(s).length&&!$('soon')){const at=A.querySelector('h1');const w=document.createElement('div');w.id='soon';w.className='card';
+ w.innerHTML=`<b>Les chapitres de ${esc(s)} arrivent bientôt</b><p class="small">Je n’ai pas encore de cours vérifiés pour cette matière. En attendant, envoie-moi ton propre cours (photo, PDF, Word ou PowerPoint) : je t’en fais une fiche et des questions, et je te prépare au contrôle.</p><button class="b3d gold" id="soongo" style="margin:8px 0 0">Envoyer mon cours</button>`;
+ (at&&at.parentNode?at.parentNode:A).insertBefore(w,at?at.nextSibling:A.firstChild);$('soongo').onclick=()=>{snd('tap');envoyo()}}}catch(e){}return r}}
+/* ===== Espace parent côté élève : dire clairement ce que voit le parent ===== */
+{const _pf=profilo;profilo=function(sec){const r=_pf.apply(this,arguments);try{if(sec==='par'&&!$('parsees')){const w=document.createElement('div');w.id='parsees';w.className='card';
+ w.innerHTML='<b>Ce que voit ton parent</b><p class="small">Tes notes, tes devoirs et contrôles, ton emploi du temps, ton temps de révision, tes séances et l’avancement de tes chapitres.</p><p class="small"><b>Il ne voit pas</b> tes cours importés, tes réponses détaillées ni tes échanges avec Nova. Tu peux retirer son accès à tout moment.</p>';
+ const cards=A.querySelectorAll('.card');const at=cards[cards.length-1];(at&&at.parentNode?at.parentNode:A).insertBefore(w,at?at.nextSibling:null)}}catch(e){}return r}}
+/* ===== Données venues de l'extérieur (Pronote, École Directe) : on retire les chevrons avant tout affichage ===== */
+function cleanDeep(v,d){if(d>6)return v;if(typeof v==='string')return v.replace(/[<>]/g,'');if(Array.isArray(v))return v.map(x=>cleanDeep(x,(d||0)+1));if(v&&typeof v==='object'){const o={};for(const k in v)o[k]=cleanDeep(v[k],(d||0)+1);return o}return v}
+{const _ap=applyPronote;applyPronote=function(r){return _ap.call(this,cleanDeep(r,0))}}
+/* ===== Nova : poser une question sur un chapitre (en plus de l'aide aux devoirs) ===== */
+{const _td=tutorDev;tutorDev=function(id){const m=/^q:(.*?)\|(.*)$/.exec(String(id||''));if(m)return{id:String(id),s:m[1],t:m[2],free:1,chap:m[2]};return _td.apply(this,arguments)}}
+{const _tp=tutorPrompt;tutorPrompt=function(d){const r=_tp.apply(this,arguments);if(!d||!d.chap)return r;let f='';try{const ch=allChaps(d.s).find(c=>c.t===d.chap);const C=COURS[d.s+'|'+d.chap];f=((C&&C.e)||(ch&&ch.f)||'').slice(0,1200)}catch(e){}
+ return `Question de cours. Chapitre : « ${d.chap} ».${f?' Résumé du cours de l’appli : '+f:''}\nL’élève veut comprendre une notion : explique simplement, avec un exemple concret, sans jargon inutile, puis vérifie qu’il a compris avec une petite question. Si sa question sort du chapitre mais reste scolaire, réponds quand même.\n`+r}}
+function novaAsk(s,t){const id='q:'+s+'|'+t;S.tutor=S.tutor||{};if(!S.tutor[id])S.tutor[id]={s,msgs:[{r:'n',t:`Pose-moi ta question sur **${t}** : je t’explique avec un exemple, puis je vérifie que tu as compris.`}]};save();tutorView(id)}
+{const _fs=ficheScreen;ficheScreen=function(s,t){const r=_fs.apply(this,arguments);try{if(!$('novaq')&&!(typeof NOAI!=='undefined'&&NOAI)){const b=document.createElement('button');b.id='novaq';b.className='b3d violet';b.textContent='Poser une question à Nova sur ce chapitre';b.onclick=()=>{snd('tap');novaAsk(s,t)};const at=A.querySelector('.card');(at&&at.parentNode?at.parentNode:A).insertBefore(b,at?at.nextSibling:null)}}catch(e){}return r}}
+{const _tdr=tutorDraw;tutorDraw=function(d){const r=_tdr.apply(this,arguments);try{if(d&&d.chap){const p=A.querySelector('p.wh2'),h=A.querySelector('h1.wh'),ts=A.querySelector('.tsub'),bk=$('bk');if(p)p.textContent=d.s+' · question de cours';if(h)h.textContent=d.chap.length>60?d.chap.slice(0,58)+'…':d.chap;if(ts)ts.remove();if(bk){bk.textContent='← Chapitre';bk.onclick=()=>{TUT=null;snd('tap');ficheScreen(d.s,d.chap,()=>subj(d.s))}}}}catch(e){}return r}}
 /* lancement : toujours en dernier, après toutes les extensions */
 boot();
 </script></body></html>

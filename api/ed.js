@@ -90,6 +90,10 @@ module.exports = async (req, res) => {
   try {
     let r;
     let cn = b.cn, cv = b.cv;
+    if ((mode === "login" || mode === "2fa") && !process.env.COGITO_ALLOW_ED_PASSWORD) {
+      // Connexion par mot de passe désactivée (décembre 2026) : pas d’accès officiel d’Aplim, et le mot de passe d’un élève ne doit pas transiter par nos serveurs.
+      return send(res, 410, { error: "La connexion directe à École Directe n’est pas disponible : Aplim ne propose pas d’accès officiel. Ajoute tes devoirs avec une capture d’écran." });
+    }
     if (mode === "login" || mode === "2fa") {
       if (!b.username || !b.password) return send(res, 400, { error: "Tape ton identifiant et ton mot de passe." });
       if (mode === "2fa") {

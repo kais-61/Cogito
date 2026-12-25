@@ -1,9 +1,15 @@
 <script>
 /* Cogito : branche l'IA du site sur la fonction serveur (la clé reste côté serveur) */
 (function(){if(window.claude)return;window.COGITO_SERVER=true;window.AI_LASTERR='';
+/* jeton d'appareil signé par le serveur : sans lui, le serveur refuse les demandes d'IA */
+async function aiToken(){var t='';try{t=localStorage.getItem('cg_aitok')||''}catch(e){}if(t)return t;var dev=(typeof devUUID==='function'?devUUID():'');if(!dev){dev='d'+Math.random().toString(36).slice(2)+Date.now().toString(36)}
+try{var r=await fetch('/.netlify/functions/ai?hello=1&dev='+encodeURIComponent(dev),{cache:'no-store'});var j=await r.json();if(j.token){t=j.token;try{localStorage.setItem('cg_aitok',t)}catch(e){}}else if(j.error){window.AI_LASTERR=j.error}}catch(e){}return t}
+window.cogitoToken=aiToken;
 var call=async function(prompt,opts){opts=opts||{};var imgs=[];
 for(var b of (opts.images||[])){imgs.push(await new Promise(function(r){var f=new FileReader();f.onload=function(){r(f.result)};f.readAsDataURL(b)}))}
-var res=await fetch('/.netlify/functions/ai',{method:'POST',headers:{'Content-Type':'application/json','X-Cogito-Device':(typeof devUUID==='function'?devUUID():''),'X-Cogito-Plus':(window.COGITO_PLUSREF||'')},body:JSON.stringify({prompt:String(prompt),images:imgs,json:!!opts.json})});
+var body=JSON.stringify({prompt:String(prompt),images:imgs,json:!!opts.json});
+var send=async function(){var t=await aiToken();return fetch('/.netlify/functions/ai',{method:'POST',headers:{'Content-Type':'application/json','X-Cogito-Token':t,'X-Cogito-Plus':(window.COGITO_PLUSREF||'')},body:body})};
+var res=await send();if(res.status===401){try{localStorage.removeItem('cg_aitok')}catch(e){}res=await send()}
 var left=res.headers.get('X-Cogito-Left');if(left!==null)window.AI_LEFT=+left;
 if(!res.ok){var j={};try{j=await res.json()}catch(e){}if(j.quota){window.AI_QUOTA=j;try{window.dispatchEvent(new CustomEvent('cogito-quota',{detail:j}))}catch(e){}}window.AI_LASTERR=(j.error||('Erreur '+res.status))+(j.detail?' ('+j.detail+')':'');if(/Clé IA non configurée/.test(j.error||''))READY=false;throw new Error(window.AI_LASTERR)}
 window.AI_LASTERR='';return res.json()};

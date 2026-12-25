@@ -89,7 +89,7 @@ Règles :
 - Réponds en français, en 90 mots maximum, en texte simple : pas de titres, pas de LaTeX (écris les maths comme x² + 3x = 0). Tu peux mettre un mot important entre **astérisques**.
 - Si la question n'a rien à voir avec les devoirs, ramène gentiment l'élève à son travail.`;
 function tutorDev(id){if(id==='libre'){const L=S.tutor&&S.tutor.libre;return {id:'libre',s:(L&&L.s)||'',t:'Exercice libre',free:1}}return (S.devoirs||[]).find(x=>String(x.id)===String(id))}
-function tutorPrompt(d,T,extra){const s=d.s||'matière non précisée';let ctx=`Élève de ${NIV[S.niv]||S.niv||'lycée'}${S.nom?', prénom '+S.nom:''}. Matière : ${s}.`;
+function tutorPrompt(d,T,extra){const s=d.s||'matière non précisée';let ctx=`Élève de ${NIV[S.niv]||S.niv||'lycée'}${S.voie==='t'&&S.serie?', série '+S.serie:''}. Matière : ${s}.`;
  try{const a=d.s&&avgOf(d.s);if(a!=null)ctx+=` Sa moyenne dans cette matière : ${Math.round(a*10)/10}/20${a<10?' (il a besoin d’explications très progressives)':a>=15?' (il est à l’aise, tu peux aller plus vite)':''}.`}catch(e){}
  if(!d.free)ctx+=`\nConsigne donnée par le professeur (Pronote) : « ${String(d.t).slice(0,600)} ».`;
  if(T.enonce)ctx+=`\nÉnoncé de l'exercice (lu sur sa photo) : « ${T.enonce.slice(0,2500)} ».`;
@@ -103,7 +103,7 @@ async function tutorAsk(d,T,img){TBUSY=true;tutorDraw(d);let r=null;
   else if(img){const bl=[await shrink(img)];r=await aiImg(tutorPrompt(d,T,'(La dernière photo de l’élève est jointe : lis ce qu’il a écrit.)'),bl,120000)}
   else{const sm=await sampler();if(sm){const o=await wait(sm(tutorPrompt(d,T)),70000);r=((o&&o.text)||'').trim()}}}catch(e){r=null}
  TBUSY=false;if(r){T.msgs.push({r:'n',t:String(r).slice(0,1500)});snd('ok',1)}else T.msgs.push({r:'n',t:window.AI_LASTERR?'Petit souci de mon côté ('+window.AI_LASTERR+'). Réessaie dans un instant.':'Je n’ai pas réussi à répondre. Réessaie dans un instant.',err:1});
- T.msgs=T.msgs.slice(-40);{let k=0;for(let i=T.msgs.length-1;i>=0;i--)if(T.msgs[i].img&&++k>2)delete T.msgs[i].img}T.at=Date.now();try{const ids=new Set((S.devoirs||[]).map(x=>String(x.id)));Object.keys(S.tutor).forEach(k=>{const u=S.tutor[k];if(k!=='libre'&&!ids.has(k)||Date.now()-(u.at||0)>30*864e5&&k!==String(d.id))delete S.tutor[k]})}catch(e){}save();if(TUT===d.id)tutorDraw(d)}
+ T.msgs=T.msgs.slice(-40);{let k=0;for(let i=T.msgs.length-1;i>=0;i--)if(T.msgs[i].img&&++k>2)delete T.msgs[i].img}T.at=Date.now();try{const ids=new Set((S.devoirs||[]).map(x=>String(x.id)));Object.keys(S.tutor).forEach(k=>{const u=S.tutor[k];if(k!=='libre'&&!k.startsWith('q:')&&!ids.has(k)||Date.now()-(u.at||0)>30*864e5&&k!==String(d.id))delete S.tutor[k]})}catch(e){}save();if(TUT===d.id)tutorDraw(d)}
 let TUT=null;
 const TCHIPS=[['q','🤔 Je ne comprends pas la consigne'],['i','💡 Donne-moi un indice'],['v','✅ Vérifie ma réponse'],['m','📐 Explique-moi la méthode'],['x','🏋️ Un exercice pour m’entraîner']];
 async function tutorView(id){const d=tutorDev(id);if(!d)return devoirsTab();TUT=d.id;S.tutor=S.tutor||{};

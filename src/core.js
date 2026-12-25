@@ -80,7 +80,8 @@ async function aiCan(){if(S&&S.ia===false)return false;return !!(await sampler()
 async function imgCan(){if(S&&S.ia===false)return false;const sm=await sampler();try{return !!(sm&&sm.limits&&(await sm.limits()).images)}catch(e){return false}}
 const shrink=f=>new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('x')),'image/jpeg',.85)};im.onerror=()=>rej(new Error('x'));im.src=u});
 async function aiImgJson(p,fs){const bl=await Promise.all(fs.slice(0,4).map(shrink));const t=await aiImg(p,bl,120000);const m=t&&t.match(/\{[\s\S]*\}/);if(!m)return null;try{return JSON.parse(m[0])}catch(e){return null}}
-const CTX=()=>`Élève : ${S.nom||'élève'}, niveau ${NIV[S.niv]}.`;
+/* contexte envoyé à l’IA : niveau et filière seulement, jamais le prénom */
+const CTX=()=>`Élève de ${NIV[S.niv]||'lycée'}${S.voie==='t'&&S.serie?', série '+S.serie:S.voie==='p'?', voie professionnelle':''}.`;
 const SYS='Tu es le coach de révision de l’application Cogito, bienveillant, pour un élève mineur français. Réponds toujours en français (sauf l’anglais demandé), de façon claire, courte et encourageante, sans jamais te moquer. Ne donne aucune information personnelle. Réponds UNIQUEMENT avec du JSON valide quand on te le demande.\n';
 /* ----- fichiers : photo, galerie ou fichier texte ----- */
 function pickFiles(cap,accept){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.multiple=true;i.accept=accept||'image/*';if(cap)i.setAttribute('capture','environment');i.style.display='none';i.onchange=()=>{res([...i.files]);setTimeout(()=>i.remove(),1000)};i.oncancel=()=>{res([]);i.remove()};document.body.appendChild(i);i.click()})}

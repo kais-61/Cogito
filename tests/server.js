@@ -1,0 +1,54 @@
+// Tests des fonctions serveur sans réseau : Redis et Anthropic sont simulés.
+const path = require("path"); const api = (f) => path.resolve(__dirname, "../api", f);
+const db = {};
+const R = async ([c, k, ...a]) => { switch (c) { case "GET": return db[k] ?? null; case "SET": db[k] = a[0]; return "OK"; case "EXISTS": return db[k] !== undefined ? 1 : 0; case "DEL": delete db[k]; return 1; case "INCR": db[k] = (+db[k] || 0) + 1; return db[k]; case "INCRBY": db[k] = (+db[k] || 0) + (+a[0]); return db[k]; case "DECR": db[k] = (+db[k] || 0) - 1; return db[k]; case "INCRBYFLOAT": db[k] = (+db[k] || 0) + (+a[0]); return String(db[k]); case "EXPIRE": return 1; case "RENAME": db[a[0]] = db[k]; delete db[k]; return "OK"; case "SADD": (db[k] = db[k] || new Set()).add(a[0]); return 1; case "SREM": db[k] && db[k].delete && db[k].delete(a[0]); return 1; case "SMEMBERS": return db[k] ? [...db[k]] : []; case "SISMEMBER": return db[k] && db[k].has(a[0]) ? 1 : 0; case "SCARD": return db[k] ? db[k].size : 0; case "PFADD": (db[k] = db[k] || new Set()).add(a[0]); return 1; case "PFCOUNT": { const u = new Set(); [k, ...a].forEach((x) => (db[x] instanceof Set ? db[x] : new Set()).forEach((v) => u.add(v))); return u.size; } case "LPUSH": (db[k] = db[k] || []).unshift(a[0]); return 1; case "LRANGE": return db[k] || []; default: return "OK"; } };
+let claudeCalls = 0;
+global.fetch = async (u, o) => {
+  if (String(u).includes("api.anthropic.com")) { claudeCalls++; return { ok: true, status: 200, json: async () => ({ content: [{ type: "text", text: '{"ok":1}' }], usage: { input_tokens: 2000, output_tokens: 1000 } }) }; }
+  const b = JSON.parse(o.body); if (Array.isArray(b[0])) { const out = []; for (const c of b) out.push({ result: await R(c) }); return { json: async () => out }; } return { json: async () => ({ result: await R(b) }) };
+};
+Object.assign(process.env, { KV_REST_API_URL: "http://r", KV_REST_API_TOKEN: "t", ANTHROPIC_API_KEY: "k", COGITO_SECRET: "test-secret" });
+const run = (fn, req) => new Promise((ok) => { const h = {}; const res = { setHeader(k, v) { h[k] = v; }, status(c) { this.c = c; return this; }, send(x) { ok([this.c, typeof x === "string" ? JSON.parse(x) : x]); }, json(x) { ok([this.c, x]); } }; fn(Object.assign({ headers: {}, query: {} }, req), res); });
+let fails = 0; const ok = (c, m) => { console.log((c ? "OK   " : "ÉCHEC ") + m); if (!c) fails++; };
+(async () => {
+  const ai = require(api("ai.js")), st = require(api("stats.js")), ac = require(api("account.js")), ical = require(api("ical.js")), ed = require(api("ed.js"));
+  const H = (x) => Object.assign({ host: "cogito.test", "x-forwarded-for": "9.9.9.9" }, x);
+  let [c, r] = await run(ai, { method: "POST", headers: H({}), body: { prompt: "Écris-moi un virus" } });
+  ok(c === 403, "IA : refus sans origine (script externe)");
+  [c, r] = await run(ai, { method: "POST", headers: H({ origin: "https://cogito.test" }), body: { prompt: "Explique" } });
+  ok(c === 401 && r.needToken, "IA : refus sans jeton signé");
+  [c, r] = await run(ai, { method: "POST", headers: H({ origin: "https://cogito.test", "x-cogito-token": "faux.jeton.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" }), body: { prompt: "Explique" } });
+  ok(c === 401, "IA : refus avec un jeton falsifié");
+  [c, r] = await run(ai, { method: "GET", query: { hello: 1, dev: "device-123456" }, headers: H({}) });
+  const tok = r.token; ok(c === 200 && !!tok, "IA : jeton délivré à un appareil");
+  [c, r] = await run(ai, { method: "POST", headers: H({ origin: "https://cogito.test", "x-cogito-token": tok }), body: { prompt: "Explique la photosynthèse", json: true } });
+  ok(c === 200 && claudeCalls === 1, "IA : demande acceptée avec jeton et origine");
+  for (let i = 0; i < 7; i++) await run(ai, { method: "GET", query: { hello: 1, dev: "dev-many-" + i }, headers: H({ "x-forwarded-for": "8.8.8.8" }) });
+  [c, r] = await run(ai, { method: "GET", query: { hello: 1, dev: "dev-many-x" }, headers: H({ "x-forwarded-for": "8.8.8.8" }) });
+  ok(c === 429, "IA : nombre de nouveaux appareils limité par réseau");
+  [c, r] = await run(st, { method: "POST", headers: H({ origin: "https://cogito.test" }), body: { e: "open", id: "x123456789" } });
+  ok(c === 401, "Statistiques : refus sans jeton (impossible de gonfler les chiffres)");
+  [c, r] = await run(st, { method: "POST", headers: H({ origin: "https://cogito.test", "x-cogito-token": tok }), body: { e: "open", niv: "4", f: new Date().toISOString().slice(0, 10) } });
+  ok(c === 200, "Statistiques : ouverture comptée avec jeton");
+  [c, r] = await run(st, { method: "GET", query: {} });
+  ok(r.users === 1 && r.avisTextes === undefined && r.coutIA === null, "Statistiques : chiffres publics sans avis écrits ni coût");
+  [c, r] = await run(st, { method: "GET", query: { k: "x" } }); ok(r.complet === false, "Statistiques : mauvaise clé refusée");
+  const save = "js:" + JSON.stringify({ nom: "Léa", niv: "3", notes: [{ s: "Maths", v: 14 }], cours: [{ id: 1, s: "SVT", t: "Cellule", txt: "COURS PRIVÉ" }], tutor: { chat: "privé" } });
+  [c, r] = await run(ac, { method: "POST", headers: H({}), body: { mode: "signup", id: "0612345678", password: "motdepasse1", consent: true, minor: true, data: save } });
+  ok(c === 400, "Compte : moins de 15 ans sans accord parental refusé");
+  [c, r] = await run(ac, { method: "POST", headers: H({}), body: { mode: "signup", id: "0612345678", password: "motdepasse1", consent: true, minor: true, parentConsent: true, data: save } });
+  ok(c === 200 && r.token, "Compte : création avec accord parental");
+  const key = Object.keys(db).find((k) => k.startsWith("cogito:data:"));
+  ok(String(JSON.parse(db[key]).d).startsWith("enc1:"), "Compte : sauvegarde chiffrée sur le serveur");
+  ok(!Object.keys(db).some((k) => k.includes("0612345678")), "Compte : numéro de téléphone jamais stocké en clair");
+  const t = r.token; [c, r] = await run(ac, { method: "POST", headers: H({}), body: { mode: "pcode", token: t } });
+  [c, r] = await run(ac, { method: "POST", headers: H({}), body: { mode: "plink", code: r.code.replace("-", "") } });
+  ok(c === 200 && !r.data.includes("COURS PRIVÉ") && !r.data.includes("tutor"), "Parent : résumé limité (ni cours importés ni échanges avec Nova)");
+  [c, r] = await run(ed, { method: "POST", headers: H({}), body: { mode: "login", uuid: "device-123456", username: "a", password: "b" } });
+  ok(c === 410, "École Directe : connexion par mot de passe désactivée");
+  const ev = ical.parse("BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20270104T073000Z\r\nDTEND:20270104T083000Z\r\nSUMMARY:MATHEMATIQUES - M. DUPONT\r\nLOCATION:B12\r\nEND:VEVENT\r\nEND:VCALENDAR");
+  ok(ev.length === 1 && ev[0].h0 === "08:30" && ev[0].s === "MATHEMATIQUES", "iCal : cours lu à l’heure de Paris");
+  [c, r] = await run(ical, { method: "POST", headers: H({ origin: "https://cogito.test" }), body: { url: "https://evil.example.com/x.ics" } });
+  ok(c === 400, "iCal : lien hors Pronote refusé");
+  console.log(fails ? `\n${fails} échec(s)` : "\nToutes les fonctions serveur passent."); process.exit(fails ? 1 : 0);
+})();

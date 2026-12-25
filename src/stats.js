@@ -2,7 +2,7 @@
    Un identifiant aléatoire par appareil (aucun nom, aucune donnée scolaire), envoyé une fois par jour à l’ouverture,
    plus un compteur de séances. Sert à mesurer l’usage réel (utilisateurs actifs, rétention). Rien en mode démo. */
 function anonId(){try{let a=localStorage.getItem('cg_anon');if(!a){a=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now()).replace(/-/g,'');localStorage.setItem('cg_anon',a)}return a}catch(e){return ''}}
-function stSend(o){if(DEMO||!window.COGITO_SERVER)return;const id=anonId();if(!id)return;try{fetch('/api/stats',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({id},o)),keepalive:true}).catch(()=>{})}catch(e){}}
+async function stSend(o){if(DEMO||!window.COGITO_SERVER||!window.cogitoToken)return;try{const t=await window.cogitoToken();if(!t)return;fetch('/api/stats',{method:'POST',headers:{'Content-Type':'application/json','X-Cogito-Token':t},body:JSON.stringify(Object.assign({id:'x'+anonId()},o)),keepalive:true}).catch(()=>{})}catch(e){}}
 function stOpen(){try{const d=day(),k='cg_stday';if(localStorage.getItem(k)===d)return;let f=localStorage.getItem('cg_first');if(!f){f=(S&&(S.t0||S.start))||d;localStorage.setItem('cg_first',f)}
  if(PAR)stSend({e:'open',f,niv:'P',parent:1});else if(S&&S.nom)stSend({e:'open',f,niv:S.niv});else return;localStorage.setItem(k,d)}catch(e){}}
 setTimeout(stOpen,4000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(stOpen,1500)});

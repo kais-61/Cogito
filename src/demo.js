@@ -17,7 +17,7 @@ function demoState(niv){niv=NIV[niv]?String(niv):'3';
  /* devoirs et contrôles à venir */
  const m0=S0.mats;S0.devoirs=[{id:101,s:m0[1]||m0[0],d:D(1),t:'Exercices 4 et 5 page 62',ctrl:false,done:false},{id:102,s:m0[0],d:D(2),t:'Apprendre la leçon et les définitions',ctrl:false,done:true},{id:103,s:m0[2]||m0[0],d:D(3),t:'Contrôle sur le chapitre en cours',ctrl:true,done:false},{id:104,s:m0[3]||m0[0],d:D(5),t:'Fiche de révision à préparer',ctrl:false,done:false}];
  /* chapitres déjà vus en classe */
- S0.mats.forEach(m=>{const cs=(typeof allChaps==='function'?allChaps(m):[]).map(c=>c.t||c[0]).filter(Boolean);const n=Math.min(cs.length,2+Math.round(rnd()*3));cs.slice(0,n).forEach((t,i)=>{S0.chap[ckey(m,t)]={vu:true,ec:i===n-1,src:'moi',d0:D(-60+i*9)}})});
+ const prevS=S;S=S0;try{S0.mats.forEach(m=>{const cs=(typeof allChaps==='function'?allChaps(m):[]).map(c=>c.t||c[0]).filter(Boolean);const n=Math.min(cs.length,2+Math.round(rnd()*3));cs.slice(0,n).forEach((t,i)=>{S0.chap[ckey(m,t)]={vu:true,ec:i===n-1,src:'moi',d0:D(-60+i*9)}})})}finally{S=prevS}
  return S0}
 (function(){let q=null;try{q=new URLSearchParams(location.search)}catch(e){}
  const on=q&&q.has('demo');
@@ -27,6 +27,6 @@ function demoState(niv){niv=NIV[niv]?String(niv):'3';
   if(localStorage.getItem('cg_demo')==='1'){DEMO=true;PAR=null}}catch(e){}})();
 function demoQuit(){try{const r=localStorage.getItem(KEY+'_real'),p=localStorage.getItem(PARK+'_real');r?localStorage.setItem(KEY,r):localStorage.removeItem(KEY);p?localStorage.setItem(PARK,p):localStorage.removeItem(PARK);['cg_demo',KEY+'_real',PARK+'_real'].forEach(k=>localStorage.removeItem(k))}catch(e){}location.href=location.pathname}
 function demoBar(){if(!DEMO||document.getElementById('demobar'))return;const b=document.createElement('div');b.id='demobar';b.innerHTML=`<span>Démo · profil fictif</span><button type="button" id="demoq">Quitter</button>`;document.body.appendChild(b);document.getElementById('demoq').onclick=()=>{if(confirm('Quitter la démo ? Tu retrouves ton propre profil (ou un écran vierge).'))demoQuit()}}
-if(DEMO){const st=document.createElement('style');st.textContent='#demobar{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 6px);z-index:9999;display:flex;align-items:center;gap:8px;background:#1E1446;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:6px 6px 6px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}#demobar button{background:#fff;color:#1E1446;border:0;border-radius:999px;padding:6px 10px;font:700 12px/1 system-ui,sans-serif}';document.head.appendChild(st);setTimeout(demoBar,300);
+if(DEMO){const st=document.createElement('style');st.textContent='#demobar{position:fixed;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:9999;display:flex;align-items:center;gap:8px;background:#1E1446;color:#fff;font:600 12px/1 system-ui,sans-serif;padding:6px 6px 6px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}#demobar button{background:#fff;color:#1E1446;border:0;border-radius:999px;padding:6px 10px;font:700 12px/1 system-ui,sans-serif}';document.head.appendChild(st);setTimeout(demoBar,300);
  /* pas d’appels serveur liés au compte en démo */
  if(typeof lgCall==='function'){const _l=lgCall;lgCall=async function(){return {ok:false,demo:true}}}}

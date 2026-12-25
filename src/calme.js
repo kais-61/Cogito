@@ -4,7 +4,7 @@
  ['pashome','pethung','lgline'].forEach(id=>{const e=$(id);if(e)e.remove()});
  const nx=A.querySelector('.nextc');const rows=[$('ednl'),A.querySelector('.nctl'),$('ywhere')].filter(Boolean);
  if(rows.length&&!$('today')){const c=document.createElement('div');c.id='today';c.className='card today';c.innerHTML='<p class="lab2">Aujourd’hui</p>';rows.forEach(e=>{e.classList.add('hrow');e.classList.remove('card','glass');c.appendChild(e)});(nx||A.querySelector('.hello')||A.firstChild).after(c)}
- const hello=A.querySelector('.hello p, .hello small');if(hello&&typeof petMood==='function'){const M=petMood();if(M.k==='sad')hello.textContent=`${S.rv.n} a faim : une petite séance ?`}}catch(e){}return r}}
+ const hello=A.querySelector('.hello p, .hello small');if(hello&&typeof petMood==='function'){const M=petMood();if(M.k==='sad')hello.textContent=`${S.rv.n} est prêt pour une petite séance, quand tu veux.`}}catch(e){}return r}}
 /* Suivi : les onglets en haut, la moyenne avec Pronote dedans, un seul conseil, les matières en liste */
 {const _pf=profilo;profilo=function(sec){const r=_pf.apply(this,arguments);try{if((sec||'suivi')!=='suivi'||$('slim'))return r;
  const h1=A.querySelector('h1'),seg=A.querySelector('.seg'),yo=$('yopen');if(h1&&seg)h1.after(seg);const per=$('pper');if(per&&seg)seg.after(per);

@@ -35,6 +35,8 @@ exports.handler = async (event) => {
       refresh = await pn.loginQrCode(session, { deviceUUID, pin, qr: input.qr });
     } else if (mode === "token") {
       refresh = await pn.loginToken(session, { url: String(input.url), username: String(input.username), token: String(input.token), kind: Number(input.kind) || pn.AccountKind.STUDENT, deviceUUID });
+    } else if (mode === "password" && !process.env.COGITO_ALLOW_ENT_PASSWORD) {
+      return json(410, { error: "La connexion par mot de passe n’est plus proposée : utilise le QR code Pronote." });
     } else if (mode === "password") {
       const url = String(input.url || "");
       if (!/^https:\/\/[^\s]+$/i.test(url)) return json(400, { error: "Adresse Pronote invalide (elle commence par https://)." });

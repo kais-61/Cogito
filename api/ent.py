@@ -3,7 +3,7 @@
 # que Cogito utilise aussitôt. Le mot de passe sert une seule fois et n'est jamais enregistré.
 # Utilise la bibliothèque non officielle « pronotepy » (MIT), non affiliée à Index Éducation.
 from http.server import BaseHTTPRequestHandler
-import json, functools, secrets, re, time
+import json, functools, secrets, re, time, os
 from urllib.parse import urlparse, urljoin
 
 HITS = {}
@@ -443,6 +443,11 @@ class handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self.send(401, {"ok": False, "error": "Code faux ou QR code expiré (il dure 10 min). Refais un QR code dans Pronote et réessaie.", "detail": (type(e).__name__ + ": " + str(e))[:160]})
 
+        # Connexion par identifiant et mot de passe de l'ENT : désactivée (décembre 2026).
+        # Le mot de passe d'un élève ne doit pas transiter par nos serveurs, et la connexion automatisée à l'ENT
+        # n'est pas autorisée par les éditeurs. Restent : QR code Pronote, lien iCal officiel, captures d'écran.
+        if not os.environ.get("COGITO_ALLOW_ENT_PASSWORD"):
+            return self.send(410, {"ok": False, "error": "La connexion par mot de passe ENT n’est plus proposée : utilise le QR code Pronote, le lien iCal ou une capture d’écran."})
         url = str(body.get("url") or "")
         user = str(body.get("username") or "").strip()
         pwd = str(body.get("password") or "")

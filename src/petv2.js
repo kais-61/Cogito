@@ -4,11 +4,11 @@
 function petMood(){const act=S.act||{};let d=0;const age=S.t0?Math.max(0,Math.round(daysSince(S.t0))):30;for(;d<30;d++){const k=day(Date.now()-d*864e5);if((act[k]||0)>=60||(S.xpd||{})[k])break}d=Math.min(d,age);
  if(d===0)return{k:'happy',t:'Rassasié',s:'Il a bien mangé aujourd’hui (des bonnes réponses, son plat préféré).',c:'#2F9E44'};
  if(d===1)return{k:'happy',t:'Content',s:'Une petite séance aujourd’hui et il reste en pleine forme.',c:'#1C7ED6'};
- if(d<=3)return{k:'sad',t:'A faim',s:`Ça fait ${d} jours. Il t’attend devant l’appli.`,c:'#E8590C'};
- return{k:'sad',t:'Affamé',s:`${d>=30?'Plus de 30':d} jours sans toi. Il perd ses forces, reviens vite.`,c:'#E03131'}}
+ if(d<=3)return{k:'happy',t:'Au repos',s:`Il se repose depuis ${d} jours. Une petite séance quand tu veux : il adore apprendre avec toi.`,c:'#7048E8'};
+ return{k:'happy',t:'En pause',s:'Il garde tes progrès bien au chaud. Reprends quand tu veux, même 10 minutes.',c:'#7048E8'}}
 {const _pc=petCard;petCard=function(){let h=_pc.apply(this,arguments);try{const M=petMood();h=h.replace('<div class="ybar"',`<div class="pmood"><span style="background:${M.c}">${M.t}</span><small>${M.s}</small></div><div class="ybar"`)}catch(e){}return h}}
 /* sur l’accueil, le dragon montre son humeur */
-{const _h=home;home=function(){const r=_h.apply(this,arguments);try{const M=petMood();if(M.k==='sad'&&!$('pethung')){const h=A.querySelector('.hello')||A.querySelector('h1');if(h){const d=document.createElement('div');d.id='pethung';d.className='card pethung';d.innerHTML=`${perso(58,{mood:'sad'})}<div><b>${esc(S.rv.n)} a faim de savoir</b><small>${esc(M.s)}</small></div>`;h.after(d);d.onclick=()=>{snd('tap');if(typeof startCards==='function')try{return startCards(S.mats[0])}catch(e){}}}}}catch(e){}return r}}
+{const _h=home;home=function(){const r=_h.apply(this,arguments);try{const M=petMood();if(M.k==='sad'&&!$('pethung')){const h=A.querySelector('.hello')||A.querySelector('h1');if(h){const d=document.createElement('div');d.id='pethung';d.className='card pethung';d.innerHTML=`${perso(58,{mood:'sad'})}<div><b>${esc(S.rv.n)} est prêt quand tu veux</b><small>${esc(M.s)}</small></div>`;h.after(d);d.onclick=()=>{snd('tap');if(typeof startCards==='function')try{return startCards(S.mats[0])}catch(e){}}}}}catch(e){}return r}}
 /* les notifications parlent avec la voix du dragon */
 {const _np=notifPlan;notifPlan=function(){const out=_np.apply(this,arguments);try{const N=(S.rv&&S.rv.n)||'Ton dragon';return out.map(x=>{let t=x.title||'',b=x.body||'';
  if(/série de (\d+)/.test(t)&&/s’éteindre/.test(t)){const n=t.match(/(\d+)/)[1];t=`${N} : « Notre série de ${n} jours va s’éteindre ! »`;b='Viens réviser 10 minutes avec moi ce soir. Je t’attends.'}
@@ -17,8 +17,8 @@ function petMood(){const act=S.act||{};let d=0;const age=S.t0?Math.max(0,Math.ro
  else if(/Contrôle de (.+) demain/.test(t)){const s=t.match(/Contrôle de (.+) demain/)[1];t=`${N} : « Contrôle de ${s} demain ! »`;b=b.replace(/^Tu es prêt/,'D’après moi, tu es prêt')+' On s’entraîne ensemble ?'}
  else if(/dans 3 jours/.test(t)){t=`${N} : « ${t} »`}
  else if(/devoirs? (de .+ )?pour demain/.test(t)){t=`${N} : « ${t.replace(/^📚 /,'')} »`;b='Montre-moi quand c’est fait, je te donne des ✦.'}
- else if(/lumière s’impatiente/.test(t)){t=`${N} s’ennuie sans toi`;b='Ça fait 2 jours… J’ai faim de savoir. Une petite séance pour me nourrir ?'}
- else if(/On reprend/.test(t)){t=`${N} a très faim`;b='5 jours sans toi. Reviens, même 10 minutes : je grandis grâce à toi.'}
+ else if(/lumière s’impatiente/.test(t)){t=`${N} : « On révise un peu ? »`;b='Quand tu veux, une petite séance de 10 minutes. Sans pression.'}
+ else if(/On reprend/.test(t)){t=`${N} t’attend tranquillement`;b='Tes progrès sont gardés. Une séance courte quand tu as un moment ?'}
  return Object.assign({},x,{title:t,body:b})})}catch(e){return out}}}
 /* ===== Ligue : un vrai lien d’invitation ===== */
 (()=>{try{const u=new URL(location.href);const c=(u.searchParams.get('ligue')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length===6){localStorage.setItem('cogito_lgpend',c);u.searchParams.delete('ligue');history.replaceState(null,'',u.pathname+(u.search||'')+u.hash)}}catch(e){}})();
