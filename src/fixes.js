@@ -22,3 +22,5 @@ function novaAsk(s,t){const id='q:'+s+'|'+t;S.tutor=S.tutor||{};if(!S.tutor[id])
 const RETIRED=['LLCER Italien','LLCER Portugais','LLCER Arabe','LLCER Chinois','LCA Latin','LCA Grec','Sciences de l’ingénieur','Biologie-écologie','EPPCS','Cinéma-audiovisuel','Théâtre','Musique','Danse','Histoire des arts','Arts du cirque','Maths complémentaires','Maths expertes'];
 {const cut=a=>{for(let i=a.length-1;i>=0;i--)if(RETIRED.includes(a[i]))a.splice(i,1)};cut(GEN_SPE);cut(GEN_OPT_T);Object.values(SPE).forEach(a=>Array.isArray(a)&&cut(a));Object.values(BASE).forEach(a=>Array.isArray(a)&&cut(a));
  const _b=boot;boot=function(){try{if(S&&Array.isArray(S.mats)&&S.mats.some(m=>RETIRED.includes(m))){S.mats=S.mats.filter(m=>!RETIRED.includes(m));save()}setVoie(S&&S.voie||'g',S&&S.serie||'',S&&S.niv||'T',S&&S.metier||'')}catch(e){}return _b.apply(this,arguments)}}
+/* démo éphémère : jamais de synchronisation avec un vrai compte pendant la démo */
+if(typeof DEMO!=='undefined'&&DEMO){try{accPush=async function(){};accBootSync=async function(){}}catch(e){}}
