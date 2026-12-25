@@ -8,7 +8,13 @@ const CF_VISION = process.env.CF_VISION_MODEL || CF_MODEL;
 const HAS_CLAUDE = !!process.env.ANTHROPIC_API_KEY, HAS_CF = !!(CF_ID && CF_TOK);
 const AI_ORDER = String(process.env.AI_ORDER || "claude").toLowerCase();
 // Budget mensuel Claude, en dollars (30 € ≈ 32 $). Au-delà, Claude est en pause jusqu'au 1er du mois suivant.
-const BUDGET = Number(process.env.AI_MONTHLY_USD || 32);
+const BUDGET = Number(process.env.AI_MONTHLY_USD || 50);
+// Correction des copies : modèle plus fort (Sonnet), quelques fois par élève et par jour, tant que le budget le permet.
+const MODEL_PRO = process.env.MODEL_PRO === "off" ? "" : (process.env.MODEL_PRO || "claude-sonnet-5-6");
+const PRO_IN = Number(process.env.AI_PRO_PRICE_IN || 2), PRO_OUT = Number(process.env.AI_PRO_PRICE_OUT || 10);
+const PRO_PER_DAY = Number(process.env.AI_PRO_PER_DAY || 4);
+const PRO_SHARE = Number(process.env.AI_PRO_SHARE || 0.6); // Sonnet seulement tant que moins de 60 % du budget du mois est dépensé
+let CUR_WHO = "";
 const P_IN = Number(process.env.AI_PRICE_IN || 0.10), P_OUT = Number(process.env.AI_PRICE_OUT || 0.50); // $ par million de tokens
 const PLUS_URL = process.env.PLUS_URL || "";
 const PLUS_PRICE = process.env.PLUS_PRICE || ""; // ex. « 2,99 € par mois », affiché dans l’appli
@@ -18,7 +24,7 @@ let PLUSMOD = null; try { PLUSMOD = require("./plus.js"); } catch (e) {} // lien
 const CRIT = /(corrig|correction|\bnote\b|\/ ?20|barème|bareme|évalue|copie de l|copie corrigée|réponse de l’élève|réponse de l'élève|l’élève a répondu|a répondu|rédaction de l|juge|vrai ou faux|trompé|tu as répondu|qcm|"i"\s*:|bonne réponse|corrigé|fiche de révision)/i;
 const hits = new Map();
 
-const SYSTEM = "Tu es l’assistant pédagogique de Cogito, une application de révision utilisée par des élèves de la 3ème à la terminale, souvent mineurs. " +
+const SYSTEM = "Tu es l’assistant pédagogique de Cogito, une application de révision utilisée par des élèves de la 6ème à la terminale, souvent mineurs. " +
   "Tu es une IA et tu ne prétends jamais être un humain. Reste strictement dans le cadre scolaire. " +
   "Refuse poliment tout contenu sexuel, violent, dangereux ou inapproprié pour des mineurs. " +
   "Ne demande jamais d’informations personnelles (nom complet, adresse, téléphone, école). " +
@@ -71,11 +77,15 @@ exports.handler = async (event) => {
   // et jamais pour corriger ou juger un élève, ni pour lire une photo.
   const crit = !!input.crit || imgs.length > 0 || CRIT.test(prompt);
   const order = crit ? ["claude"] : AI_ORDER === "free" ? ["cf", "claude"] : ["claude", "cf"];
+  // copie à corriger (photo ou texte) : modèle « pro » si le quota et le budget le permettent
+  const corr = /(tu es correcteur|corrige la copie|corrige le devoir|je corrige|barème|bareme)/i.test(prompt) || (imgs.length > 0 && /corrig/i.test(prompt));
+  let model = MODEL;
+  if (corr && MODEL_PRO && HAS_CLAUDE) { try { if ((await monthCost()) < BUDGET * PRO_SHARE && (await incr(`cogito:pro:${CUR_WHO || ip}:${new Date().toISOString().slice(0, 10)}`)) <= PRO_PER_DAY) model = MODEL_PRO; } catch (e) {} }
   let lastErr = "L’IA de Cogito fait une pause : elle revient demain. Tout le reste marche sans elle.", cut = false, pause = false;
   for (const p of order) {
-    if (p === "claude" && (!HAS_CLAUDE || (await isDown("claude")) || (await overBudget()))) { if (HAS_CLAUDE && (await overBudget())) pause = true; continue; }
+    if (p === "claude" && (!HAS_CLAUDE || (await isDown("claude")) || (await overBudget()))) { if (HAS_CLAUDE) pause = (await overBudget()) || pause; continue; }
     if (p === "cf" && (!HAS_CF || (await isDown("cf")))) continue;
-    const r = p === "claude" ? await callClaude(text, imgs) : await callCF(text, imgs);
+    const r = p === "claude" ? await callClaude(text, imgs, model) : await callCF(text, imgs);
     if (!r.ok) { lastErr = r.err || lastErr; continue; }
     if (!input.json) return json(200, { text: r.text, via: p, secours: p === "cf" });
     const obj = parseJson(r.text);
@@ -83,7 +93,7 @@ exports.handler = async (event) => {
     lastErr = "Réponse IA illisible"; cut = cut || r.cut;
   }
   if (crit && lastErr.startsWith("L’IA")) lastErr = "La correction par l’IA est en pause. Utilise l’autocorrection avec le corrigé : c’est fiable.";
-  if (pause) lastErr = "L’IA de Cogito a atteint son budget du mois : elle revient le 1er. Tout le reste marche sans elle.";
+  if (pause) lastErr = pause === "day" ? "L’IA de Cogito a beaucoup travaillé aujourd’hui : elle revient demain. Tout le reste marche sans elle." : "L’IA de Cogito a atteint son budget du mois : elle revient le 1er. Tout le reste marche sans elle.";
   return json(502, { error: lastErr, cut, crit, pause });
 };
 
@@ -92,23 +102,25 @@ function parseJson(text) {
   const cleaned = String(text || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   try { return JSON.parse(cleaned); } catch (e1) { const m = cleaned.match(/\{[\s\S]*\}/); try { return m ? JSON.parse(m[0]) : null; } catch (e2) { return null; } }
 }
-async function callClaude(text, imgs) {
+async function callClaude(text, imgs, model) {
+  model = model || MODEL; const pro = model !== MODEL, pin = pro ? PRO_IN : P_IN, pout = pro ? PRO_OUT : P_OUT;
   try {
     const content = imgs.map((x) => ({ type: "image", source: { type: "base64", media_type: x.mt, data: x.b64 } }));
     content.push({ type: "text", text });
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 6000, system: SYSTEM, messages: [{ role: "user", content }] }),
+      body: JSON.stringify({ model, max_tokens: 6000, system: SYSTEM, messages: [{ role: "user", content }] }),
     });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
       const msg = String((data.error && data.error.message) || r.status);
       // crédit épuisé ou clé refusée : on passe à l'IA gratuite pendant 6 h sans réessayer Claude
       if (/credit|billing|balance/i.test(msg) || r.status === 401 || r.status === 403) await setDown("claude", 6 * 3600);
+      else if (pro) return callClaude(text, imgs, MODEL);
       return { ok: false, err: "Erreur IA" };
     }
-    const u = data.usage || {}; await addCost(((u.input_tokens || 0) + (u.cache_creation_input_tokens || 0)) * P_IN / 1e6 + (u.cache_read_input_tokens || 0) * P_IN * 0.1 / 1e6 + (u.output_tokens || 0) * P_OUT / 1e6);
+    const u = data.usage || {}; await addCost(((u.input_tokens || 0) + (u.cache_creation_input_tokens || 0)) * pin / 1e6 + (u.cache_read_input_tokens || 0) * pin * 0.1 / 1e6 + (u.output_tokens || 0) * pout / 1e6);
     return { ok: true, text: (data.content || []).filter((c) => c.type === "text").map((c) => c.text).join("").trim(), cut: data.stop_reason === "max_tokens" };
   } catch (e) { return { ok: false, err: "Service IA injoignable" }; }
 }
@@ -142,13 +154,22 @@ async function monthCost() {
   if (RURL && RTOK) { try { const r = await fetch(RURL + "/get/cogito:aicost:" + month(), { headers: { Authorization: "Bearer " + RTOK } }); const j = await r.json(); v = Number(j && j.result) || 0; } catch (e) {} }
   costMem = { m: month(), v, t: Date.now() }; return v;
 }
-const HARD = Number(process.env.AI_HARD_USD || 100); // plafond absolu, même pour Cogito+
+const HARD = Number(process.env.AI_HARD_USD || 60);
+let dayMem = { d: "", v: 0, t: 0 }; const today = () => new Date().toISOString().slice(0, 10); // plafond absolu, même pour Cogito+
 let CUR_PLUS = false;
-async function overBudget() { const c = await monthCost(); return (BUDGET > 0 && c >= BUDGET && !CUR_PLUS) || (HARD > 0 && c >= HARD); }
+async function dayCost() {
+  if (dayMem.d === today() && Date.now() - dayMem.t < 30000) return dayMem.v;
+  let v = dayMem.d === today() ? dayMem.v : 0;
+  if (RURL && RTOK) { try { const r = await fetch(RURL + "/get/cogito:aicostd:" + today(), { headers: { Authorization: "Bearer " + RTOK } }); const j = await r.json(); v = Number(j && j.result) || 0; } catch (e) {} }
+  dayMem = { d: today(), v, t: Date.now() }; return v;
+}
+// Lissage : on ne dépense pas plus de 2,5 fois la part du jour (budget ÷ 30), pour que l’IA tienne tout le mois.
+async function overBudget() { const c = await monthCost(); if ((BUDGET > 0 && c >= BUDGET && !CUR_PLUS) || (HARD > 0 && c >= HARD)) return "month";
+  if (BUDGET > 0 && !CUR_PLUS) { const d = await dayCost(); if (d >= (BUDGET / 30) * 2.5) return "day"; } return false; }
 async function addCost(usd) {
-  if (!(usd > 0)) return; if (costMem.m !== month()) costMem = { m: month(), v: 0, t: 0 }; costMem.v += usd;
+  if (!(usd > 0)) return; if (costMem.m !== month()) costMem = { m: month(), v: 0, t: 0 }; costMem.v += usd; if (dayMem.d !== today()) dayMem = { d: today(), v: 0, t: 0 }; dayMem.v += usd;
   if (!RURL || !RTOK) return;
-  try { await fetch(RURL + "/pipeline", { method: "POST", headers: { Authorization: "Bearer " + RTOK, "Content-Type": "application/json" }, body: JSON.stringify([["INCRBYFLOAT", "cogito:aicost:" + month(), usd.toFixed(6)], ["EXPIRE", "cogito:aicost:" + month(), "5356800"]]) }); } catch (e) {}
+  try { await fetch(RURL + "/pipeline", { method: "POST", headers: { Authorization: "Bearer " + RTOK, "Content-Type": "application/json" }, body: JSON.stringify([["INCRBYFLOAT", "cogito:aicost:" + month(), usd.toFixed(6)], ["EXPIRE", "cogito:aicost:" + month(), "5356800"], ["INCRBYFLOAT", "cogito:aicostd:" + today(), usd.toFixed(6)], ["EXPIRE", "cogito:aicostd:" + today(), "259200"]]) }); } catch (e) {}
 }
 const downMem = {};
 async function isDown(p) {
@@ -183,7 +204,7 @@ module.exports = async (req, res) => {
       const day = new Date().toISOString().slice(0, 10);
       const dev = String(req.headers["x-cogito-device"] || "").replace(/[^a-z0-9-]/gi, "").slice(0, 64);
       const ip = String(req.headers["x-forwarded-for"] || "?").split(",")[0].trim();
-      const who = dev || "ip:" + ip;
+      const who = dev || "ip:" + ip; CUR_WHO = who;
       const pref = String(req.headers["x-cogito-plus"] || "");
       let plus = false; if (pref && PLUSMOD) { try { plus = await PLUSMOD.isPlus(pref); if (plus) { const nd = await incr(`cogito:plusdev:${pref}:${day}:${dev || ip}`); if (nd === 1 && (await incr(`cogito:plusdevs:${pref}:${day}`)) > 3) plus = false; } } catch (e) { plus = false; } }
       req.cogitoPlus = plus;

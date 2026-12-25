@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Cogito · chiffres d’usage</title>
+<style>
+:root{--ink:#1d1b2e;--mute:#6b6880;--line:#e6e3ee;--bg:#faf9fc;--acc:#5b3fd6;--acc2:#c9bff5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}p.sub{color:var(--mute);margin:0 0 24px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:28px}
+.kpi{background:#fff;padding:14px 16px}.kpi b{display:block;font-size:26px;font-variant-numeric:tabular-nums}.kpi span{color:var(--mute);font-size:13px}
+h2{font-size:17px;margin:28px 0 10px}
+.chart{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.bars{display:flex;align-items:flex-end;gap:5px;height:140px}.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%}
+.bars i{display:block;width:100%;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}.bars i.n{background:var(--acc2)}
+.bars small{font-size:10px;color:var(--mute)}.legend{font-size:12px;color:var(--mute);margin-top:8px}.legend em{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 10px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+td,th{padding:8px 12px;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}th{font-size:12px;color:var(--mute);font-weight:600}
+.avis{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:8px}.avis .s{color:#e0a100;letter-spacing:1px}.avis small{color:var(--mute)}
+.key{display:flex;gap:8px;margin-top:24px}.key input{flex:1;padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}.key button{padding:9px 14px;border:0;border-radius:10px;background:var(--ink);color:#fff;font:inherit;font-weight:600}
+.note{color:var(--mute);font-size:13px;margin-top:20px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Cogito en chiffres</h1>
+<p class="sub" id="sub">Mesure d’audience anonyme : aucun nom, aucune donnée scolaire.</p>
+<div id="out">Chargement…</div>
+<div class="key" id="keybox"><input id="k" type="password" placeholder="Clé d’accès aux avis écrits (STATS_KEY)" aria-label="Clé d’accès"><button id="go" type="button">Afficher</button></div>
+<p class="note">Utilisateurs : appareils différents ayant ouvert l’appli. Rétention J1 / J7 : part des nouveaux utilisateurs revenus 1 jour / 7 jours après leur première ouverture.</p>
+</main>
+<script>
+const ORD=['6','5','4','3','2','1','T','P'];const NIV={6:'6e',5:'5e',4:'4e',3:'3e',2:'2de',1:'1re',T:'Tle',P:'Parents','?':'?'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=n=>n===null||n===undefined?'—':Number(n).toLocaleString('fr-FR');
+async function load(){const k=localStorage.getItem('cg_statsk')||'';let j;try{j=await (await fetch('/api/stats'+(k?'?k='+encodeURIComponent(k):''))).json()}catch(e){document.getElementById('out').textContent='Chiffres indisponibles pour le moment.';return}
+ if(!j||j.ok===false){document.getElementById('out').textContent='Chiffres indisponibles pour le moment.';return}
+ if(!j.redis)document.getElementById('sub').textContent+=' Base de données non branchée : les chiffres restent à zéro.';
+ const max=Math.max(1,...j.jours.map(x=>x.actifs));
+ let h=`<div class="kpis"><div class="kpi"><b>${fmt(j.users)}</b><span>utilisateurs au total</span></div><div class="kpi"><b>${fmt(j.actifs7j)}</b><span>actifs sur 7 jours</span></div><div class="kpi"><b>${fmt(j.sessions)}</b><span>séances terminées</span></div><div class="kpi"><b>${fmt(j.questions)}</b><span>questions répondues</span></div><div class="kpi"><b>${j.retJ1===null?'—':j.retJ1+' %'}</b><span>rétention J1</span></div><div class="kpi"><b>${j.retJ7===null?'—':j.retJ7+' %'}</b><span>rétention J7</span></div><div class="kpi"><b>${j.avis.moyenne===null?'—':String(j.avis.moyenne).replace('.',',')+' / 5'}</b><span>note moyenne (${fmt(j.avis.n)} avis)</span></div><div class="kpi"><b>${fmt(j.parents)}</b><span>parents</span></div></div>`;
+ h+=`<h2>Utilisateurs actifs par jour</h2><div class="chart"><div class="bars">${j.jours.map(x=>`<div title="${x.d} : ${x.actifs} actifs, ${x.nouveaux} nouveaux, ${x.seances} séances"><i style="height:${(x.actifs-x.nouveaux)/max*100}%"></i><i class="n" style="height:${x.nouveaux/max*100}%;border-radius:0"></i><small>${x.d.slice(8)}</small></div>`).join('')}</div><div class="legend"><em style="background:var(--acc)"></em>déjà inscrits<em style="background:var(--acc2)"></em>nouveaux</div></div>`;
+ h+=`<h2>Par classe</h2><table><tr>${ORD.map(n=>`<th>${NIV[n]}</th>`).join('')}</tr><tr>${ORD.map(n=>`<td>${fmt(j.niveaux[n])}</td>`).join('')}</tr></table>`;
+ if(j.avisTextes){h+=`<h2>Derniers avis</h2>${j.avisTextes.length?j.avisTextes.map(a=>`<div class="avis"><span class="s">${'★'.repeat(a.n)}${'☆'.repeat(5-a.n)}</span> <small>${esc(NIV[a.niv]||'')} · ${esc(a.d)}</small>${a.t?`<div>${esc(a.t)}</div>`:''}</div>`).join(''):'<p class="note">Pas encore d’avis.</p>'}`;document.getElementById('keybox').style.display='none'}
+ document.getElementById('out').innerHTML=h}
+document.getElementById('go').onclick=()=>{localStorage.setItem('cg_statsk',document.getElementById('k').value.trim());load()};
+load();
+</script>
+</body>
+</html>
