@@ -1,3 +1,6 @@
+/* Lycée : voie générale seulement pour l’instant (décision de décembre 2026). Les voies technologique et professionnelle
+   restent dans le code, prêtes pour plus tard (Cogito Pro) : passer VOIES_TP à true pour les rouvrir. */
+const VOIES_TP=false;
 /* ===== Voies et spécialités : générale (toutes les spécialités), technologique (8 séries), professionnelle ===== */
 const GEN_SPE=['Maths','Physique-chimie','SVT','SES','HGGSP','HLP','AMC','LLCER Anglais','LLCER Espagnol','LLCER Allemand','LLCER Italien','LLCER Portugais','LLCER Arabe','LLCER Chinois','LCA Latin','LCA Grec','NSI','Sciences de l’ingénieur','Biologie-écologie','EPPCS','Arts plastiques','Cinéma-audiovisuel','Théâtre','Musique','Danse','Histoire des arts','Arts du cirque'];
 const GEN_OPT_T=['Maths complémentaires','Maths expertes','DGEMC'];
@@ -43,7 +46,7 @@ let SPK=null;
 async function specPick(back,opt){opt=opt||{};back=back||(()=>profilo('reg'));
  if(!SPK)SPK={voie:S.voie||'g',serie:S.serie||'',metier:S.metier||'',mats:S.mats.slice()};
  const uai=uaiOf(S.pnSchool);let E=S.etab&&S.etab.uai===uai?S.etab:null;
- const draw=()=>{setVoie(SPK.voie,SPK.serie,S.niv,SPK.metier);const lyc=S.niv==='1'||S.niv==='T';const offer=new Set((E&&E.spe)||[]);const off=s=>offer.has(s)||(/^LLCER/.test(s)&&offer.has('LLCER'))||(/^LCA/.test(s)&&offer.has('LCA'));
+ const draw=()=>{setVoie(SPK.voie,SPK.serie,S.niv,SPK.metier);const lyc=VOIES_TP&&(S.niv==='1'||S.niv==='T');const offer=new Set((E&&E.spe)||[]);const off=s=>offer.has(s)||(/^LLCER/.test(s)&&offer.has('LLCER'))||(/^LCA/.test(s)&&offer.has('LCA'));
   const all=allForLevel(S.niv),tc=BASE[S.niv]||[],sp=all.filter(m=>!tc.includes(m)).sort((a,b)=>(off(b)?1:0)-(off(a)?1:0));
   const vOk=v=>!E||!E.voies||E.voies[v]!==false;
   view('prof',`<button class="back" id="bk">← Retour</button><h1 class="wh">Ton lycée et tes matières</h1>
@@ -64,5 +67,5 @@ async function specPick(back,opt){opt=opt||{};back=back||(()=>profilo('reg'));
    S.voie=SPK.voie;S.serie=SPK.voie==='t'?SPK.serie:'';S.metier=SPK.voie==='p'?SPK.metier.trim():'';S.mats=SPK.mats.slice();S.spePicked=1;SPK=null;setVoie(S.voie,S.serie,S.niv,S.metier);save();snd('ok');toast('Matières enregistrées ✓');(opt.done||back)()}};
  draw();if(uai&&!E){E=await etabInfo(uai);if(A.querySelector('#spok'))draw()}}
 /* accès : Suivi → Réglages, et juste après avoir choisi son lycée pour Pronote */
-{const _pf=profilo;profilo=function(sec){const r=_pf.apply(this,arguments);try{if(sec==='reg'&&!$('spreg')){const d=document.createElement('button');d.id='spreg';d.className='card tap spreg';d.innerHTML=`<b>Mon lycée et mes spécialités</b><small>${S.voie==='t'&&S.serie?'Voie technologique · '+S.serie:S.voie==='p'?'Voie professionnelle'+(S.metier?' · '+esc(S.metier):''):'Voie générale'} — changer de série ou de spécialités</small>`;const c=A.querySelector('.card');(c||A.lastChild).before(d);d.onclick=()=>specPick(()=>profilo('reg'))}}catch(e){}return r}}
+{const _pf=profilo;profilo=function(sec){const r=_pf.apply(this,arguments);try{if(sec==='reg'&&!$('spreg')){const d=document.createElement('button');d.id='spreg';d.className='card tap spreg';d.innerHTML=`<b>Mon lycée et mes spécialités</b><small>${S.voie==='t'&&S.serie?'Voie technologique · '+S.serie:S.voie==='p'?'Voie professionnelle'+(S.metier?' · '+esc(S.metier):''):'Voie générale'}${VOIES_TP?' — changer de série ou de spécialités':' — changer de spécialités'}</small>`;const c=A.querySelector('.card');(c||A.lastChild).before(d);d.onclick=()=>specPick(()=>profilo('reg'))}}catch(e){}return r}}
 {const _ap=applyPronote;applyPronote=function(r){const out=_ap.apply(this,arguments);try{if((S.niv==='1'||S.niv==='T')&&!S.spePicked&&S.pnSchool&&!document.querySelector('.ov')){S.spePicked=1;save();const uai=uaiOf(S.pnSchool);if(uai)etabInfo(uai);setTimeout(()=>{const o=overlay(`<div class="box pop">${perso(80,{mood:'cheer'})}<h2 style="margin:6px 0;font:800 21px var(--fd);color:#1d1640">Pronote est relié !</h2><p class="mu" style="margin:0 0 12px">Vérifie ta voie et tes spécialités : je te montre celles proposées dans ton lycée.</p><button class="b3d gold" id="spgo">Vérifier mes matières</button><button class="linkb" id="spno" style="display:block;margin:8px auto 0;color:var(--mu)">Plus tard</button></div>`);o.querySelector('#spgo').onclick=()=>{o.remove();specPick(()=>home(),{done:()=>home()})};o.querySelector('#spno').onclick=()=>o.remove()},1200)}}catch(e){}return out}}
