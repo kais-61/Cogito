@@ -1,7 +1,7 @@
 /* ===== Exercices type bac / brevet : consigne, document, indices, corrigé, barème ===== */
 const EXO={};
 /* format : EXO['Matière|Chapitre']=[{n:'EC1',p:4,q:'consigne',doc:'document (facultatif)',h:['indice 1','indice 2'],c:'corrigé',b:['critère 1','critère 2']}] */
-function exosOf(s,t){return (EXO[s+'|'+t]||[]).map((x,i)=>Object.assign({s,ch:t,i,id:hash('x|'+s+'|'+t+'|'+x.q)},x))}
+function exosOf(s,t){return (EXO[s+'|'+t]||[]).filter(x=>!x.niv||!S||x.niv===S.niv).map((x,i)=>Object.assign({s,ch:t,i,id:hash('x|'+s+'|'+t+'|'+x.q)},x))}
 function exosAll(s){const out=[];allChaps(s).forEach(c=>out.push(...exosOf(s,c.t)));return out}
 const exoBadge=x=>`<span class="xbadge x-${norm(x.n).replace(/\s/g,'')}">${esc(x.n)}${x.p?` · ${x.p} pts`:''}</span>`;
 const exoDone=x=>(S.exo||{})[x.id];
